@@ -1,15 +1,19 @@
 :root {
-  --green: #0e3b2e;
-  --green-2: #1b5a47;
-  --marigold: #f4b400;
-  --chilli: #c8362b;
-  --chalk: #f5f6f1;
+  --brand: #1747d1;
+  --brand-d: #0f33a6;
+  --navy: #0a1230;
+  --navy-2: #13276b;
+  --sky: #e8efff;
+  --amber: #ffb400;
+  --sale: #e5322d;
+  --flag: #0b6b4f;
+  --ink: #101828;
+  --mute: #5b6477;
+  --line: #e3e7f0;
+  --bg: #f4f6fb;
   --paper: #ffffff;
-  --ink: #15211c;
-  --mute: #5b6862;
-  --line: #d9ded6;
-  --radius: 6px;
-  --font-head: 'Tiro Bangla', 'Noto Serif Bengali', serif;
+  --radius: 14px;
+  --font-head: 'Baloo Da 2', 'Hind Siliguri', sans-serif;
   --font-body: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
   color-scheme: light;
 }
@@ -22,11 +26,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 84px;
 }
 
 body {
   margin: 0;
-  background: var(--chalk);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 17px;
@@ -50,13 +55,17 @@ button {
   cursor: pointer;
 }
 
+a {
+  color: var(--brand);
+}
+
 :focus-visible {
-  outline: 3px solid var(--marigold);
+  outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
 
 .wrap {
-  width: min(1120px, 100% - 32px);
+  width: min(1200px, 100% - 32px);
   margin-inline: auto;
 }
 
@@ -64,230 +73,34 @@ button {
   display: none !important;
 }
 
-/* ---------- হেডার ও হিরো ---------- */
-.top {
-  background: var(--green);
-  color: var(--chalk);
-}
-
-.top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 14px;
-}
-
-.brand {
-  font-family: var(--font-head);
-  font-size: 30px;
-  line-height: 1;
-  color: inherit;
-  text-decoration: none;
-}
-
-.pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 2px solid var(--chalk);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--chalk);
-  font-weight: 600;
-}
-
-.pill-btn:hover {
-  background: var(--chalk);
-  color: var(--green);
-}
-
-.count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--marigold);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.hero {
-  padding-block: 28px 44px;
-}
-
-.hero h1 {
-  margin: 0 0 10px;
-  max-width: 14em;
-  font-family: var(--font-head);
-  font-weight: 400;
-  font-size: clamp(32px, 6vw, 54px);
-  line-height: 1.25;
-}
-
-.hero p {
-  margin: 0 0 22px;
-  max-width: 34em;
-  color: #cfe0d8;
-}
-
-.search {
-  width: min(520px, 100%);
-  min-height: 50px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--chalk);
-  color: var(--ink);
-}
-
-/* দোকানের চাঁদোয়া: সাইটের একমাত্র সাজ */
-.awning {
-  height: 16px;
-  background:
-    radial-gradient(circle at 16px 0, var(--green) 16px, transparent 16.5px) 0 0 / 64px 16px repeat-x,
-    radial-gradient(circle at 48px 0, var(--marigold) 16px, transparent 16.5px) 0 0 / 64px 16px repeat-x;
-}
-
-.banner {
-  margin: 0;
-  padding: 8px 16px;
-  background: var(--marigold);
-  color: var(--ink);
-  font-size: 15px;
-  text-align: center;
-}
-
-/* ---------- ক্যাটাগরি ও পণ্য ---------- */
-.cats {
-  display: flex;
-  gap: 8px;
-  padding-block: 22px 8px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.chip {
-  flex: none;
-  min-height: 42px;
-  padding: 0 16px;
-  border: 1.5px solid var(--green);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--green);
-  font-weight: 600;
-}
-
-.chip[aria-pressed='true'] {
-  background: var(--green);
-  color: var(--chalk);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 28px 20px;
-  padding-block: 20px 56px;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-}
-
-.card-img {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--line);
-  overflow: visible;
-  aspect-ratio: 1;
-}
-
-.card-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--radius);
-}
-
-.sticker {
+.sr {
   position: absolute;
-  right: -8px;
-  bottom: -14px;
-  display: grid;
-  place-items: center;
-  min-width: 64px;
-  height: 64px;
-  padding: 0 8px;
-  border-radius: 50%;
-  background: var(--marigold);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 1;
-  transform: rotate(-8deg);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.card.soldout .card-img img {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.card.soldout .sticker {
-  background: var(--chilli);
-  color: #fff;
-  font-size: 14px;
-}
-
-.card-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 18px;
-}
-
-.card h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.old {
-  margin: 0;
-  color: var(--mute);
-  font-size: 15px;
-  text-decoration: line-through;
-}
-
+/* ---------- বোতাম ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 46px;
-  padding: 0 20px;
-  border: 2px solid var(--green);
-  border-radius: var(--radius);
-  background: var(--green);
-  color: var(--chalk);
+  padding: 0 22px;
+  border: 2px solid var(--brand);
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
   font-weight: 600;
   text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--green-2);
-  border-color: var(--green-2);
+  background: var(--brand-d);
+  border-color: var(--brand-d);
 }
 
 .btn:disabled {
@@ -297,43 +110,698 @@ button {
 
 .btn.ghost {
   background: transparent;
-  color: var(--green);
+  color: var(--brand);
 }
 
 .btn.ghost:hover:not(:disabled) {
-  background: var(--green);
-  color: var(--chalk);
+  background: var(--brand);
+  color: #fff;
 }
 
 .btn.danger {
   background: transparent;
-  border-color: var(--chilli);
-  color: var(--chilli);
+  border-color: var(--sale);
+  color: var(--sale);
 }
 
 .btn.danger:hover:not(:disabled) {
-  background: var(--chilli);
-  border-color: var(--chilli);
+  background: var(--sale);
+  border-color: var(--sale);
   color: #fff;
 }
 
 .btn.small {
   min-height: 38px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: 15px;
 }
 
-.card-body h3 {
-  margin-bottom: 6px;
+.btn.light {
+  background: #fff;
+  border-color: #fff;
+  color: var(--navy);
 }
 
-.card-body .btn {
-  margin-top: auto;
+.btn.light:hover:not(:disabled) {
+  background: var(--sky);
+  border-color: var(--sky);
 }
 
-.row a {
-  color: var(--green);
+/* ---------- হেডার ---------- */
+.strip {
+  background: var(--navy);
+  color: #c9d4f5;
+  font-size: 14px;
+}
+
+.strip .wrap {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 6px;
+}
+
+.strip a {
+  color: #fff;
   font-weight: 600;
+  text-decoration: none;
+}
+
+.demo-flag {
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 14px;
+  text-align: center;
+}
+
+.hdr {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.hdr-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding-block: 12px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--navy);
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+}
+
+.searchbar {
+  display: flex;
+  width: min(640px, 100%);
+  margin-inline: auto;
+}
+
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--brand);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+  background: #fff;
+}
+
+.searchbar button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--brand);
+  border-radius: 0 999px 999px 0;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.cartbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+}
+
+.cartbtn:hover {
+  border-color: var(--brand);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sale);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.navbar {
+  background: var(--brand);
+}
+
+.navbar .wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navbar button,
+.navbar a {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.navbar button:hover,
+.navbar a:hover,
+.navbar button[aria-pressed='true'] {
+  background: var(--brand-d);
+}
+
+/* ---------- হিরো স্লাইডার ---------- */
+.hero {
+  padding-block: 20px 8px;
+}
+
+.hero-box {
+  position: relative;
+}
+
+.track {
+  display: flex;
+  overflow-x: auto;
+  border-radius: 22px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  flex: 0 0 100%;
+  min-height: 340px;
+  padding: 36px 80px;
+  gap: 24px;
+  color: #fff;
+  scroll-snap-align: start;
+}
+
+.s1 {
+  background: linear-gradient(115deg, var(--navy) 0%, var(--navy-2) 55%, #2b55e0 130%);
+}
+
+.s2 {
+  background: linear-gradient(115deg, #1236b5 0%, #2f64f0 100%);
+}
+
+.s3 {
+  background: linear-gradient(115deg, #084c39 0%, var(--flag) 100%);
+}
+
+.slide h2 {
+  margin: 0 0 10px;
+  max-width: 13em;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: clamp(30px, 4.4vw, 48px);
+  line-height: 1.2;
+}
+
+.slide p {
+  margin: 0 0 22px;
+  max-width: 30em;
+  color: #d5defa;
+  font-size: 18px;
+}
+
+.slide-art {
+  display: grid;
+  place-items: center;
+}
+
+.slide-art svg {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.arrow.prev {
+  left: 12px;
+}
+
+.arrow.next {
+  right: 12px;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.dots button {
+  width: 28px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #c3cde6;
+}
+
+.dots button[aria-current='true'] {
+  background: var(--brand);
+}
+
+/* ---------- ট্রাস্ট ---------- */
+.trust {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.trust div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.trust-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--sky);
+  font-size: 22px;
+}
+
+.trust strong {
+  display: block;
+  line-height: 1.3;
+}
+
+.trust span {
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+/* ---------- সেকশন ---------- */
+.sec {
+  padding-top: 36px;
+}
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sec-head h2 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.3;
+}
+
+.sec-head .meta {
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.cat-row {
+  display: flex;
+  gap: 12px 28px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.cat-item {
+  flex: none;
+  width: 96px;
+}
+
+.cat-item {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  font-size: 15px;
+  text-align: center;
+}
+
+.cat-ico {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 32px;
+}
+
+.cat-item:hover .cat-ico,
+.cat-item[aria-pressed='true'] .cat-ico {
+  border-color: var(--brand);
+  background: var(--sky);
+}
+
+/* ---------- আজকের ডিল ---------- */
+.deal-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--sale);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.timer b {
+  font-family: var(--font-head);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+
+.deals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.deal {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 16px;
+  padding: 14px;
+  border: 2px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.deal-img {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--line);
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+
+.deal-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.deal h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.deal .btn {
+  margin-top: 10px;
+}
+
+/* ---------- প্রোমো ব্যানার ---------- */
+.promos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.promo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 170px;
+  padding: 28px 32px;
+  border-radius: 20px;
+  color: #fff;
+}
+
+.promo.p1 {
+  background: linear-gradient(120deg, var(--navy), var(--navy-2));
+}
+
+.promo.p2 {
+  background: linear-gradient(120deg, var(--flag), #0f8a66);
+}
+
+.promo h3 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+.promo p {
+  margin: 0 0 8px;
+  color: #d5e1f5;
+}
+
+/* ---------- পণ্যের কার্ড ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex: none;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 600;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.media {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--line);
+  aspect-ratio: 1;
+}
+
+.media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tagb {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.tagb.new {
+  background: var(--brand);
+}
+
+.tagb.best {
+  background: var(--brand-d);
+}
+
+.tagb.trend {
+  background: var(--flag);
+}
+
+.off {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sale);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.card.soldout .media img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.soldmark {
+  position: absolute;
+  inset: auto 0 12px;
+  margin-inline: auto;
+  width: max-content;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.card-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: end;
+  flex: 1;
+  padding: 12px 14px 14px;
+}
+
+.card h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.price strong {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.price s,
+.old {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.fab {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+}
+
+.fab:hover:not(:disabled) {
+  background: var(--brand-d);
+}
+
+.fab:disabled {
+  background: #b8c0d4;
+  cursor: not-allowed;
 }
 
 .empty {
@@ -343,29 +811,63 @@ button {
   text-align: center;
 }
 
+/* ---------- ফুটার ---------- */
 .foot {
-  padding-block: 28px 40px;
-  border-top: 1px solid var(--line);
-  color: var(--mute);
-  font-size: 15px;
+  margin-top: 56px;
+  background: var(--navy);
+  color: #b9c5e8;
+}
+
+.foot-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 32px;
+  padding-block: 40px 28px;
+}
+
+.foot h3 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 20px;
+}
+
+.foot p {
+  margin: 0 0 6px;
 }
 
 .foot a {
-  color: inherit;
+  color: #fff;
+}
+
+.foot ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.foot-bottom {
+  padding-block: 16px;
+  border-top: 1px solid #22305e;
+  font-size: 14px;
+}
+
+/* ---------- মোবাইলের নিচের বার ---------- */
+.bnav {
+  display: none;
 }
 
 /* ---------- ডায়ালগ ---------- */
 dialog {
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 18px;
   background: var(--paper);
   color: var(--ink);
   max-width: 100vw;
 }
 
 dialog::backdrop {
-  background: rgba(14, 30, 24, 0.55);
+  background: rgba(10, 18, 48, 0.6);
 }
 
 .sheet {
@@ -396,8 +898,9 @@ dialog::backdrop {
 .modal h2 {
   margin: 0;
   font-family: var(--font-head);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 26px;
+  line-height: 1.3;
 }
 
 .x {
@@ -405,7 +908,7 @@ dialog::backdrop {
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: var(--chalk);
+  background: var(--bg);
   font-size: 22px;
   line-height: 1;
 }
@@ -424,7 +927,7 @@ dialog::backdrop {
 .detail-img {
   width: 100%;
   max-height: 340px;
-  border-radius: var(--radius);
+  border-radius: 12px;
   object-fit: cover;
 }
 
@@ -432,7 +935,8 @@ dialog::backdrop {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 24px;
+  font-family: var(--font-head);
+  font-size: 28px;
   font-weight: 700;
 }
 
@@ -454,7 +958,7 @@ dialog::backdrop {
 .line img {
   width: 56px;
   height: 56px;
-  border-radius: 4px;
+  border-radius: 8px;
   object-fit: cover;
 }
 
@@ -536,8 +1040,8 @@ dialog::backdrop {
   width: 100%;
   min-height: 46px;
   padding: 8px 12px;
-  border: 1.5px solid #b9c1b8;
-  border-radius: var(--radius);
+  border: 1.5px solid #b9c1d3;
+  border-radius: 10px;
   background: #fff;
 }
 
@@ -551,8 +1055,9 @@ dialog::backdrop {
   font-size: 14px;
 }
 
-.field .err {
-  color: var(--chilli);
+.field .err,
+.err {
+  color: var(--sale);
   font-size: 14px;
 }
 
@@ -574,8 +1079,8 @@ dialog::backdrop {
   gap: 8px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1.5px solid #b9c1b8;
-  border-radius: var(--radius);
+  border: 1.5px solid #b9c1d3;
+  border-radius: 10px;
   font-weight: 500;
 }
 
@@ -587,8 +1092,9 @@ dialog::backdrop {
 .cod {
   margin: 0;
   padding: 10px 14px;
-  border-left: 4px solid var(--marigold);
-  background: var(--chalk);
+  border-left: 4px solid var(--amber);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
   font-size: 15px;
 }
 
@@ -615,24 +1121,59 @@ dialog::backdrop {
 }
 
 /* ---------- অ্যাডমিন ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 14px;
+}
+
+.brand {
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+.pill-btn:hover {
+  background: #fff;
+  color: var(--navy);
+}
+
 .login {
   width: min(420px, 100% - 32px);
   margin: 12vh auto 0;
   padding: 28px;
-  border-radius: var(--radius);
+  border-radius: 18px;
   background: var(--paper);
 }
 
 .login h1 {
   margin: 0 0 6px;
   font-family: var(--font-head);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 30px;
 }
 
 .admin-top {
-  background: var(--green);
-  color: var(--chalk);
+  background: var(--navy);
+  color: #fff;
 }
 
 .tabs {
@@ -644,15 +1185,15 @@ dialog::backdrop {
   min-height: 46px;
   padding: 0 18px;
   border: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: 10px 10px 0 0;
   background: transparent;
-  color: #cfe0d8;
+  color: #c9d4f5;
   font-weight: 600;
 }
 
 .tab[aria-selected='true'] {
-  background: var(--chalk);
-  color: var(--green);
+  background: var(--bg);
+  color: var(--brand);
 }
 
 .stats {
@@ -676,6 +1217,7 @@ dialog::backdrop {
   margin: 0;
   font-family: var(--font-head);
   font-size: 30px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -700,7 +1242,6 @@ dialog::backdrop {
   display: grid;
   gap: 10px;
   padding: 16px;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper);
 }
@@ -738,31 +1279,34 @@ dialog::backdrop {
 .row select {
   min-height: 42px;
   padding: 0 10px;
-  border: 1.5px solid #b9c1b8;
-  border-radius: var(--radius);
+  border: 1.5px solid #b9c1d3;
+  border-radius: 10px;
   background: #fff;
+}
+
+.row a {
+  font-weight: 600;
 }
 
 .badge {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--chalk);
+  background: var(--bg);
   font-size: 14px;
   font-weight: 600;
 }
 
 .badge.new {
-  background: var(--marigold);
+  background: var(--amber);
 }
 
 .badge.cancelled {
-  background: #f3d3cf;
-  color: var(--chilli);
+  background: #fbdcda;
+  color: var(--sale);
 }
 
 .prow {
-  display: grid;
   grid-template-columns: 64px 1fr auto;
   align-items: center;
   gap: 14px;
@@ -771,7 +1315,7 @@ dialog::backdrop {
 .prow img {
   width: 64px;
   height: 64px;
-  border-radius: 4px;
+  border-radius: 8px;
   object-fit: cover;
 }
 
@@ -784,26 +1328,110 @@ dialog::backdrop {
 .preview {
   width: 120px;
   height: 120px;
-  border-radius: var(--radius);
+  border-radius: 10px;
   background: var(--line);
   object-fit: cover;
 }
 
-@media (max-width: 560px) {
+/* ---------- ট্যাবলেট ও মোবাইল ---------- */
+@media (max-width: 900px) {
+  .hdr-row {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+  }
+  .slide {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 28px 24px 8px;
+    gap: 8px;
+  }
+  .slide-art svg {
+    max-width: 260px;
+  }
+  .trust {
+    grid-template-columns: 1fr 1fr;
+  }
+  .deals {
+    grid-template-columns: 1fr;
+  }
+  .promos {
+    grid-template-columns: 1fr;
+  }
+  .foot-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
   body {
     font-size: 16px;
+    padding-bottom: 68px;
+  }
+  .strip .wrap span:last-child {
+    display: none;
+  }
+  .hdr-row {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding-block: 10px;
+  }
+  .logo {
+    font-size: 26px;
+  }
+  .searchbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .cartbtn .lbl {
+    display: none;
+  }
+  .navbar {
+    display: none;
+  }
+  .arrow {
+    display: none;
+  }
+  .slide h2 {
+    font-size: 28px;
+  }
+  .slide p {
+    font-size: 16px;
+  }
+  .sec {
+    padding-top: 28px;
+  }
+  .sec-head h2 {
+    font-size: 22px;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 26px 14px;
+    gap: 12px;
   }
   .card h3 {
-    font-size: 16px;
-  }
-  .sticker {
-    min-width: 56px;
-    height: 56px;
     font-size: 15px;
+  }
+  .price strong {
+    font-size: 19px;
+  }
+  .deal {
+    grid-template-columns: 104px 1fr;
+    gap: 12px;
+  }
+  .trust div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+  .trust-ico {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+  .cat-row {
+    gap: 12px 16px;
   }
   .two {
     grid-template-columns: 1fr;
@@ -814,11 +1442,46 @@ dialog::backdrop {
   .prow .acts {
     grid-column: 1 / -1;
   }
+  .bnav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .bnav button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--mute);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .bnav button:first-child {
+    color: var(--brand);
+  }
+  .bnav .count {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 6px);
+  }
+  #toast {
+    bottom: 84px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
     animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

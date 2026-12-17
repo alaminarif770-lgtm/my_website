@@ -7,6 +7,10 @@ export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const num = (n) => Number(n || 0).toLocaleString('bn-BD');
+export const bn = (s) => String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+
+// পণ্যের ট্যাগ: অ্যাডমিন থেকে বাছা হয়
+export const BADGES = { new: 'নতুন', best: 'বেস্টসেলার', trend: 'ট্রেন্ডিং' };
 export const money = (n) => CONFIG.currency + num(n);
 
 export const formatDate = (ts) =>

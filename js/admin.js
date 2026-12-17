@@ -175,6 +175,24 @@ $('#productList').addEventListener('click', async (e) => {
 });
 
 $('#newProduct').addEventListener('click', () => openForm(null));
+
+$('#seedBtn').addEventListener('click', async () => {
+  if (!confirm('১৪টি নমুনা পণ্য যোগ হবে (হেডফোন, ঘড়ি, পোশাক ইত্যাদি)। পরে মুছে ফেলা যাবে। যোগ করবেন?')) return;
+  const btn = $('#seedBtn');
+  btn.disabled = true;
+  btn.textContent = 'যোগ হচ্ছে…';
+  try {
+    await db.seedProducts();
+    await loadAll();
+    toast('নমুনা পণ্য যোগ হয়েছে');
+  } catch (err) {
+    console.error(err);
+    toast('যোগ করা যায়নি। অ্যাডমিন লগইন আর নিয়ম দেখুন।');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'নমুনা পণ্য যোগ করুন';
+  }
+});
 $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
 function setPreview(src) {
@@ -193,6 +211,7 @@ function openForm(p) {
   $('#pOldIn').value = p?.oldPrice || '';
   $('#pCat').value = p?.category || '';
   $('#pStock').value = p?.stock ?? 10;
+  $('#pBadge').value = p?.badge || '';
   $('#pDescIn').value = p?.description || '';
   $('#pActive').checked = p ? p.active !== false : true;
   $('#pFile').value = '';
@@ -265,6 +284,7 @@ $('#pForm').addEventListener('submit', async (e) => {
       oldPrice: Number($('#pOldIn').value) || 0,
       category: $('#pCat').value.trim(),
       stock: Number($('#pStock').value) || 0,
+      badge: $('#pBadge').value,
       description: $('#pDescIn').value.trim(),
       image,
       active: $('#pActive').checked

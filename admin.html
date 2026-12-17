@@ -61,7 +61,10 @@
       <section id="productsPanel" role="tabpanel" aria-labelledby="tabProducts" class="hide">
         <div class="toolbar">
           <span class="meta" id="pCount"></span>
-          <button class="btn small" id="newProduct" type="button">নতুন পণ্য যোগ করুন</button>
+          <span style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost small" id="seedBtn" type="button">নমুনা পণ্য যোগ করুন</button>
+            <button class="btn small" id="newProduct" type="button">নতুন পণ্য যোগ করুন</button>
+          </span>
         </div>
         <ul class="list" id="productList"></ul>
       </section>
@@ -100,6 +103,16 @@
           <label for="pStock">স্টকে আছে (পিস)</label>
           <input id="pStock" type="number" min="0" inputmode="numeric" value="10" required>
         </div>
+      </div>
+      <div class="field">
+        <label for="pBadge">ট্যাগ (ছবির উপরে দেখাবে)</label>
+        <select id="pBadge">
+          <option value="">কিছু না</option>
+          <option value="new">নতুন</option>
+          <option value="best">বেস্টসেলার</option>
+          <option value="trend">ট্রেন্ডিং</option>
+        </select>
+        <span class="hint">"আগের দাম" দিলে দামের পাশে ছাড়ের শতাংশ আর "আজকের ডিল"-এ নিজে থেকে চলে আসবে।</span>
       </div>
       <div class="field">
         <label for="pDescIn">বিবরণ</label>
