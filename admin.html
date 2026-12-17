@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>অ্যাডমিন</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- লগইন -->
+  <main class="login" id="loginView">
+    <h1>অ্যাডমিন লগইন</h1>
+    <p class="meta" id="loginHint" style="margin:0 0 18px"></p>
+    <form class="form" id="loginForm">
+      <div class="field" id="emailField">
+        <label for="lEmail">ইমেইল</label>
+        <input id="lEmail" type="email" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="lPass">পাসওয়ার্ড</label>
+        <input id="lPass" type="password" autocomplete="current-password" required>
+        <span class="err hide" id="loginErr"></span>
+      </div>
+      <button class="btn" type="submit">ঢুকুন</button>
+      <a href="./" class="meta">দোকানে ফিরে যান</a>
+    </form>
+  </main>
+
+  <!-- ড্যাশবোর্ড -->
+  <div id="appView" class="hide">
+    <header class="admin-top">
+      <div class="wrap top-bar">
+        <a class="brand" href="./">অ্যাডমিন</a>
+        <button class="pill-btn" id="logoutBtn" type="button">বের হন</button>
+      </div>
+      <div class="wrap tabs" role="tablist">
+        <button class="tab" role="tab" id="tabOrders" aria-selected="true" aria-controls="ordersPanel" type="button">অর্ডার</button>
+        <button class="tab" role="tab" id="tabProducts" aria-selected="false" aria-controls="productsPanel" type="button">পণ্য</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <p id="demoNote" class="cod hide" style="margin-top:16px">ডেমো মোড: ডেটা শুধু এই ব্রাউজারে আছে। সবার জন্য চালু করতে Firebase যোগ করুন (README দেখুন)।</p>
+
+      <section id="ordersPanel" role="tabpanel" aria-labelledby="tabOrders">
+        <dl class="stats" id="stats"></dl>
+        <div class="toolbar">
+          <div class="field" style="display:flex;gap:8px;align-items:center;flex-direction:row">
+            <label for="statusFilter">দেখুন</label>
+            <select id="statusFilter" style="min-height:42px"></select>
+          </div>
+          <button class="btn ghost small" id="refreshBtn" type="button">নতুন করে আনুন</button>
+        </div>
+        <ul class="list" id="orderList"></ul>
+      </section>
+
+      <section id="productsPanel" role="tabpanel" aria-labelledby="tabProducts" class="hide">
+        <div class="toolbar">
+          <span class="meta" id="pCount"></span>
+          <button class="btn small" id="newProduct" type="button">নতুন পণ্য যোগ করুন</button>
+        </div>
+        <ul class="list" id="productList"></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- পণ্য যোগ/সম্পাদনা -->
+  <dialog class="modal" id="pDialog" aria-labelledby="pdTitle">
+    <form class="modal-in form" id="pForm" novalidate>
+      <div class="modal-head">
+        <h2 id="pdTitle">নতুন পণ্য</h2>
+        <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
+      </div>
+      <input type="hidden" id="pId">
+      <div class="field">
+        <label for="pName">পণ্যের নাম</label>
+        <input id="pName" required>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="pPriceIn">দাম (টাকা)</label>
+          <input id="pPriceIn" type="number" min="0" inputmode="numeric" required>
+        </div>
+        <div class="field">
+          <label for="pOldIn">আগের দাম (ইচ্ছা হলে)</label>
+          <input id="pOldIn" type="number" min="0" inputmode="numeric">
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="pCat">ক্যাটাগরি</label>
+          <input id="pCat" list="catList" placeholder="যেমন: পোশাক">
+          <datalist id="catList"></datalist>
+        </div>
+        <div class="field">
+          <label for="pStock">স্টকে আছে (পিস)</label>
+          <input id="pStock" type="number" min="0" inputmode="numeric" value="10" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pDescIn">বিবরণ</label>
+        <textarea id="pDescIn"></textarea>
+      </div>
+      <div class="field">
+        <label for="pFile">ছবি</label>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <img class="preview" id="pPreview" alt="ছবির প্রিভিউ" hidden>
+          <input id="pFile" type="file" accept="image/*" style="min-height:0;width:auto">
+        </div>
+        <span class="hint">ফোনের ছবি দিন। আমরা নিজেই ছোট করে নেব।</span>
+        <label for="pUrl" style="margin-top:6px">অথবা ছবির লিংক</label>
+        <input id="pUrl" type="url" placeholder="https://...">
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600">
+        <input type="checkbox" id="pActive" checked style="width:22px;height:22px"> দোকানে দেখান
+      </label>
+      <span class="err hide" id="pErr"></span>
+      <button class="btn" id="pSave" type="submit">সেভ করুন</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

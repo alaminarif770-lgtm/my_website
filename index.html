@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>কেনাকাটা</title>
+  <meta name="description" content="পছন্দের জিনিস অর্ডার করুন, ডেলিভারির সময় টাকা দিন।">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <p id="demoBanner" class="banner hide">ডেমো মোড: অর্ডার ও পণ্য শুধু এই ব্রাউজারে থাকছে।</p>
+    <div class="wrap top-bar">
+      <a class="brand" href="./" id="brand">কেনাকাটা</a>
+      <button class="pill-btn" id="openCart" type="button">কার্ট <span class="count" id="cartCount">০</span></button>
+    </div>
+    <div class="wrap hero">
+      <h1 id="tagline">পছন্দের জিনিস, দরজায় পৌঁছে দিই</h1>
+      <p>অর্ডার করুন, জিনিস হাতে পেয়ে টাকা দিন। পছন্দ না হলে ফেরত দিতে পারবেন।</p>
+      <input class="search" id="search" type="search" placeholder="কী খুঁজছেন?" aria-label="পণ্য খুঁজুন">
+    </div>
+  </header>
+  <div class="awning" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <div class="cats" id="cats" role="group" aria-label="ক্যাটাগরি"></div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap"><span id="footName">কেনাকাটা</span> · <a href="admin.html">অ্যাডমিন</a></div>
+  </footer>
+
+  <!-- পণ্যের বিবরণ -->
+  <dialog class="modal" id="productDialog" aria-labelledby="pTitle">
+    <div class="modal-in">
+      <div class="modal-head">
+        <h2 id="pTitle"></h2>
+        <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
+      </div>
+      <img class="detail-img" id="pImg" alt="">
+      <div class="price-row"><span id="pPrice"></span><span class="old" id="pOld"></span></div>
+      <p id="pDesc" style="margin:0"></p>
+      <button class="btn" id="pAdd" type="button">কার্টে রাখুন</button>
+    </div>
+  </dialog>
+
+  <!-- কার্ট ও চেকআউট -->
+  <dialog class="sheet" id="cartDialog" aria-labelledby="cartTitle">
+    <div class="sheet-in">
+      <div class="sheet-head">
+        <h2 id="cartTitle">আপনার কার্ট</h2>
+        <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
+      </div>
+      <div id="cartEmpty" class="empty hide" style="padding:24px 0">কার্ট ফাঁকা। পছন্দের জিনিস কার্টে রাখুন।</div>
+      <ul class="lines" id="lines"></ul>
+
+      <form class="form" id="checkout" novalidate>
+        <div class="field">
+          <label for="fName">আপনার নাম</label>
+          <input id="fName" name="name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="fPhone">মোবাইল নম্বর</label>
+          <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required>
+          <span class="err hide" id="phoneErr">নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।</span>
+        </div>
+        <div class="field">
+          <label for="fAddr">পুরো ঠিকানা</label>
+          <textarea id="fAddr" name="address" autocomplete="street-address" placeholder="বাড়ি, রাস্তা, থানা, জেলা" required></textarea>
+        </div>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend>ডেলিভারি এলাকা</legend>
+          <div class="radios">
+            <label><input type="radio" name="area" value="dhaka" checked> ঢাকার ভেতরে</label>
+            <label><input type="radio" name="area" value="outside"> ঢাকার বাইরে</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="fNote">নোট (ইচ্ছা হলে)</label>
+          <input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু">
+        </div>
+
+        <dl class="sums">
+          <div><dt>পণ্যের দাম</dt><dd id="sSub"></dd></div>
+          <div><dt>ডেলিভারি চার্জ</dt><dd id="sDel"></dd></div>
+          <div class="total"><dt>মোট</dt><dd id="sTot"></dd></div>
+        </dl>
+        <p class="cod">ক্যাশ অন ডেলিভারি: জিনিস হাতে পেয়ে টাকা দেবেন।</p>
+        <button class="btn" id="placeBtn" type="submit">অর্ডার নিশ্চিত করুন</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- অর্ডার হয়ে গেলে -->
+  <dialog class="modal" id="doneDialog" aria-labelledby="doneTitle">
+    <div class="modal-in">
+      <h2 id="doneTitle">অর্ডার পেয়েছি</h2>
+      <p style="margin:0">অর্ডার নম্বর <strong id="doneId"></strong>। মোট <strong id="doneTotal"></strong>। আমরা ফোনে কনফার্ম করব।</p>
+      <a class="btn ghost hide" id="doneWa" target="_blank" rel="noopener">WhatsApp-এ জানান</a>
+      <button class="btn" type="button" data-close>আরও দেখুন</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/shop.js"></script>
+</body>
+</html>
