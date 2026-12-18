@@ -73,7 +73,7 @@ export function hydrate(root = document) {
 }
 
 /* ---------- রঙের থিম ---------- */
-export const THEMES = { blue: 'নীল', red: 'লাল', green: 'সবুজ' };
+export const THEMES = { violet: 'বেগুনি', blue: 'নীল', red: 'লাল', green: 'সবুজ' };
 export function setTheme(t) {
   if (!THEMES[t]) return;
   document.documentElement.dataset.theme = t;
@@ -250,7 +250,7 @@ function drawerHtml() {
         <h2 class="drawer-h">সাইটের রং</h2>
         <div class="swatches">
           ${Object.entries(THEMES)
-            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'blue') === k}" aria-label="${v} রং"><span></span>${v}</button>`)
+            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'violet') === k}" aria-label="${v} রং"><span></span>${v}</button>`)
             .join('')}
         </div>
       </nav>
@@ -295,7 +295,7 @@ export function mountChrome({ page = '' } = {}) {
           <div class="suggest hide" id="suggest" role="listbox" aria-label="সার্চ সাজেশন"></div>
         </div>
         <div class="hdr-actions">
-          <a class="iconbtn hide-sm" href="wishlist.html" aria-label="উইশলিস্ট">${icon('heart')}<span class="count hide" id="wishCount">০</span></a>
+          <a class="iconbtn" href="wishlist.html" aria-label="উইশলিস্ট">${icon('heart')}<span class="count hide" id="wishCount">০</span></a>
           <a class="iconbtn acct" id="acctBtn" href="account.html"></a>
           <a class="cartbtn" id="openCart" href="cart.html" aria-label="কার্ট">${icon('cart')}<span class="lbl">কার্ট</span><span class="count hide" id="cartCount">০</span></a>
         </div>
@@ -333,12 +333,13 @@ export function mountChrome({ page = '' } = {}) {
   $('#chromeBnav').innerHTML = `
     <nav class="bnav" aria-label="মেনু">
       <a href="index.html"${cur('home')}>${icon('home')}<span>হোম</span></a>
-      <button type="button" data-drawer-open>${icon('grid')}<span>ক্যাটাগরি</span></button>
-      <a href="wishlist.html"${cur('wishlist')}>${icon('heart')}<span>উইশলিস্ট</span><span class="count hide" id="bWishCount">০</span></a>
-      <a href="cart.html"${cur('cart')}>${icon('cart')}<span>কার্ট</span><span class="count hide" id="bCartCount">০</span></a>
+      <button type="button" data-drawer-open>${icon('grid')}<span>মেনু</span></button>
+      <a class="bn-cart" href="cart.html"${cur('cart')} aria-label="কার্ট">
+        <i>${icon('cart', 26)}<span class="count hide" id="bCartCount">০</span></i><span>কার্ট</span>
+      </a>
+      <button type="button" data-search-open aria-label="খুঁজুন">${icon('search')}<span>খুঁজুন</span></button>
       <a href="account.html" id="bAcct"${cur('account')}>${icon('user')}<span>লগইন</span></a>
     </nav>`;
-
   renderNav(page);
   hydrate();
   setupSearch();
@@ -389,7 +390,10 @@ function setupSearch() {
     t = setTimeout(render, 100);
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') box.classList.add('hide');
+    if (e.key === 'Escape') {
+      box.classList.add('hide');
+      document.body.classList.remove('search-open');
+    }
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.searchwrap')) box.classList.add('hide');
@@ -397,6 +401,7 @@ function setupSearch() {
   $('#searchForm').addEventListener('submit', (e) => {
     const q = input.value.trim();
     box.classList.add('hide');
+    document.body.classList.remove('search-open');
     if (document.body.dataset.page === 'home') return; // হোমে shop.js নিজে সামলায়
     e.preventDefault();
     location.href = 'index.html' + (q ? '?q=' + encodeURIComponent(q) : '') + '#shop';
@@ -414,6 +419,13 @@ function setupOverlays() {
     $('#helpFab').setAttribute('aria-expanded', on);
   };
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-search-open]')) {
+      document.body.classList.add('search-open');
+      setTimeout(() => $('#search').focus(), 30);
+      return;
+    }
+    if (document.body.classList.contains('search-open') && !e.target.closest('.searchwrap') && !e.target.closest('[data-search-open]')) document.body.classList.remove('search-open');
+    if (e.target.closest('#suggest a')) document.body.classList.remove('search-open');
     if (e.target.closest('[data-drawer-open]')) return drawerOpen(true);
     if (e.target.closest('[data-drawer-close]') || e.target.closest('#drawer a')) drawerOpen(false);
     if (e.target.closest('#helpFab')) return help($('#helpPop').classList.contains('hide'));

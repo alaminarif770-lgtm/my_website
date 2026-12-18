@@ -1548,6 +1548,7 @@ dialog::backdrop {
   box-shadow: 0 18px 40px rgba(10, 18, 48, 0.2);
 }
 
+.suggest a,
 .suggest button,
 .related button {
   display: grid;
@@ -1559,9 +1560,13 @@ dialog::backdrop {
   border: 0;
   background: transparent;
   text-align: left;
+  color: var(--ink);
+  text-decoration: none;
 }
 
+.suggest a:hover,
 .suggest button:hover,
+.suggest a:focus-visible,
 .suggest button:focus-visible {
   background: var(--sky);
 }
@@ -3969,4 +3974,200 @@ a.cartbtn,
 
 .foot a {
   color: #cfd8ff;
+}
+
+/* ======================================================================
+   সংস্করণ ৪: বেগুনি থিম, মোবাইলে নিচের মেনু, নিচে সার্চ, আগে পণ্য
+   ====================================================================== */
+:root[data-theme='violet'] {
+  --brand: #5b3fd9;
+  --brand-d: #4429b8;
+  --brand-l: #7a62f0;
+  --navy: #1d1840;
+  --navy-2: #2c2561;
+  --sky: #efebff;
+}
+
+.bn-back {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* হেডার: মেনু, লোগো, উইশলিস্ট, অ্যাকাউন্ট */
+  .hdr-row {
+    grid-template-columns: auto 1fr auto;
+  }
+  .hdr-actions .cartbtn {
+    display: none;
+  }
+
+  /* নিচের ভাসমান মেনু */
+  .bnav {
+    inset: auto 10px calc(10px + env(safe-area-inset-bottom));
+    z-index: 50;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--navy);
+    box-shadow: 0 10px 28px rgba(20, 12, 60, 0.35);
+  }
+  .bnav a,
+  .bnav button {
+    color: #c9c4ee;
+    font-size: 12.5px;
+    min-height: 54px;
+    justify-content: center;
+    align-content: center;
+    cursor: pointer;
+  }
+  .bnav a[aria-current='page'] {
+    color: #fff;
+  }
+  .bnav .bn-cart {
+    position: relative;
+    color: #fff;
+    min-height: 54px;
+  }
+  .bnav .bn-cart i {
+    position: absolute;
+    left: 50%;
+    top: -30px;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin-left: -30px;
+    border-radius: 50%;
+    background: var(--brand);
+    border: 4px solid var(--bg, #f4f5fb);
+    box-shadow: 0 6px 16px rgba(60, 40, 160, 0.4);
+    font-style: normal;
+    color: #fff;
+  }
+  .bnav .bn-cart > span {
+    margin-top: 28px;
+  }
+  .bnav .bn-cart .count {
+    position: absolute;
+    top: -6px;
+    left: auto;
+    right: -6px;
+    min-width: 22px;
+    height: 22px;
+    background: #ffb400;
+    color: #1d1840;
+    border: 2px solid var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* নিচ থেকে ওঠা সার্চ */
+  .searchwrap {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 70;
+    display: none;
+    flex-direction: column-reverse;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -10px 30px rgba(20, 12, 60, 0.25);
+  }
+  body.search-open .searchwrap {
+    display: flex;
+  }
+  body.search-open .hdr {
+    z-index: 80;
+  }
+  body.search-open .hdr::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(20, 12, 60, 0.45);
+  }
+  body.search-open .searchwrap {
+    z-index: 2;
+  }
+  body.search-open .bnav {
+    display: none;
+  }
+  .grid,
+  .grid.recent {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .card-body {
+    padding: 10px;
+  }
+  .card-body h3,
+  .card-body .card-name {
+    font-size: 14.5px;
+  }
+  .card .card-add {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .searchwrap .suggest {
+    position: static;
+    max-height: 46vh;
+    overflow: auto;
+    box-shadow: none;
+    border: 0;
+  }
+  .searchbar {
+    width: 100%;
+  }
+  .searchbar input {
+    font-size: 16px;
+  }
+
+  /* হোমে আগে পণ্য */
+  body[data-page='home'] main {
+    display: flex;
+    flex-direction: column;
+  }
+  body[data-page='home'] #shop {
+    order: 1;
+    padding-top: 6px;
+  }
+  body[data-page='home'] #deals {
+    order: 2;
+  }
+  body[data-page='home'] #catSection {
+    order: 3;
+  }
+  body[data-page='home'] #recentSec {
+    order: 4;
+  }
+  body[data-page='home'] .hero {
+    order: 5;
+  }
+  body[data-page='home'] .hero .notice,
+  body[data-page='home'] .hero .trust {
+    display: none;
+  }
+  body[data-page='home'] #shop .sec-head {
+    margin-bottom: 6px;
+  }
+  body[data-page] main {
+    padding-bottom: 92px;
+  }
+  .to-top,
+  .help-fab {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .help-pop {
+    bottom: calc(158px + env(safe-area-inset-bottom));
+  }
+  .pd-bar {
+    inset: auto 0 calc(86px + env(safe-area-inset-bottom));
+  }
+  #toast {
+    bottom: 100px;
+  }
 }
