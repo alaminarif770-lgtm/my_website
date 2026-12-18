@@ -1,40 +1,30 @@
 import { CONFIG } from './config.js';
 import * as db from './db.js';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast, BADGES } from './util.js';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast, debounce } from './util.js';
+import { loadCart, saveCart } from './cart.js';
+import { mountChrome, state, catalog, addProduct, isWished, whenUser, refreshMarks } from './common.js';
+import { ICONS, HEART_SVG, cardHtml, hasOffer, inStock, discountPct } from './ui.js';
 
-const ICONS = { 'গ্যাজেট': '🎧', 'পোশাক': '👕', 'ঘর ও রান্না': '🍳', 'সৌন্দর্য': '💄' };
-const CART_SVG =
-  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/></svg>';
+mountChrome({ shop: true, page: 'home' });
 
+const PAGE = 12;
 let products = [];
+let coupons = [];
+let coupon = null;
 let cart = loadCart();
 let category = 'সব';
 let query = '';
+let sort = 'new';
+let minP = null;
+let maxP = null;
+let onlyStock = false;
+let visible = PAGE;
 let openProductId = null;
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scrollToEl = (el) => el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
 
-/* ---------- কার্ট সংরক্ষণ ---------- */
-function loadCart() {
-  try {
-    return JSON.parse(localStorage.getItem('kk_cart') || '{}');
-  } catch {
-    return {};
-  }
-}
-function saveCart() {
-  try {
-    localStorage.setItem('kk_cart', JSON.stringify(cart));
-  } catch {
-    /* ignore */
-  }
-}
-
-const byId = (id) => products.find((p) => p.id === id);
-const inStock = (p) => Number(p.stock) > 0;
-const hasOffer = (p) => Number(p.oldPrice) > Number(p.price);
-const discountPct = (p) => Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
+const byId = (id) => catalog.byId(id);
 const categories = () => [...new Set(products.map((p) => p.category).filter(Boolean))];
 
 /* ---------- ক্যাটাগরি ---------- */
@@ -55,47 +45,76 @@ function renderCats() {
   $('#catSection').classList.toggle('hide', cats.length === 0);
 
   $('#chips').innerHTML = all
-    .map((c) => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${c === category}">${c === 'সব' ? 'সব' : esc(c)}</button>`)
+    .map((c) => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${c === category}">${esc(c)}</button>`)
     .join('');
 }
 
 function setCategory(c, scroll = true) {
   category = c === 'সব' || categories().includes(c) ? c : 'সব';
+  visible = PAGE;
   renderCats();
   renderGrid();
   if (scroll) scrollToEl($('#shop'));
 }
 
-/* ---------- পণ্যের কার্ড ---------- */
-function cardHtml(p) {
-  const ok = inStock(p);
-  return `
-    <article class="card ${ok ? '' : 'soldout'}">
-      <button class="media" type="button" data-open="${esc(p.id)}" aria-label="${esc(p.name)} বিস্তারিত দেখুন">
-        <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
-        ${BADGES[p.badge] ? `<span class="tagb ${esc(p.badge)}">${BADGES[p.badge]}</span>` : ''}
-        ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
-        ${ok ? '' : '<span class="soldmark">স্টক শেষ</span>'}
-      </button>
-      <div class="card-body">
-        <h3>${esc(p.name)}</h3>
-        <div class="price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s>` : ''}</div>
-        <button class="fab" type="button" data-add="${esc(p.id)}" aria-label="${esc(p.name)} কার্টে রাখুন" ${ok ? '' : 'disabled'}>${CART_SVG}</button>
-      </div>
-    </article>`;
+/* ---------- পণ্যের তালিকা: ফিল্টার, সাজানো, আরও দেখুন ---------- */
+const SORTS = {
+  new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
+  low: (a, b) => a.price - b.price,
+  high: (a, b) => b.price - a.price,
+  off: (a, b) => discountPct(b) - discountPct(a)
+};
+
+function filtered() {
+  const q = query.trim().toLowerCase();
+  return products
+    .filter(
+      (p) =>
+        (category === 'সব' || p.category === category) &&
+        (!q || p.name.toLowerCase().includes(q)) &&
+        (minP === null || p.price >= minP) &&
+        (maxP === null || p.price <= maxP) &&
+        (!onlyStock || inStock(p))
+    )
+    .sort(SORTS[sort]);
 }
 
+const skeleton = () =>
+  Array.from({ length: 8 }, () => '<div class="card skel" aria-hidden="true"><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line short"></div></div>').join('');
+
 function renderGrid() {
-  const q = query.trim().toLowerCase();
-  const list = products.filter(
-    (p) => (category === 'সব' || p.category === category) && (!q || p.name.toLowerCase().includes(q))
-  );
+  const list = filtered();
   $('#shopCount').textContent = products.length ? `${num(list.length)}টি পণ্য` : '';
   if (!list.length) {
-    $('#grid').innerHTML = `<p class="empty">${products.length ? 'এই নামে কিছু পাওয়া যায়নি। অন্য নাম দিয়ে খুঁজুন।' : 'এখনো কোনো পণ্য নেই।'}</p>`;
+    $('#grid').innerHTML = products.length
+      ? `<div class="empty-state"><div class="empty-ico" aria-hidden="true">🔍</div><p><strong>কিছু পাওয়া যায়নি</strong></p><p class="meta">ফিল্টার বদলে বা অন্য নাম লিখে খুঁজুন।</p><button class="btn ghost small" type="button" id="resetF2">সব ফিল্টার মুছুন</button></div>`
+      : '<div class="empty-state"><div class="empty-ico" aria-hidden="true">🛍️</div><p><strong>এখনো কোনো পণ্য নেই</strong></p><p class="meta">অ্যাডমিন থেকে পণ্য যোগ করুন।</p></div>';
+    $('#moreBtn').classList.add('hide');
     return;
   }
-  $('#grid').innerHTML = list.map(cardHtml).join('');
+  $('#grid').innerHTML = list.slice(0, visible).map((p) => cardHtml(p, isWished(p.id))).join('');
+  const rest = list.length - visible;
+  $('#moreBtn').classList.toggle('hide', rest <= 0);
+  $('#moreBtn').textContent = `আরও দেখুন (আর ${num(Math.max(rest, 0))}টি)`;
+}
+
+/* ---------- লাইভ সার্চ সাজেশন ---------- */
+function renderSuggest() {
+  const box = $('#suggest');
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    box.classList.add('hide');
+    return;
+  }
+  const list = products.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6);
+  box.innerHTML = list.length
+    ? list
+        .map(
+          (p) => `<button type="button" role="option" data-open="${esc(p.id)}"><img src="${esc(p.image)}" alt=""><span>${esc(p.name)}</span><b>${money(p.price)}</b></button>`
+        )
+        .join('')
+    : '<p class="sg-empty">এই নামে কিছু পাওয়া যায়নি</p>';
+  box.classList.remove('hide');
 }
 
 /* ---------- আজকের ডিল ---------- */
@@ -127,7 +146,6 @@ function renderDeals() {
     .join('');
 }
 
-// ডিলের কাউন্টডাউন: আজ রাত ১২টায় শেষ, পরদিন আবার শুরু
 function tick() {
   const now = new Date();
   const end = new Date(now);
@@ -135,6 +153,30 @@ function tick() {
   const s = Math.max(0, Math.floor((end - now) / 1000));
   const p = (n) => String(n).padStart(2, '0');
   $('#timer').textContent = bn(`${p(Math.floor(s / 3600))} : ${p(Math.floor((s % 3600) / 60))} : ${p(s % 60)}`);
+}
+
+/* ---------- সম্প্রতি দেখা পণ্য ---------- */
+const RK = 'kk_recent';
+const getRecent = () => {
+  try {
+    return JSON.parse(localStorage.getItem(RK) || '[]');
+  } catch {
+    return [];
+  }
+};
+function pushRecent(id) {
+  const next = [id, ...getRecent().filter((x) => x !== id)].slice(0, 8);
+  try {
+    localStorage.setItem(RK, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  renderRecent();
+}
+function renderRecent() {
+  const list = getRecent().map(byId).filter(Boolean).slice(0, 5);
+  $('#recentSec').classList.toggle('hide', !list.length);
+  $('#recentGrid').innerHTML = list.map((p) => cardHtml(p, isWished(p.id))).join('');
 }
 
 /* ---------- হিরো স্লাইডার ---------- */
@@ -160,29 +202,26 @@ function initSlider() {
 }
 
 /* ---------- কার্ট ---------- */
-function addToCart(id) {
-  const p = byId(id);
-  if (!p || !inStock(p)) return;
-  cart[id] = Math.min((cart[id] || 0) + 1, Math.max(1, Number(p.stock)));
-  saveCart();
-  renderCart();
-  toast('কার্টে রাখা হয়েছে');
-}
-
 function setQty(id, qty) {
   if (qty <= 0) delete cart[id];
   else {
     const p = byId(id);
     cart[id] = Math.min(qty, Math.max(1, Number(p?.stock) || qty));
   }
-  saveCart();
-  renderCart();
+  saveCart(cart);
 }
 
-function cartLines() {
-  return Object.entries(cart)
+const cartLines = () =>
+  Object.entries(cart)
     .map(([id, qty]) => ({ p: byId(id), qty }))
     .filter((l) => l.p);
+
+const subtotal = () => cartLines().reduce((s, l) => s + l.qty * Number(l.p.price), 0);
+
+function discountFor(sub) {
+  if (!coupon || sub < (coupon.min || 0)) return 0;
+  const d = coupon.type === 'percent' ? Math.round((sub * coupon.value) / 100) : Number(coupon.value);
+  return Math.min(d, sub);
 }
 
 function deliveryCharge() {
@@ -191,13 +230,8 @@ function deliveryCharge() {
 }
 
 function renderCart() {
+  cart = loadCart();
   const lines = cartLines();
-  const count = lines.reduce((s, l) => s + l.qty, 0);
-  $('#cartCount').textContent = num(count);
-  $('#bCartCount').textContent = num(count);
-  $('#cartCount').classList.toggle('hide', count === 0);
-  $('#bCartCount').classList.toggle('hide', count === 0);
-
   $('#cartEmpty').classList.toggle('hide', lines.length > 0);
   $('#checkout').classList.toggle('hide', lines.length === 0);
 
@@ -216,12 +250,73 @@ function renderCart() {
     )
     .join('');
 
-  const sub = lines.reduce((s, l) => s + l.qty * Number(l.p.price), 0);
+  const sub = subtotal();
+  const disc = lines.length ? discountFor(sub) : 0;
   const del = lines.length ? deliveryCharge() : 0;
   $('#sSub').textContent = money(sub);
+  $('#sDiscRow').classList.toggle('hide', !disc);
+  $('#sDisc').textContent = '−' + money(disc);
   $('#sDel').textContent = money(del);
-  $('#sTot').textContent = money(sub + del);
+  $('#sTot').textContent = money(sub - disc + del);
+
+  if (coupon && !disc && lines.length) {
+    $('#couponMsg').textContent = `এই কুপনের জন্য কমপক্ষে ${money(coupon.min || 0)} টাকার পণ্য লাগবে।`;
+  }
 }
+
+function applyCoupon() {
+  const code = $('#fCoupon').value.trim().toUpperCase();
+  const msg = $('#couponMsg');
+  if (!code) {
+    coupon = null;
+    msg.textContent = '';
+    renderCart();
+    return;
+  }
+  const c = coupons.find((x) => String(x.code).toUpperCase() === code);
+  if (!c) {
+    coupon = null;
+    msg.textContent = 'কুপন কোডটি ঠিক নেই।';
+    renderCart();
+    return;
+  }
+  if (subtotal() < (c.min || 0)) {
+    coupon = null;
+    msg.textContent = `এই কুপনের জন্য কমপক্ষে ${money(c.min || 0)} টাকার পণ্য লাগবে।`;
+    renderCart();
+    return;
+  }
+  coupon = c;
+  msg.textContent = c.note ? `কুপন লেগেছে: ${c.note}` : 'কুপন লেগেছে।';
+  renderCart();
+}
+
+/* ---------- চেকআউটে অ্যাকাউন্টের তথ্য ---------- */
+function prefill() {
+  const u = state.user;
+  $('#loginHint').classList.toggle('hide', !!u);
+  $('#saveAddrWrap').classList.toggle('hide', !u);
+  const addrs = Array.isArray(state.profile.addresses) ? state.profile.addresses : [];
+  $('#savedAddrWrap').classList.toggle('hide', !addrs.length);
+  $('#savedAddr').innerHTML =
+    '<option value="">নতুন ঠিকানা লিখব</option>' +
+    addrs.map((a) => `<option value="${esc(a.id)}">${esc(a.label || 'ঠিকানা')}: ${esc(a.address)}</option>`).join('');
+  if (u) {
+    if (!$('#fName').value) $('#fName').value = state.profile.name || u.name || '';
+    if (!$('#fPhone').value) $('#fPhone').value = state.profile.phone || '';
+  }
+}
+
+$('#savedAddr').addEventListener('change', (e) => {
+  const a = (state.profile.addresses || []).find((x) => x.id === e.target.value);
+  if (!a) return;
+  $('#fName').value = a.name || $('#fName').value;
+  $('#fPhone').value = a.phone || $('#fPhone').value;
+  $('#fAddr').value = a.address;
+  const r = $(`input[name="area"][value="${a.area}"]`);
+  if (r) r.checked = true;
+  renderCart();
+});
 
 /* ---------- অর্ডার ---------- */
 async function submitOrder(e) {
@@ -238,7 +333,8 @@ async function submitOrder(e) {
     return;
   }
 
-  const sub = lines.reduce((s, l) => s + l.qty * Number(l.p.price), 0);
+  const sub = subtotal();
+  const discount = discountFor(sub);
   const delivery = deliveryCharge();
   const order = {
     orderId: 'KK' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 90 + 10),
@@ -249,11 +345,17 @@ async function submitOrder(e) {
     note: form.note.value.trim(),
     items: lines.map((l) => ({ id: l.p.id, name: l.p.name, price: Number(l.p.price), qty: l.qty })),
     subtotal: sub,
+    discount,
     delivery,
-    total: sub + delivery,
+    total: sub - discount + delivery,
     status: 'new',
     createdAt: Date.now()
   };
+  if (discount && coupon) order.coupon = coupon.code;
+  if (state.user) {
+    order.uid = state.user.uid;
+    order.email = state.user.email;
+  }
 
   const btn = $('#placeBtn');
   btn.disabled = true;
@@ -268,8 +370,20 @@ async function submitOrder(e) {
     return;
   }
 
+  // লগইন থাকলে ঠিকানাটা সেভ করে রাখি (একই ঠিকানা দুবার নয়)
+  if (state.user && $('#saveAddr').checked) {
+    const addrs = Array.isArray(state.profile.addresses) ? [...state.profile.addresses] : [];
+    if (!addrs.some((a) => a.address === order.address)) {
+      addrs.push({ id: 'a' + Date.now().toString(36), label: 'ঠিকানা ' + bn(addrs.length + 1), name: order.name, phone: order.phone, address: order.address, area: order.area });
+      state.profile.addresses = addrs;
+      db.saveProfile(state.user.uid, { addresses: addrs, phone: state.profile.phone || order.phone }).catch(() => {});
+    }
+  }
+
   cart = {};
-  saveCart();
+  saveCart(cart);
+  coupon = null;
+  $('#couponMsg').textContent = '';
   form.reset();
   renderCart();
   btn.disabled = false;
@@ -278,6 +392,7 @@ async function submitOrder(e) {
   $('#cartDialog').close();
   $('#doneId').textContent = order.orderId;
   $('#doneTotal').textContent = money(order.total);
+  $('#doneTrack').classList.toggle('hide', !state.user);
   const wa = $('#doneWa');
   if (CONFIG.whatsapp) {
     const text = `অর্ডার ${order.orderId}\n${order.items.map((i) => `${i.name} × ${i.qty}`).join('\n')}\nমোট ${money(order.total)}`;
@@ -294,108 +409,181 @@ function openProduct(id) {
   const p = byId(id);
   if (!p) return;
   openProductId = id;
+  $('#suggest').classList.add('hide');
   $('#pTitle').textContent = p.name;
   $('#pImg').src = p.image;
   $('#pImg').alt = p.name;
   $('#pPrice').textContent = money(p.price);
   $('#pOld').textContent = hasOffer(p) ? money(p.oldPrice) : '';
   $('#pDesc').textContent = p.description || '';
+  const stock = $('#pStock');
+  stock.textContent = !inStock(p) ? 'স্টক শেষ' : Number(p.stock) <= 5 ? `মাত্র ${num(p.stock)}টি বাকি` : 'স্টকে আছে';
+  stock.className = 'stockpill ' + (!inStock(p) ? 'out' : Number(p.stock) <= 5 ? 'low' : 'ok');
   const add = $('#pAdd');
   add.disabled = !inStock(p);
   add.textContent = inStock(p) ? 'কার্টে রাখুন' : 'স্টক শেষ';
-  $('#productDialog').showModal();
+  const w = $('#pWish');
+  w.dataset.wish = id;
+  w.innerHTML = HEART_SVG;
+  w.setAttribute('aria-pressed', isWished(id));
+
+  const rel = products.filter((x) => x.id !== id && x.category === p.category).slice(0, 4);
+  $('#relatedWrap').classList.toggle('hide', !rel.length);
+  $('#related').innerHTML = rel
+    .map((x) => `<button type="button" data-open="${esc(x.id)}"><img src="${esc(x.image)}" alt=""><span>${esc(x.name)}</span><b>${money(x.price)}</b></button>`)
+    .join('');
+
+  if (!$('#productDialog').open) $('#productDialog').showModal();
+  pushRecent(id);
 }
 
 /* ---------- ইভেন্ট ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
-  if (!t) return;
+  if (!t) {
+    if (!e.target.closest('.searchwrap')) $('#suggest').classList.add('hide');
+    return;
+  }
+  if (!t.closest('.searchwrap')) $('#suggest').classList.add('hide');
   if (t.dataset.cat) setCategory(t.dataset.cat);
   else if (t.dataset.goto) setCategory(t.dataset.goto);
   else if (t.dataset.open) openProduct(t.dataset.open);
-  else if (t.dataset.add) addToCart(t.dataset.add);
   else if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
   else if (t.dataset.dec) setQty(t.dataset.dec, (cart[t.dataset.dec] || 0) - 1);
   else if (t.hasAttribute('data-close')) t.closest('dialog').close();
+  else if (t.id === 'resetF' || t.id === 'resetF2') resetFilters();
   else if (t.dataset.nav) {
+    e.preventDefault();
     const n = t.dataset.nav;
     if (n === 'home') window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
     if (n === 'cats') scrollToEl($('#catSection').classList.contains('hide') ? $('#shop') : $('#catSection'));
-    if (n === 'search') {
-      window.scrollTo({ top: 0 });
-      $('#search').focus();
-    }
-    if (n === 'cart') $('#openCart').click();
+    if (n === 'cart') openCart();
   }
 });
 
-// ডায়ালগের বাইরে (ব্যাকড্রপে) চাপলে বন্ধ হবে
 $$('dialog').forEach((d) =>
   d.addEventListener('click', (e) => {
     if (e.target === d) d.close();
   })
 );
 
-$('#openCart').addEventListener('click', () => {
+function openCart() {
   renderCart();
-  $('#cartDialog').showModal();
-});
+  prefill();
+  if (!$('#cartDialog').open) $('#cartDialog').showModal();
+}
+
+function resetFilters() {
+  category = 'সব';
+  query = '';
+  sort = 'new';
+  minP = maxP = null;
+  onlyStock = false;
+  visible = PAGE;
+  $('#search').value = '';
+  $('#sort').value = 'new';
+  $('#minP').value = '';
+  $('#maxP').value = '';
+  $('#onlyStock').checked = false;
+  renderCats();
+  renderGrid();
+}
+
+$('#openCart').addEventListener('click', openCart);
 $('#pAdd').addEventListener('click', () => {
-  addToCart(openProductId);
-  $('#productDialog').close();
+  if (addProduct(openProductId)) $('#productDialog').close();
 });
-$('#search').addEventListener('input', (e) => {
+$('#moreBtn').addEventListener('click', () => {
+  visible += PAGE;
+  renderGrid();
+});
+
+const onSearch = (e) => {
   query = e.target.value;
   if (query.trim() && category !== 'সব') {
     category = 'সব';
     renderCats();
   }
+  visible = PAGE;
   renderGrid();
+  renderSuggest();
+};
+$('#search').addEventListener('input', debounce(onSearch, 120));
+$('#search').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#suggest').classList.add('hide');
 });
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  $('#suggest').classList.add('hide');
   scrollToEl($('#shop'));
+});
+
+$('#sort').addEventListener('change', (e) => {
+  sort = e.target.value;
+  visible = PAGE;
+  renderGrid();
+});
+const num0 = (v) => (v === '' || isNaN(Number(v)) ? null : Number(v));
+$('#minP').addEventListener('input', debounce((e) => { minP = num0(e.target.value); visible = PAGE; renderGrid(); }, 200));
+$('#maxP').addEventListener('input', debounce((e) => { maxP = num0(e.target.value); visible = PAGE; renderGrid(); }, 200));
+$('#onlyStock').addEventListener('change', (e) => {
+  onlyStock = e.target.checked;
+  visible = PAGE;
+  renderGrid();
+});
+
+$('#applyCoupon').addEventListener('click', applyCoupon);
+$('#fCoupon').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applyCoupon();
+  }
 });
 $('#checkout').addEventListener('submit', submitOrder);
 $$('input[name="area"]').forEach((r) => r.addEventListener('change', renderCart));
 
+window.addEventListener('kk:cart', () => {
+  renderCart();
+});
+whenUser(() => {
+  prefill();
+});
+
 /* ---------- শুরু ---------- */
 async function init() {
   document.title = CONFIG.siteName;
-  $('#brandName').textContent = CONFIG.siteName;
-  $('#footName').textContent = CONFIG.siteName;
-  $('#footName2').textContent = CONFIG.siteName;
-  $('#demoBanner').classList.toggle('hide', !db.isDemo);
-
-  if (CONFIG.hotline) {
-    const tel = 'tel:' + CONFIG.hotline;
-    $('#hotline').href = tel;
-    $('#hotline').textContent = bn(CONFIG.hotline);
-    $('#hotlineWrap').classList.remove('hide');
-    $('#footHotlineLink').href = tel;
-    $('#footHotlineLink').textContent = bn(CONFIG.hotline);
-    $('#footHotline').classList.remove('hide');
-  }
-
   initSlider();
   tick();
   setInterval(tick, 1000);
 
-  $('#grid').innerHTML = '<p class="empty">পণ্য আসছে…</p>';
+  $('#grid').innerHTML = skeleton();
   try {
-    products = (await db.getProducts()).filter((p) => p.active !== false);
+    [products, coupons] = await Promise.all([db.getProducts(), db.getCoupons()]);
+    products = products.filter((p) => p.active !== false);
   } catch (err) {
     console.error(err);
     $('#grid').innerHTML =
-      '<p class="empty">পণ্য আনা যায়নি। পাতাটি আবার খুলুন, নয়তো <a href="?demo=1">ডেমো দেখুন</a>।</p>';
+      '<div class="empty-state"><div class="empty-ico" aria-hidden="true">📡</div><p><strong>পণ্য আনা যায়নি</strong></p><p class="meta">পাতাটি আবার খুলুন, নয়তো <a href="?demo=1">ডেমো দেখুন</a>।</p></div>';
     return;
   }
-  // নতুন পণ্য আগে
-  products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  products.sort(SORTS.new);
+  catalog.list = products;
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('q')) {
+    query = params.get('q');
+    $('#search').value = query;
+  }
+
   renderCats();
   renderDeals();
   renderGrid();
+  renderRecent();
   renderCart();
+  refreshMarks();
+
+  if (params.get('p')) openProduct(params.get('p'));
+  if (location.hash === '#cart') openCart();
 }
 
 init();

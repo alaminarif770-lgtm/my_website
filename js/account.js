@@ -1,0 +1,426 @@
+import * as db from './db.js';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js';
+import { mountChrome, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js';
+import { cardHtml } from './ui.js';
+
+mountChrome({ page: 'account' });
+
+const TABS = [
+  ['orders', 'আমার অর্ডার'],
+  ['wishlist', 'উইশলিস্ট'],
+  ['addresses', 'ঠিকানা'],
+  ['profile', 'প্রোফাইল']
+];
+const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
+
+let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'orders';
+let orders = [];
+let expanded = new Set();
+let cancelAsk = null;
+let loaded = false;
+let newPhoto = '';
+
+/* ---------- লগইন / নতুন অ্যাকাউন্ট ---------- */
+const showErr = (id, msg) => {
+  const el = $(id);
+  el.textContent = msg;
+  el.classList.toggle('hide', !msg);
+};
+
+function authTab(which) {
+  const login = which === 'login';
+  $('#tabLogin').setAttribute('aria-selected', login);
+  $('#tabReg').setAttribute('aria-selected', !login);
+  $('#loginForm').classList.toggle('hide', !login);
+  $('#regForm').classList.toggle('hide', login);
+  showErr('#lgErr', '');
+  showErr('#rgErr', '');
+}
+$('#tabLogin').addEventListener('click', () => authTab('login'));
+$('#tabReg').addEventListener('click', () => authTab('reg'));
+
+$('#googleBtn').hidden = db.isDemo;
+$('#orRow').hidden = db.isDemo;
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showErr('#lgErr', '');
+  $('#lgOk').classList.add('hide');
+  const email = $('#lgEmail').value.trim();
+  const pass = $('#lgPass').value;
+  if (!email || !pass) return showErr('#lgErr', 'ইমেইল আর পাসওয়ার্ড দিন।');
+  const btn = $('#lgBtn');
+  btn.disabled = true;
+  try {
+    await db.loginUser(email, pass);
+    $('#lgPass').value = '';
+  } catch (err) {
+    showErr('#lgErr', err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#regForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showErr('#rgErr', '');
+  const name = $('#rgName').value.trim();
+  const email = $('#rgEmail').value.trim();
+  const pass = $('#rgPass').value;
+  if (!name || !email) return showErr('#rgErr', 'নাম আর ইমেইল দিন।');
+  const btn = $('#rgBtn');
+  btn.disabled = true;
+  try {
+    await db.registerUser({ name, email, password: pass });
+    $('#rgPass').value = '';
+  } catch (err) {
+    showErr('#rgErr', err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#forgotBtn').addEventListener('click', async () => {
+  showErr('#lgErr', '');
+  const email = $('#lgEmail').value.trim();
+  if (!email) {
+    $('#lgEmail').focus();
+    return showErr('#lgErr', 'আগে ইমেইলটা লিখুন, তারপর এই বোতাম চাপুন।');
+  }
+  try {
+    await db.resetPassword(email);
+    const ok = $('#lgOk');
+    ok.textContent = 'পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে। স্প্যাম ফোল্ডারও দেখুন।';
+    ok.classList.remove('hide');
+  } catch (err) {
+    showErr('#lgErr', err.message);
+  }
+});
+
+$('#googleBtn').addEventListener('click', async () => {
+  showErr('#lgErr', '');
+  try {
+    await db.googleLogin();
+  } catch (err) {
+    authTab('login');
+    showErr('#lgErr', err.message);
+  }
+});
+
+$('#logoutBtn').addEventListener('click', async () => {
+  await signOut();
+  orders = [];
+  loaded = false;
+  toast('লগআউট হয়েছে');
+});
+
+/* ---------- ডেটা আনা ---------- */
+async function loadData() {
+  const u = state.user;
+  if (!u) return;
+  try {
+    const [products, list] = await Promise.all([db.getProducts(), db.getMyOrders(u.uid)]);
+    catalog.list = products.filter((p) => p.active !== false);
+    orders = list;
+  } catch (err) {
+    console.error(err);
+    toast('ডেটা আনা যায়নি। আবার চেষ্টা করুন।');
+  }
+  loaded = true;
+}
+
+/* ---------- দেখানো ---------- */
+const empty = (ico, title, text, action = '') =>
+  `<div class="empty-state"><div class="empty-ico" aria-hidden="true">${ico}</div><p><strong>${title}</strong></p><p class="meta">${text}</p>${action}</div>`;
+
+function avatarHtml(size = '') {
+  const u = state.user;
+  const name = state.profile.name || u.name || '';
+  const photo = newPhoto || state.profile.photo || u.photo || '';
+  return photo
+    ? `<img class="avatar ${size}" src="${esc(photo)}" alt="">`
+    : `<span class="avatar ${size}">${esc(initials(name || u.email))}</span>`;
+}
+
+function steps(o) {
+  if (o.status === 'cancelled') return '<p class="cancelled-note">এই অর্ডার বাতিল করা হয়েছে।</p>';
+  const idx = FLOW.indexOf(o.status);
+  return `<ol class="steps" aria-label="অর্ডারের অবস্থা">${FLOW.map(
+    (k, i) => `<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><span class="dot"></span>${STATUS[k]}</li>`
+  ).join('')}</ol>`;
+}
+
+function orderHtml(o) {
+  const open = expanded.has(o.orderId);
+  const thumbs = (o.items || [])
+    .slice(0, 4)
+    .map((i) => {
+      const p = catalog.byId(i.id);
+      return p ? `<img src="${esc(p.image)}" alt="">` : '';
+    })
+    .join('');
+  const more = (o.items || []).length > 4 ? `<span class="more-n">+${num(o.items.length - 4)}</span>` : '';
+  const details = open
+    ? `<div class="ord-more">
+        ${steps(o)}
+        <table class="ord-items"><tbody>${(o.items || [])
+          .map((i) => `<tr><td>${esc(i.name)} × ${num(i.qty)}</td><td>${money(i.price * i.qty)}</td></tr>`)
+          .join('')}</tbody></table>
+        <dl class="sums">
+          <div><dt>পণ্যের দাম</dt><dd>${money(o.subtotal)}</dd></div>
+          ${o.discount ? `<div><dt>কুপন ছাড়${o.coupon ? ' (' + esc(o.coupon) + ')' : ''}</dt><dd>−${money(o.discount)}</dd></div>` : ''}
+          <div><dt>ডেলিভারি চার্জ</dt><dd>${money(o.delivery)}</dd></div>
+          <div class="total"><dt>মোট (ক্যাশ অন ডেলিভারি)</dt><dd>${money(o.total)}</dd></div>
+        </dl>
+        <p class="meta"><strong>${esc(o.name)}</strong>, ${esc(o.phone)}<br>${esc(o.address)} (${o.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})${o.note ? `<br>নোট: ${esc(o.note)}` : ''}</p>
+        <div class="ord-actions">
+          <button class="btn ghost small" type="button" data-invoice="${esc(o.orderId)}">ইনভয়েস ডাউনলোড</button>
+          ${
+            o.status === 'new'
+              ? cancelAsk === o.orderId
+                ? `<span class="ask">সত্যিই বাতিল করবেন?</span>
+                   <button class="btn danger small" type="button" data-cancel-yes="${esc(o.orderId)}">হ্যাঁ, বাতিল করুন</button>
+                   <button class="btn ghost small" type="button" data-cancel-no>না</button>`
+                : `<button class="btn danger small" type="button" data-cancel="${esc(o.orderId)}">অর্ডার বাতিল করুন</button>`
+              : ''
+          }
+        </div>
+      </div>`
+    : '';
+  return `
+    <li class="ord">
+      <div class="ord-top">
+        <div><strong>${esc(o.orderId)}</strong><div class="meta">${formatDate(o.createdAt)}</div></div>
+        <span class="badge ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span>
+      </div>
+      <div class="ord-mid">
+        <div class="thumbs">${thumbs}${more}</div>
+        <strong class="ord-total">${money(o.total)}</strong>
+      </div>
+      <button class="btn ghost small" type="button" data-ord="${esc(o.orderId)}" aria-expanded="${open}">${open ? 'বিস্তারিত লুকান' : 'বিস্তারিত ও ট্র্যাকিং'}</button>
+      ${details}
+    </li>`;
+}
+
+function panelHtml() {
+  if (tab === 'orders') {
+    if (!loaded) return '<p class="meta">অর্ডার আসছে…</p>';
+    return orders.length
+      ? `<ul class="ord-list">${orders.map(orderHtml).join('')}</ul>`
+      : empty('📦', 'এখনো কোনো অর্ডার নেই', 'লগইন অবস্থায় দেওয়া অর্ডারগুলো এখানে দেখা যাবে।', '<a class="btn" href="index.html">কেনাকাটা শুরু করুন</a>');
+  }
+  if (tab === 'wishlist') {
+    if (!loaded) return '<p class="meta">আসছে…</p>';
+    const list = getWish().map(catalog.byId).filter(Boolean);
+    return list.length
+      ? `<div class="grid">${list.map((p) => cardHtml(p, true, 'index.html?p=' + encodeURIComponent(p.id))).join('')}</div>`
+      : empty('💙', 'উইশলিস্ট ফাঁকা', 'পণ্যের ছবির ওপরের হার্টে চাপলে এখানে জমা হবে।', '<a class="btn" href="index.html">পণ্য দেখুন</a>');
+  }
+  if (tab === 'addresses') {
+    const addrs = state.profile.addresses || [];
+    return `
+      <div class="addr-grid">
+        ${addrs
+          .map(
+            (a) => `<article class="addr">
+              <strong>${esc(a.label || 'ঠিকানা')}</strong>
+              <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}<br><span class="meta">${a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
+              <button class="btn danger small" type="button" data-deladdr="${esc(a.id)}">মুছুন</button>
+            </article>`
+          )
+          .join('')}
+        ${addrs.length ? '' : '<p class="meta">এখনো কোনো ঠিকানা সেভ করা নেই।</p>'}
+      </div>
+      <form class="form card-form" id="addrForm" novalidate>
+        <h2 class="mini-h">নতুন ঠিকানা যোগ করুন</h2>
+        <div class="two">
+          <div class="field"><label for="adLabel">নাম দিন (যেমন বাসা, অফিস)</label><input id="adLabel" placeholder="বাসা"></div>
+          <div class="field"><label for="adName">যিনি গ্রহণ করবেন</label><input id="adName" value="${esc(state.profile.name || state.user.name || '')}"></div>
+        </div>
+        <div class="field"><label for="adPhone">মোবাইল নম্বর</label><input id="adPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
+        <div class="field"><label for="adAddr">পুরো ঠিকানা</label><textarea id="adAddr" placeholder="বাড়ি, রাস্তা, থানা, জেলা"></textarea></div>
+        <div class="radios">
+          <label><input type="radio" name="adArea" value="dhaka" checked> ঢাকার ভেতরে</label>
+          <label><input type="radio" name="adArea" value="outside"> ঢাকার বাইরে</label>
+        </div>
+        <span class="err hide" id="adErr" role="alert"></span>
+        <button class="btn" type="submit">ঠিকানা সেভ করুন</button>
+      </form>`;
+  }
+  // profile
+  return `
+    <form class="form card-form" id="profForm" novalidate>
+      <div class="photo-row">
+        <span id="profAvatar">${avatarHtml('big')}</span>
+        <div class="field">
+          <label for="profFile">প্রোফাইল ছবি</label>
+          <input id="profFile" type="file" accept="image/*">
+          <span class="hint">ফোনের যেকোনো ছবি দিন, আমরা ছোট করে নেব।</span>
+        </div>
+      </div>
+      <div class="field"><label for="pfName">নাম</label><input id="pfName" value="${esc(state.profile.name || state.user.name || '')}" required></div>
+      <div class="field"><label for="pfPhone">মোবাইল নম্বর</label><input id="pfPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
+      <div class="field"><label for="pfMail">ইমেইল</label><input id="pfMail" value="${esc(state.user.email)}" readonly></div>
+      <span class="err hide" id="pfErr" role="alert"></span>
+      <button class="btn" type="submit">সেভ করুন</button>
+    </form>`;
+}
+
+function render() {
+  const u = state.user;
+  $('#authView').classList.toggle('hide', !!u);
+  $('#dashView').classList.toggle('hide', !u);
+  document.title = u ? 'আমার অ্যাকাউন্ট' : 'লগইন';
+  if (!u) return;
+  const name = (state.profile.name || u.name || '').trim();
+  $('#bigAvatar').innerHTML = avatarHtml('big');
+  $('#hello').textContent = `স্বাগতম, ${name.split(' ')[0] || 'বন্ধু'}`;
+  $('#mail').textContent = u.email;
+  $('#tabs').innerHTML = TABS.map(
+    ([k, label]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}${k === 'wishlist' && getWish().length ? ` <span class="count">${num(getWish().length)}</span>` : ''}</button>`
+  ).join('');
+  $('#panel').innerHTML = panelHtml();
+}
+
+/* ---------- ক্লিক ---------- */
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.tab) {
+    tab = t.dataset.tab;
+    history.replaceState(null, '', '#' + tab);
+    render();
+  } else if (t.dataset.ord) {
+    expanded.has(t.dataset.ord) ? expanded.delete(t.dataset.ord) : expanded.add(t.dataset.ord);
+    cancelAsk = null;
+    render();
+  } else if (t.dataset.cancel) {
+    cancelAsk = t.dataset.cancel;
+    render();
+  } else if (t.hasAttribute('data-cancel-no')) {
+    cancelAsk = null;
+    render();
+  } else if (t.dataset.cancelYes) {
+    try {
+      await db.cancelMyOrder(t.dataset.cancelYes, state.user.uid);
+      toast('অর্ডার বাতিল হয়েছে');
+    } catch (err) {
+      toast(err.message);
+    }
+    cancelAsk = null;
+    await loadData();
+    render();
+  } else if (t.dataset.invoice) {
+    const o = orders.find((x) => x.orderId === t.dataset.invoice);
+    if (o) downloadInvoice(o);
+  } else if (t.dataset.deladdr) {
+    const addrs = (state.profile.addresses || []).filter((a) => a.id !== t.dataset.deladdr);
+    state.profile.addresses = addrs;
+    await db.saveProfile(state.user.uid, { addresses: addrs });
+    toast('ঠিকানা মুছে ফেলা হয়েছে');
+    render();
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'addrForm') {
+    e.preventDefault();
+    const address = $('#adAddr').value.trim();
+    const phone = $('#adPhone').value;
+    if (!address) return showErr('#adErr', 'পুরো ঠিকানা লিখুন।');
+    if (phone && !isValidPhone(phone)) return showErr('#adErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
+    const addrs = [...(state.profile.addresses || [])];
+    addrs.push({
+      id: 'a' + Date.now().toString(36),
+      label: $('#adLabel').value.trim() || 'ঠিকানা ' + num(addrs.length + 1),
+      name: $('#adName').value.trim(),
+      phone: phone ? normalizePhone(phone) : '',
+      address,
+      area: $('input[name="adArea"]:checked').value
+    });
+    state.profile.addresses = addrs;
+    try {
+      await db.saveProfile(state.user.uid, { addresses: addrs });
+      toast('ঠিকানা সেভ হয়েছে');
+    } catch {
+      toast('সেভ হয়নি। আবার চেষ্টা করুন।');
+    }
+    render();
+  }
+  if (e.target.id === 'profForm') {
+    e.preventDefault();
+    const name = $('#pfName').value.trim();
+    const phone = $('#pfPhone').value;
+    if (!name) return showErr('#pfErr', 'নাম দিন।');
+    if (phone && !isValidPhone(phone)) return showErr('#pfErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
+    const data = { name, phone: phone ? normalizePhone(phone) : '' };
+    if (newPhoto) data.photo = newPhoto;
+    try {
+      await db.saveProfile(state.user.uid, data);
+      Object.assign(state.profile, data);
+      newPhoto = '';
+      refreshAccount();
+      toast('প্রোফাইল সেভ হয়েছে');
+    } catch {
+      toast('সেভ হয়নি। আবার চেষ্টা করুন।');
+    }
+    render();
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'profFile' && e.target.files[0]) {
+    try {
+      newPhoto = await shrinkImage(e.target.files[0], 160, 0.8);
+      $('#profAvatar').innerHTML = avatarHtml('big');
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+});
+
+window.addEventListener('kk:wish', () => {
+  if (state.user && (tab === 'wishlist' || tab === 'orders')) render();
+});
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (TABS.some(([k]) => k === h)) {
+    tab = h;
+    render();
+  }
+});
+
+/* ---------- ইনভয়েস ---------- */
+function downloadInvoice(o) {
+  const rows = (o.items || [])
+    .map((i) => `<tr><td>${esc(i.name)}</td><td style="text-align:center">${num(i.qty)}</td><td style="text-align:right">${money(i.price)}</td><td style="text-align:right">${money(i.price * i.qty)}</td></tr>`)
+    .join('');
+  const html = `<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>ইনভয়েস ${esc(o.orderId)}</title>
+<style>body{font-family:'Hind Siliguri',Arial,sans-serif;max-width:680px;margin:32px auto;padding:0 16px;color:#101828}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:8px;border-bottom:1px solid #e3e7f0;text-align:left}.r{text-align:right}</style></head><body>
+<h1>ইনভয়েস</h1><p>অর্ডার নম্বর: <strong>${esc(o.orderId)}</strong><br>তারিখ: ${formatDate(o.createdAt)}</p>
+<p><strong>${esc(o.name)}</strong><br>${esc(o.phone)}<br>${esc(o.address)}</p>
+<table><thead><tr><th>পণ্য</th><th>পরিমাণ</th><th class="r">দাম</th><th class="r">মোট</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="r">পণ্যের দাম: ${money(o.subtotal)}<br>${o.discount ? `কুপন ছাড়: −${money(o.discount)}<br>` : ''}ডেলিভারি চার্জ: ${money(o.delivery)}<br><strong>মোট: ${money(o.total)}</strong><br>পেমেন্ট: ক্যাশ অন ডেলিভারি</p>
+</body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  a.download = `invoice-${o.orderId}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- শুরু ---------- */
+whenUser(async (u) => {
+  if (u) {
+    render();
+    if (!loaded) {
+      await loadData();
+      render();
+    }
+  } else {
+    loaded = false;
+    render();
+  }
+});

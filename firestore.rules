@@ -8,14 +8,32 @@ service cloud.firestore {
         && request.auth.token.email == 'YOUR_ADMIN_EMAIL@example.com';
     }
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
     // পণ্য: সবাই দেখতে পারবে, শুধু অ্যাডমিন বদলাতে পারবে
     match /products/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // অর্ডার: যে কেউ নতুন অর্ডার দিতে পারবে, কিন্তু পড়া বা বদলানো শুধু অ্যাডমিন
+    // কুপন: সবাই পড়তে পারবে (চেকআউটে মেলানোর জন্য), বদলাতে পারবে শুধু অ্যাডমিন
+    match /coupons/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ইউজারের প্রোফাইল (নাম, ফোন, ঠিকানা, উইশলিস্ট): শুধু নিজে, আর অ্যাডমিন পড়তে পারবে
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin();
+    }
+
+    // অর্ডার
     match /orders/{id} {
+      // যে কেউ অর্ডার দিতে পারবে। লগইন করা অবস্থায় uid অবশ্যই নিজের হতে হবে
       allow create: if request.resource.data.keys().hasAll(['orderId', 'name', 'phone', 'address', 'items', 'total', 'status'])
         && request.resource.data.status == 'new'
         && request.resource.data.name is string && request.resource.data.name.size() <= 100
@@ -23,8 +41,23 @@ service cloud.firestore {
         && request.resource.data.address is string && request.resource.data.address.size() <= 400
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
-        && request.resource.data.items.size() <= 30;
-      allow read, update, delete: if isAdmin();
+        && request.resource.data.items.size() <= 30
+        && (!('uid' in request.resource.data)
+            || (signedIn() && request.resource.data.uid == request.auth.uid));
+
+      // নিজের অর্ডার নিজে দেখতে পারবে, অ্যাডমিন সব
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.get('uid', '') == request.auth.uid);
+
+      // ইউজার শুধু "নতুন" অর্ডার বাতিল করতে পারবে, আর কিছু বদলাতে পারবে না
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.get('uid', '') == request.auth.uid
+            && resource.data.status == 'new'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt']));
+
+      allow delete: if isAdmin();
     }
   }
 }

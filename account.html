@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>আমার অ্যাকাউন্ট</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="chromeTop"></div>
+
+  <main class="wrap acct-page">
+    <!-- লগইন / নতুন অ্যাকাউন্ট -->
+    <section id="authView" class="auth hide" aria-labelledby="authTitle">
+      <div class="auth-side">
+        <h1 id="authTitle">অ্যাকাউন্ট থাকলে কেনাকাটা আরও সহজ</h1>
+        <ul>
+          <li>অর্ডার কোথায় পৌঁছাল, ধাপে ধাপে দেখুন</li>
+          <li>পছন্দের জিনিস উইশলিস্টে জমিয়ে রাখুন</li>
+          <li>ঠিকানা একবার সেভ করলেই হবে</li>
+          <li>নতুন অর্ডার এক ক্লিকে ফর্ম ভরা</li>
+        </ul>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" role="tab" id="tabLogin" aria-selected="true" aria-controls="loginForm">লগইন</button>
+          <button type="button" role="tab" id="tabReg" aria-selected="false" aria-controls="regForm">নতুন অ্যাকাউন্ট</button>
+        </div>
+
+        <form class="form" id="loginForm" novalidate>
+          <div class="field">
+            <label for="lgEmail">ইমেইল</label>
+            <input id="lgEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="lgPass">পাসওয়ার্ড</label>
+            <input id="lgPass" type="password" autocomplete="current-password" required>
+          </div>
+          <span class="err hide" id="lgErr" role="alert"></span>
+          <span class="ok hide" id="lgOk" role="status"></span>
+          <button class="btn" type="submit" id="lgBtn">লগইন করুন</button>
+          <button class="linkbtn" type="button" id="forgotBtn">পাসওয়ার্ড ভুলে গেছেন?</button>
+        </form>
+
+        <form class="form hide" id="regForm" novalidate>
+          <div class="field">
+            <label for="rgName">আপনার নাম</label>
+            <input id="rgName" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="rgEmail">ইমেইল</label>
+            <input id="rgEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="rgPass">পাসওয়ার্ড</label>
+            <input id="rgPass" type="password" autocomplete="new-password" minlength="6" required>
+            <span class="hint">অন্তত ৬ অক্ষর</span>
+          </div>
+          <span class="err hide" id="rgErr" role="alert"></span>
+          <button class="btn" type="submit" id="rgBtn">অ্যাকাউন্ট খুলুন</button>
+        </form>
+
+        <div class="or" id="orRow"><span>অথবা</span></div>
+        <button class="btn ghost google" type="button" id="googleBtn">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.4-4.7 3.4-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4Z"/></svg>
+          Google দিয়ে চালিয়ে যান
+        </button>
+      </div>
+    </section>
+
+    <!-- ড্যাশবোর্ড -->
+    <section id="dashView" class="hide" aria-label="আমার অ্যাকাউন্ট">
+      <div class="acct-head">
+        <span id="bigAvatar"></span>
+        <div>
+          <h1 id="hello"></h1>
+          <p class="meta" id="mail"></p>
+        </div>
+        <button class="btn ghost small" id="logoutBtn" type="button">লগআউট</button>
+      </div>
+      <div class="tabs2" id="tabs" role="tablist"></div>
+      <div id="panel" role="tabpanel"></div>
+    </section>
+  </main>
+
+  <div id="chromeFoot"></div>
+  <div id="chromeBnav"></div>
+
+  <script type="module" src="js/account.js"></script>
+</body>
+</html>

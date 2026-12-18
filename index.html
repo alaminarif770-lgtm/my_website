@@ -11,33 +11,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="strip">
-    <div class="wrap">
-      <span>সারা দেশে ক্যাশ অন ডেলিভারি</span>
-      <span id="hotlineWrap" class="hide">হটলাইন: <a id="hotline" href="#"></a></span>
-    </div>
-  </div>
-  <p id="demoBanner" class="demo-flag hide">ডেমো মোড: পণ্য ও অর্ডার শুধু এই ব্রাউজারে থাকছে।</p>
-
-  <header class="hdr">
-    <div class="wrap hdr-row">
-      <a class="logo" href="./" id="brand"><span class="logo-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-      </span><span id="brandName">কেনাকাটা</span></a>
-      <form class="searchbar" id="searchForm" role="search">
-        <label class="sr" for="search">পণ্য খুঁজুন</label>
-        <input id="search" type="search" placeholder="গ্যাজেট, পোশাক, যা খুঁজছেন লিখুন…" autocomplete="off">
-        <button type="submit">খুঁজুন</button>
-      </form>
-      <button class="cartbtn" id="openCart" type="button" aria-label="কার্ট খুলুন">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/></svg>
-        <span class="lbl">কার্ট</span><span class="count" id="cartCount">০</span>
-      </button>
-    </div>
-    <nav class="navbar" aria-label="ক্যাটাগরি">
-      <div class="wrap" id="navCats"></div>
-    </nav>
-  </header>
+  <div id="chromeTop"></div>
 
   <main>
     <section class="wrap hero" aria-label="অফার">
@@ -151,47 +125,37 @@
         <span class="meta" id="shopCount"></span>
       </div>
       <div class="chips" id="chips" role="group" aria-label="ক্যাটাগরি বাছুন"></div>
+      <div class="filters" id="filters">
+        <div class="field inline">
+          <label for="sort">সাজান</label>
+          <select id="sort">
+            <option value="new">সর্বশেষ</option>
+            <option value="low">দাম: কম থেকে বেশি</option>
+            <option value="high">দাম: বেশি থেকে কম</option>
+            <option value="off">সবচেয়ে বেশি ছাড়</option>
+          </select>
+        </div>
+        <div class="field inline">
+          <label for="minP">দাম</label>
+          <input id="minP" type="number" min="0" inputmode="numeric" placeholder="কম">
+          <span aria-hidden="true">–</span>
+          <input id="maxP" type="number" min="0" inputmode="numeric" placeholder="বেশি" aria-label="সর্বোচ্চ দাম">
+        </div>
+        <label class="chk"><input type="checkbox" id="onlyStock"> শুধু স্টকে আছে</label>
+        <button class="btn ghost small" id="resetF" type="button">রিসেট</button>
+      </div>
       <div class="grid" id="grid" aria-live="polite"></div>
+      <div class="more"><button class="btn ghost hide" id="moreBtn" type="button">আরও দেখুন</button></div>
+    </section>
+
+    <section class="wrap sec hide" id="recentSec" aria-labelledby="recentTitle">
+      <div class="sec-head"><h2 id="recentTitle">সম্প্রতি দেখেছেন</h2></div>
+      <div class="grid recent" id="recentGrid"></div>
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="wrap foot-grid">
-      <div>
-        <h3 id="footName">কেনাকাটা</h3>
-        <p>পছন্দের জিনিস অর্ডার করুন, ঘরে বসে হাতে পেয়ে টাকা দিন।</p>
-      </div>
-      <div>
-        <h3>অর্ডার করবেন যেভাবে</h3>
-        <ul>
-          <li>পণ্য বেছে কার্টে রাখুন</li>
-          <li>নাম, নম্বর আর ঠিকানা দিন</li>
-          <li>আমরা ফোনে কনফার্ম করে পাঠাব</li>
-        </ul>
-      </div>
-      <div>
-        <h3>সহায়তা</h3>
-        <p id="footHotline" class="hide">হটলাইন: <a id="footHotlineLink" href="#"></a></p>
-        <p>সাইজ বা মডেল না মিললে বদলে দেওয়া হবে।</p>
-      </div>
-    </div>
-    <div class="wrap foot-bottom"><span id="footName2">কেনাকাটা</span> · <a href="admin.html">অ্যাডমিন</a></div>
-  </footer>
-
-  <nav class="bnav" aria-label="মেনু">
-    <button type="button" data-nav="home">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>হোম
-    </button>
-    <button type="button" data-nav="cats">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ক্যাটাগরি
-    </button>
-    <button type="button" data-nav="search">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>খুঁজুন
-    </button>
-    <button type="button" data-nav="cart">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/></svg>কার্ট<span class="count" id="bCartCount">০</span>
-    </button>
-  </nav>
+  <div id="chromeFoot"></div>
+  <div id="chromeBnav"></div>
 
   <!-- পণ্যের বিবরণ -->
   <dialog class="modal" id="productDialog" aria-labelledby="pTitle">
@@ -200,10 +164,17 @@
         <h2 id="pTitle"></h2>
         <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
       </div>
-      <img class="detail-img" id="pImg" alt="">
-      <div class="price-row"><span id="pPrice"></span><span class="old" id="pOld"></span></div>
+      <div class="media-box detail-box">
+        <img class="detail-img" id="pImg" alt="">
+        <button class="heart" id="pWish" type="button" data-wish="" aria-pressed="false" aria-label="উইশলিস্টে রাখুন"></button>
+      </div>
+      <div class="price-row"><span id="pPrice"></span><span class="old" id="pOld"></span><span class="stockpill" id="pStock"></span></div>
       <p id="pDesc" style="margin:0"></p>
       <button class="btn" id="pAdd" type="button">কার্টে রাখুন</button>
+      <div id="relatedWrap" class="hide">
+        <h3 class="mini-h">এগুলোও দেখতে পারেন</h3>
+        <div class="related" id="related"></div>
+      </div>
     </div>
   </dialog>
 
@@ -218,6 +189,21 @@
       <ul class="lines" id="lines"></ul>
 
       <form class="form" id="checkout" novalidate>
+        <p class="loginhint hide" id="loginHint"><a href="account.html">লগইন করুন</a>, তাহলে অর্ডারের অবস্থা দেখতে পারবেন আর ঠিকানা সেভ থাকবে।</p>
+
+        <div class="field coupon">
+          <label for="fCoupon">কুপন কোড</label>
+          <div class="coupon-row">
+            <input id="fCoupon" autocomplete="off" placeholder="যেমন WELCOME10">
+            <button class="btn ghost small" id="applyCoupon" type="button">প্রয়োগ</button>
+          </div>
+          <span class="hint" id="couponMsg"></span>
+        </div>
+
+        <div class="field hide" id="savedAddrWrap">
+          <label for="savedAddr">সেভ করা ঠিকানা</label>
+          <select id="savedAddr"></select>
+        </div>
         <div class="field">
           <label for="fName">আপনার নাম</label>
           <input id="fName" name="name" autocomplete="name" required>
@@ -242,9 +228,11 @@
           <label for="fNote">নোট (ইচ্ছা হলে)</label>
           <input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু">
         </div>
+        <label class="chk hide" id="saveAddrWrap"><input type="checkbox" id="saveAddr" checked> এই ঠিকানা আমার অ্যাকাউন্টে সেভ করুন</label>
 
         <dl class="sums">
           <div><dt>পণ্যের দাম</dt><dd id="sSub"></dd></div>
+          <div class="hide" id="sDiscRow"><dt>কুপন ছাড়</dt><dd id="sDisc"></dd></div>
           <div><dt>ডেলিভারি চার্জ</dt><dd id="sDel"></dd></div>
           <div class="total"><dt>মোট</dt><dd id="sTot"></dd></div>
         </dl>
@@ -259,11 +247,11 @@
     <div class="modal-in">
       <h2 id="doneTitle">অর্ডার পেয়েছি</h2>
       <p style="margin:0">অর্ডার নম্বর <strong id="doneId"></strong>। মোট <strong id="doneTotal"></strong>। আমরা ফোনে কনফার্ম করব।</p>
+      <a class="btn ghost hide" id="doneTrack" href="account.html#orders">আমার অর্ডার দেখুন</a>
       <a class="btn ghost hide" id="doneWa" target="_blank" rel="noopener">WhatsApp-এ জানান</a>
       <button class="btn" type="button" data-close>আরও দেখুন</button>
     </div>
   </dialog>
-
   <script type="module" src="js/shop.js"></script>
 </body>
 </html>

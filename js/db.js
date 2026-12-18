@@ -110,6 +110,7 @@ export async function saveProduct(p) {
 // অ্যাডমিনের "নমুনা পণ্য যোগ করুন" বোতাম: খালি দোকানে একসাথে অনেক পণ্য ঢোকায়
 export async function seedProducts() {
   for (const p of SEED) await saveProduct({ ...p, active: true });
+  await seedCoupons();
 }
 
 export async function deleteProduct(id) {
@@ -203,4 +204,201 @@ export async function logout() {
   }
   const { au, auth } = await fb();
   await au.signOut(auth);
+}
+
+/* ======================================================================
+   কাস্টমার অ্যাকাউন্ট (ডেমো মোডে ব্রাউজারে, আসল মোডে Firebase Auth + Firestore)
+   ====================================================================== */
+const userListeners = new Set();
+
+const sha = async (s) => {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return btoa(unescape(encodeURIComponent(s)));
+  }
+};
+
+const demoSession = () => LS.get('kk_session', null);
+const notifyUsers = () => userListeners.forEach((cb) => cb(demoSession()));
+const toUser = (u) => (u ? { uid: u.uid, email: u.email || '', name: u.displayName || '', photo: u.photoURL || '' } : null);
+
+const AUTH_ERRORS = {
+  'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করুন।',
+  'auth/invalid-email': 'ইমেইলটি ঠিক নেই।',
+  'auth/weak-password': 'পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।',
+  'auth/invalid-credential': 'ইমেইল বা পাসওয়ার্ড মেলেনি।',
+  'auth/user-not-found': 'ইমেইল বা পাসওয়ার্ড মেলেনি।',
+  'auth/wrong-password': 'ইমেইল বা পাসওয়ার্ড মেলেনি।',
+  'auth/too-many-requests': 'অনেকবার ভুল হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+  'auth/popup-closed-by-user': 'Google লগইন বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।',
+  'auth/network-request-failed': 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+  'auth/unauthorized-domain': 'এই সাইটের ঠিকানা Firebase-এর Authorized domains-এ যোগ করা নেই।',
+  'auth/operation-not-allowed': 'Firebase-এ এই লগইন পদ্ধতি চালু করা নেই।'
+};
+const authError = (e) => new Error(AUTH_ERRORS[e?.code] || 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।');
+
+export function onUser(cb) {
+  if (isDemo) {
+    userListeners.add(cb);
+    cb(demoSession());
+    return;
+  }
+  fb().then(({ au, auth }) => au.onAuthStateChanged(auth, (u) => cb(toUser(u))));
+}
+
+export async function registerUser({ name, email, password }) {
+  email = String(email).trim().toLowerCase();
+  if (password.length < 6) throw new Error('পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।');
+  if (isDemo) {
+    const users = LS.get('kk_users', {});
+    if (users[email]) throw new Error('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করুন।');
+    const user = { uid: 'u' + uid(), email, name };
+    users[email] = { ...user, hash: await sha(password) };
+    LS.set('kk_users', users);
+    LS.set('kk_session', user);
+    notifyUsers();
+    return;
+  }
+  const { fs, au, db, auth } = await fb();
+  try {
+    const cred = await au.createUserWithEmailAndPassword(auth, email, password);
+    await au.updateProfile(cred.user, { displayName: name });
+    await fs.setDoc(fs.doc(db, 'users', cred.user.uid), { name, email, createdAt: Date.now() }, { merge: true });
+  } catch (e) {
+    throw authError(e);
+  }
+}
+
+export async function loginUser(email, password) {
+  email = String(email).trim().toLowerCase();
+  if (isDemo) {
+    const rec = LS.get('kk_users', {})[email];
+    if (!rec || rec.hash !== (await sha(password))) throw new Error('ইমেইল বা পাসওয়ার্ড মেলেনি।');
+    LS.set('kk_session', { uid: rec.uid, email: rec.email, name: rec.name });
+    notifyUsers();
+    return;
+  }
+  const { au, auth } = await fb();
+  try {
+    await au.signInWithEmailAndPassword(auth, email, password);
+  } catch (e) {
+    throw authError(e);
+  }
+}
+
+export async function googleLogin() {
+  if (isDemo) throw new Error('ডেমো মোডে Google লগইন চলে না।');
+  const { fs, au, db, auth } = await fb();
+  try {
+    const cred = await au.signInWithPopup(auth, new au.GoogleAuthProvider());
+    await fs.setDoc(fs.doc(db, 'users', cred.user.uid), { name: cred.user.displayName || '', email: cred.user.email || '' }, { merge: true });
+  } catch (e) {
+    throw authError(e);
+  }
+}
+
+export async function resetPassword(email) {
+  if (isDemo) throw new Error('ডেমো মোডে ইমেইল যায় না। আসল মোডে এই বোতামে রিসেট লিংক ইমেইলে যাবে।');
+  const { au, auth } = await fb();
+  try {
+    await au.sendPasswordResetEmail(auth, String(email).trim());
+  } catch (e) {
+    throw authError(e);
+  }
+}
+
+export async function logoutUser() {
+  if (isDemo) {
+    try {
+      localStorage.removeItem('kk_session');
+    } catch {
+      /* ignore */
+    }
+    notifyUsers();
+    return;
+  }
+  const { au, auth } = await fb();
+  await au.signOut(auth);
+}
+
+/* ---------- প্রোফাইল: নাম, ফোন, ছবি, ঠিকানা, উইশলিস্ট ---------- */
+export async function getProfile(userId) {
+  if (isDemo) return LS.get('kk_profile_' + userId, {});
+  const { fs, db } = await fb();
+  const snap = await fs.getDoc(fs.doc(db, 'users', userId));
+  return snap.exists() ? snap.data() : {};
+}
+
+export async function saveProfile(userId, data) {
+  if (isDemo) {
+    LS.set('kk_profile_' + userId, { ...LS.get('kk_profile_' + userId, {}), ...data });
+    const s = demoSession();
+    if (s && s.uid === userId && data.name) {
+      LS.set('kk_session', { ...s, name: data.name });
+      const users = LS.get('kk_users', {});
+      if (users[s.email]) users[s.email].name = data.name;
+      LS.set('kk_users', users);
+      notifyUsers();
+    }
+    return;
+  }
+  const { fs, au, db, auth } = await fb();
+  await fs.setDoc(fs.doc(db, 'users', userId), data, { merge: true });
+  if (data.name && auth.currentUser) await au.updateProfile(auth.currentUser, { displayName: data.name });
+}
+
+/* ---------- নিজের অর্ডার ---------- */
+export async function getMyOrders(userId) {
+  let list;
+  if (isDemo) list = LS.get('kk_orders', []).filter((o) => o.uid === userId);
+  else {
+    const { fs, db } = await fb();
+    const snap = await fs.getDocs(fs.query(fs.collection(db, 'orders'), fs.where('uid', '==', userId)));
+    list = snap.docs.map((d) => ({ orderId: d.id, ...d.data() }));
+  }
+  return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+// শুধু "নতুন" অবস্থার নিজের অর্ডার বাতিল করা যায় (Firestore নিয়মেও একই শর্ত)
+export async function cancelMyOrder(orderId, userId) {
+  if (isDemo) {
+    const list = LS.get('kk_orders', []);
+    const o = list.find((x) => x.orderId === orderId && x.uid === userId);
+    if (!o || o.status !== 'new') throw new Error('এই অর্ডার আর বাতিল করা যাবে না।');
+    o.status = 'cancelled';
+    o.cancelledAt = Date.now();
+    LS.set('kk_orders', list);
+    return;
+  }
+  const { fs, db } = await fb();
+  try {
+    await fs.updateDoc(fs.doc(db, 'orders', orderId), { status: 'cancelled', cancelledAt: Date.now() });
+  } catch {
+    throw new Error('এই অর্ডার আর বাতিল করা যাবে না।');
+  }
+}
+
+/* ---------- কুপন ---------- */
+const DEMO_COUPONS = [
+  { code: 'WELCOME10', type: 'percent', value: 10, min: 1000, active: true, note: '১,০০০ টাকার ওপরে ১০% ছাড়' },
+  { code: 'SHIP50', type: 'flat', value: 50, min: 500, active: true, note: '৫০০ টাকার ওপরে ৫০ টাকা ছাড়' }
+];
+
+export async function getCoupons() {
+  if (isDemo) return DEMO_COUPONS;
+  try {
+    const { fs, db } = await fb();
+    const snap = await fs.getDocs(fs.collection(db, 'coupons'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.active !== false);
+  } catch {
+    return [];
+  }
+}
+
+export async function seedCoupons() {
+  if (isDemo) return;
+  const { fs, db } = await fb();
+  for (const c of DEMO_COUPONS) await fs.setDoc(fs.doc(db, 'coupons', c.code), c);
 }

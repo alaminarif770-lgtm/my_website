@@ -33,6 +33,38 @@ export const normalizePhone = (v) =>
     .replace(/^\+?88/, '');
 export const isValidPhone = (v) => /^01[3-9]\d{8}$/.test(normalizePhone(v));
 
+export const initials = (name) => (String(name || '').trim()[0] || 'ক').toUpperCase();
+
+export const debounce = (fn, ms = 150) => {
+  let t;
+  return (...a) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...a), ms);
+  };
+};
+
+// ছবি ছোট করে JPEG ডেটা-লিংক বানায় (ডাটাবেসে হালকা থাকে)
+export function shrinkImage(file, max = 700, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('ছবিটি খোলা যায়নি।'));
+    };
+    img.src = url;
+  });
+}
+
 export function toast(msg) {
   let el = document.getElementById('toast');
   if (!el) {
