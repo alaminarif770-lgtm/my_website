@@ -4,8 +4,48 @@ import * as db from './db.js';
 import { $, $$, esc, num, bn, toast, initials } from './util.js';
 import { loadCart, cartCount, addToCart } from './cart.js';
 import { inStock, HEART_SVG } from './ui.js';
+import { fallbackArt } from './catalog.js';
 
 export const state = { user: null, profile: {}, resolved: false };
+
+// আগের বার কে লগইন ছিল সেটা মনে রাখি, যাতে রিফ্রেশে "লগআউট" ঝলক না দেখায়। আসল অবস্থা Firebase জানালে বদলে যায়।
+const HINT = 'kk_user_hint';
+(function loadHint() {
+  if (db.isDemo) return;
+  try {
+    const h = JSON.parse(localStorage.getItem(HINT) || 'null');
+    if (h && h.user && h.user.uid) {
+      state.user = h.user;
+      state.profile = h.profile || {};
+    }
+  } catch {
+    /* ignore */
+  }
+})();
+const saveHint = (u, profile) => {
+  if (db.isDemo) return;
+  try {
+    if (u) localStorage.setItem(HINT, JSON.stringify({ user: u, profile: { name: profile.name || '', photo: profile.photo || '' } }));
+    else localStorage.removeItem(HINT);
+  } catch {
+    /* ignore */
+  }
+};
+
+// ছবির লিংক ভাঙলে আঁকা বদলি ছবি
+document.addEventListener(
+  'error',
+  (e) => {
+    const t = e.target;
+    if (!t || t.tagName !== 'IMG' || t.dataset.fb) return;
+    const alt = fallbackArt(t.getAttribute('src'));
+    if (alt) {
+      t.dataset.fb = '1';
+      t.src = alt;
+    }
+  },
+  true
+);
 export const catalog = { list: [], byId: (id) => catalog.list.find((p) => p.id === id) };
 
 const ic = (d) =>
@@ -18,6 +58,8 @@ const ICON = {
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   heart: HEART_SVG.replace('width="20" height="20"', 'width="22" height="22"')
 };
+
+export const LOGO_MARK = `<svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a64ef"/><stop offset="1" stop-color="#0f36a8"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg)"/><path d="M14 19h20l-1.7 19.2a2 2 0 0 1-2 1.8H17.7a2 2 0 0 1-2-1.8L14 19Z" fill="#fff"/><path d="M19 19v-2.5a5 5 0 0 1 10 0V19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19.5 28.5c1.8 3.4 7.2 3.4 9 0" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/></svg>`;
 
 /* ---------- উইশলিস্ট ---------- */
 const WK = 'kk_wish';
@@ -65,20 +107,25 @@ export function whenUser(cb) {
 }
 
 async function handleUser(u) {
-  state.user = u;
   if (u) {
+    // নামটা সঙ্গে সঙ্গে দেখাই, প্রোফাইল পরে আসে
+    state.user = u;
+    paintAccount();
     try {
       state.profile = await db.getProfile(u.uid);
     } catch {
-      state.profile = {};
+      state.profile = state.profile || {};
     }
+    saveHint(u, state.profile);
     // এই ডিভাইসের উইশলিস্ট আর অ্যাকাউন্টের উইশলিস্ট মিলিয়ে নিই
     const remote = Array.isArray(state.profile.wishlist) ? state.profile.wishlist : [];
     const merged = [...new Set([...remote, ...getWish()])];
     setWish(merged);
     if (merged.length !== remote.length) db.saveProfile(u.uid, { wishlist: merged }).catch(() => {});
   } else {
+    state.user = null;
     state.profile = {};
+    saveHint(null, {});
   }
   state.resolved = true;
   paintAccount();
@@ -132,15 +179,11 @@ function paintAccount() {
 
 /* ---------- পাতার কাঠামো বসানো ---------- */
 export function mountChrome({ shop = false, page = '' } = {}) {
-  const hotline = CONFIG.hotline
-    ? `<span>হটলাইন: <a href="tel:${esc(CONFIG.hotline)}">${esc(bn(CONFIG.hotline))}</a></span>`
-    : '';
   $('#chromeTop').innerHTML = `
-    <div class="strip"><div class="wrap"><span>সারা দেশে ক্যাশ অন ডেলিভারি</span>${hotline}</div></div>
     ${db.isDemo ? '<p class="demo-flag">ডেমো মোড: পণ্য, অ্যাকাউন্ট আর অর্ডার শুধু আপনার এই ব্রাউজারে থাকছে।</p>' : ''}
     <header class="hdr">
       <div class="wrap hdr-row">
-        <a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true">${ICON.bag}</span><span>${esc(CONFIG.siteName)}</span></a>
+        <a class="logo" href="index.html">${LOGO_MARK}<span class="logo-text">${esc(CONFIG.siteName)}</span></a>
         <div class="searchwrap">
           <form class="searchbar" id="searchForm" role="search">
             <label class="sr" for="search">পণ্য খুঁজুন</label>

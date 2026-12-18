@@ -1,7 +1,7 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
 import { CONFIG } from './config.js';
-import { productArt } from './art.js';
+import { SEED, starterProducts } from './catalog.js';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -16,24 +16,6 @@ function forcedDemo() {
 }
 
 export const isDemo = !(CONFIG.firebase && CONFIG.firebase.apiKey) || forcedDemo();
-
-/* ---------- নমুনা পণ্য (ডেমো মোড, আর অ্যাডমিনের "নমুনা পণ্য যোগ করুন" বোতাম) ---------- */
-const SEED = [
-  { name: 'ব্লুটুথ নয়েজ-ক্যানসেলিং হেডফোন', price: 2990, oldPrice: 3790, category: 'গ্যাজেট', badge: 'best', stock: 18, image: productArt('headphones'), description: 'ব্লুটুথ ৫.৩, নয়েজ ক্যানসেলেশন, একবার চার্জে প্রায় ৩০ ঘণ্টা। ক্যারি কেস সাথে।' },
-  { name: 'স্মার্ট ওয়াচ (অ্যামোলেড ডিসপ্লে)', price: 2490, oldPrice: 2990, category: 'গ্যাজেট', badge: 'trend', stock: 22, image: productArt('watch'), description: 'কল রিসিভ, হার্ট রেট, স্টেপ কাউন্টার। অ্যান্ড্রয়েড আর আইফোন দুটোতেই চলে।' },
-  { name: '২০,০০০ mAh পাওয়ার ব্যাংক', price: 1990, oldPrice: 0, category: 'গ্যাজেট', badge: '', stock: 30, image: productArt('powerbank'), description: 'দুই পোর্টে একসাথে চার্জ। লোডশেডিংয়ে ফোন, ওয়াইফাই রাউটার চালু রাখার জন্য।' },
-  { name: 'পোর্টেবল মিনি প্রজেক্টর', price: 4990, oldPrice: 5990, category: 'গ্যাজেট', badge: 'new', stock: 8, image: productArt('projector'), description: 'ঘরে সিনেমা দেখার জন্য ছোট প্রজেক্টর। ফোন আর পেনড্রাইভ থেকে চলে।' },
-  { name: '৬৫W ফাস্ট চার্জার', price: 1290, oldPrice: 0, category: 'গ্যাজেট', badge: '', stock: 45, image: productArt('charger'), description: 'ফোন আর ল্যাপটপ দুটোই চার্জ হয়। টাইপ-সি পোর্ট।' },
-  { name: 'ওয়্যারলেস মাউস', price: 450, oldPrice: 590, category: 'গ্যাজেট', badge: '', stock: 60, image: productArt('mouse'), description: 'নিঃশব্দ ক্লিক, এক এএ ব্যাটারিতে কয়েক মাস চলে।' },
-  { name: 'ব্লুটুথ স্পিকার', price: 1690, oldPrice: 1990, category: 'গ্যাজেট', badge: 'trend', stock: 16, image: productArt('speaker'), description: 'পানি ছিটালে সমস্যা নেই। জোরালো সাউন্ড, ১০ ঘণ্টা ব্যাকআপ।' },
-  { name: 'রিচার্জেবল টেবিল ফ্যান', price: 1490, oldPrice: 1790, category: 'ঘর ও রান্না', badge: 'best', stock: 14, image: productArt('fan'), description: 'চার্জ দিয়ে কয়েক ঘণ্টা চলে। বিদ্যুৎ গেলেও গরমে স্বস্তি।' },
-  { name: 'ইলেকট্রিক কেটলি', price: 1190, oldPrice: 1490, category: 'ঘর ও রান্না', badge: '', stock: 0, image: productArt('kettle'), description: 'এক লিটার, পানি ফুটলে নিজে বন্ধ হয়। চা আর নুডলসের জন্য।' },
-  { name: 'বাচ্চাদের শীতের হুডি', price: 790, oldPrice: 990, category: 'পোশাক', badge: 'best', stock: 24, image: productArt('hoodie'), description: 'ভেতরে নরম ফ্লিস, জিপার দেওয়া। দুই থেকে আট বছরের জন্য। সাইজ না মিললে বদলে দেওয়া হবে।' },
-  { name: 'পুরুষদের ফতুয়া', price: 890, oldPrice: 0, category: 'পোশাক', badge: 'new', stock: 35, image: productArt('tee'), description: 'নরম সুতির কাপড়, প্রতিদিন পরার জন্য। M, L, XL সাইজ আছে।' },
-  { name: 'উলের শাল', price: 650, oldPrice: 0, category: 'পোশাক', badge: '', stock: 40, image: productArt('shawl'), description: 'হালকা ওজনের নরম শাল। ছেলে-মেয়ে দুজনেই ব্যবহার করতে পারবেন।' },
-  { name: 'লিপ বাম ও লোশন সেট', price: 390, oldPrice: 0, category: 'সৌন্দর্য', badge: 'new', stock: 32, image: productArt('lipset'), description: 'শীতে ফাটা ঠোঁট আর শুষ্ক ত্বকের জন্য ছোট সেট।' },
-  { name: 'ফেস ওয়াশ ও ময়েশ্চারাইজার কম্বো', price: 550, oldPrice: 690, category: 'সৌন্দর্য', badge: '', stock: 28, image: productArt('facewash'), description: 'প্রতিদিনের যত্নের জন্য দুই পণ্যের কম্বো।' }
-];
 
 const LS = {
   get(key, fallback) {
@@ -74,19 +56,42 @@ function fb() {
 }
 
 /* ---------- পণ্য ---------- */
-export async function getProducts() {
-  if (isDemo) {
-    let list = LS.get('kk_products', null);
-    if (!list) {
-      list = SEED.map((p, i) => ({ ...p, id: 'p' + (i + 1), active: true, createdAt: Date.now() - i * 1000 }));
-      LS.set('kk_products', list);
-    }
-    return list;
+const PCACHE = 'kk_pcache2';
+
+function demoProducts() {
+  let list = LS.get('kk_products2', null);
+  if (!list) {
+    list = starterProducts();
+    LS.set('kk_products2', list);
   }
+  return list;
+}
+
+// আগের বার যা আনা হয়েছিল তাই সঙ্গে সঙ্গে দেয়, যাতে পাতা খুলেই পণ্য দেখা যায় (নতুন তালিকা পরে আসে)
+export function cachedProducts() {
+  if (isDemo) return demoProducts();
+  return LS.get(PCACHE, null) || starterProducts();
+}
+
+// raw = true হলে ডেটাবেসে যা আছে ঠিক তাই (অ্যাডমিনের জন্য), না হলে খালি থাকলে শুরুর তালিকা
+export async function getProducts(raw = false) {
+  if (isDemo) return demoProducts();
   const { fs, db } = await fb();
   const snap = await fs.getDocs(fs.collection(db, 'products'));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (raw) return list;
+  const result = list.length ? list : starterProducts();
+  LS.set(PCACHE, result);
+  return result;
 }
+
+const dropCache = () => {
+  try {
+    localStorage.removeItem(PCACHE);
+  } catch {
+    /* ignore */
+  }
+};
 
 export async function saveProduct(p) {
   const data = { ...p };
@@ -99,10 +104,11 @@ export async function saveProduct(p) {
     } else {
       list.unshift({ ...data, id: uid(), createdAt: Date.now() });
     }
-    LS.set('kk_products', list);
+    LS.set('kk_products2', list);
     return;
   }
   const { fs, db } = await fb();
+  dropCache();
   if (p.id) await fs.setDoc(fs.doc(db, 'products', p.id), data, { merge: true });
   else await fs.addDoc(fs.collection(db, 'products'), { ...data, createdAt: Date.now() });
 }
@@ -115,10 +121,11 @@ export async function seedProducts() {
 
 export async function deleteProduct(id) {
   if (isDemo) {
-    LS.set('kk_products', (await getProducts()).filter((x) => x.id !== id));
+    LS.set('kk_products2', (await getProducts()).filter((x) => x.id !== id));
     return;
   }
   const { fs, db } = await fb();
+  dropCache();
   await fs.deleteDoc(fs.doc(db, 'products', id));
 }
 
@@ -245,7 +252,9 @@ export function onUser(cb) {
     cb(demoSession());
     return;
   }
-  fb().then(({ au, auth }) => au.onAuthStateChanged(auth, (u) => cb(toUser(u))));
+  fb()
+    .then(({ au, auth }) => au.onAuthStateChanged(auth, (u) => cb(toUser(u))))
+    .catch((err) => console.warn('লগইন অবস্থা জানা যায়নি (নেটওয়ার্ক?)', err));
 }
 
 export async function registerUser({ name, email, password }) {

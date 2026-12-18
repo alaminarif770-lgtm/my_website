@@ -28,6 +28,12 @@ const byId = (id) => catalog.byId(id);
 const categories = () => [...new Set(products.map((p) => p.category).filter(Boolean))];
 
 /* ---------- ক্যাটাগরি ---------- */
+// ক্যাটাগরির গোল ছবি: ওই ক্যাটাগরির প্রথম পণ্যের ছবি
+function catImg(c) {
+  const p = products.find((x) => x.category === c && x.image);
+  return p ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ICONS[c] || '🛍️';
+}
+
 function renderCats() {
   const cats = categories();
   const all = ['সব', ...cats];
@@ -39,7 +45,7 @@ function renderCats() {
   $('#catRow').innerHTML = cats
     .map(
       (c) => `<button class="cat-item" type="button" data-cat="${esc(c)}" aria-pressed="${c === category}">
-        <span class="cat-ico" aria-hidden="true">${ICONS[c] || '🛍️'}</span>${esc(c)}</button>`
+        <span class="cat-ico" aria-hidden="true">${catImg(c)}</span>${esc(c)}</button>`
     )
     .join('');
   $('#catSection').classList.toggle('hide', cats.length === 0);
@@ -550,24 +556,25 @@ whenUser(() => {
 });
 
 /* ---------- শুরু ---------- */
+const sameList = (a, b) => JSON.stringify(a.map((p) => [p.id, p.price, p.stock, p.image, p.name])) === JSON.stringify(b.map((p) => [p.id, p.price, p.stock, p.image, p.name]));
+
+function applyProducts(list) {
+  products = list.filter((p) => p.active !== false);
+  products.sort(SORTS.new);
+  catalog.list = products;
+  renderCats();
+  renderDeals();
+  renderGrid();
+  renderRecent();
+  renderCart();
+  refreshMarks();
+}
+
 async function init() {
   document.title = CONFIG.siteName;
   initSlider();
   tick();
   setInterval(tick, 1000);
-
-  $('#grid').innerHTML = skeleton();
-  try {
-    [products, coupons] = await Promise.all([db.getProducts(), db.getCoupons()]);
-    products = products.filter((p) => p.active !== false);
-  } catch (err) {
-    console.error(err);
-    $('#grid').innerHTML =
-      '<div class="empty-state"><div class="empty-ico" aria-hidden="true">📡</div><p><strong>পণ্য আনা যায়নি</strong></p><p class="meta">পাতাটি আবার খুলুন, নয়তো <a href="?demo=1">ডেমো দেখুন</a>।</p></div>';
-    return;
-  }
-  products.sort(SORTS.new);
-  catalog.list = products;
 
   const params = new URLSearchParams(location.search);
   if (params.get('q')) {
@@ -575,15 +582,23 @@ async function init() {
     $('#search').value = query;
   }
 
-  renderCats();
-  renderDeals();
-  renderGrid();
-  renderRecent();
-  renderCart();
-  refreshMarks();
-
+  // ১) আগে মনে রাখা তালিকা দিয়ে সঙ্গে সঙ্গে দেখাই (লোডিং ছাড়াই)
+  const first = db.cachedProducts();
+  applyProducts(first);
   if (params.get('p')) openProduct(params.get('p'));
   if (location.hash === '#cart') openCart();
+
+  // ২) পেছনে নতুন তালিকা এনে বদলালে আবার সাজাই
+  db.getCoupons().then((c) => {
+    coupons = c;
+    renderCart();
+  });
+  try {
+    const fresh = await db.getProducts();
+    if (!sameList(first.filter((p) => p.active !== false), fresh.filter((p) => p.active !== false))) applyProducts(fresh);
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 init();

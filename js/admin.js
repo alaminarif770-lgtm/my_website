@@ -37,7 +37,7 @@ db.onAuth(async (user) => {
 
 async function loadAll() {
   try {
-    [orders, products] = await Promise.all([db.getOrders(), db.getProducts()]);
+    [orders, products] = await Promise.all([db.getOrders(), db.getProducts(true)]);
   } catch (err) {
     console.error(err);
     toast('ডেটা আনা যায়নি। এই ইমেইল অ্যাডমিন কি না দেখুন।');

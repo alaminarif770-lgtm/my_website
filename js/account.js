@@ -119,6 +119,7 @@ async function loadData() {
   const u = state.user;
   if (!u) return;
   try {
+    catalog.list = db.cachedProducts().filter((p) => p.active !== false);
     const [products, list] = await Promise.all([db.getProducts(), db.getMyOrders(u.uid)]);
     catalog.list = products.filter((p) => p.active !== false);
     orders = list;
@@ -412,6 +413,8 @@ function downloadInvoice(o) {
 }
 
 /* ---------- শুরু ---------- */
+// আগের বার লগইন থাকলে ড্যাশবোর্ড সঙ্গে সঙ্গে দেখাই, লগইন ফর্মের ঝলক ছাড়াই
+if (state.user) render();
 whenUser(async (u) => {
   if (u) {
     render();
