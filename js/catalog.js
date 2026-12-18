@@ -19,6 +19,8 @@ const PEXELS = {
   facewash: 3762454
 };
 
+export const photoUrl = (kind, w = 640) => `https://images.pexels.com/photos/${PEXELS[kind]}/pexels-photo-${PEXELS[kind]}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${w}`;
+
 const photo = (kind) =>
   `https://images.pexels.com/photos/${PEXELS[kind]}/pexels-photo-${PEXELS[kind]}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=640&h=640`;
 

@@ -1,14 +1,24 @@
-// সব পাতায় একই: হেডার, ফুটার, নিচের মোবাইল মেনু, লগইন অবস্থা, উইশলিস্ট, কার্টে রাখা
+// সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import { CONFIG } from './config.js';
 import * as db from './db.js';
-import { $, $$, esc, num, bn, toast, initials } from './util.js';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js';
 import { loadCart, cartCount, addToCart } from './cart.js';
-import { inStock, HEART_SVG } from './ui.js';
-import { fallbackArt } from './catalog.js';
+import { inStock, productUrl } from './ui.js';
+import { fallbackArt, photoUrl } from './catalog.js';
+import { icon, catIcon } from './icons.js';
 
 export const state = { user: null, profile: {}, resolved: false };
+export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
 
-// আগের বার কে লগইন ছিল সেটা মনে রাখি, যাতে রিফ্রেশে "লগআউট" ঝলক না দেখায়। আসল অবস্থা Firebase জানালে বদলে যায়।
+/* ---------- নতুন তালিকা আনা (সব পাতা একই ফাংশন ডাকে) ---------- */
+export async function refreshCatalog() {
+  const fresh = (await db.getProducts()).filter((p) => p.active !== false);
+  catalog.list = fresh;
+  window.dispatchEvent(new CustomEvent('kk:catalog'));
+  return fresh;
+}
+
+/* ---------- রিফ্রেশে লগইন মনে রাখা ---------- */
 const HINT = 'kk_user_hint';
 (function loadHint() {
   if (db.isDemo) return;
@@ -46,20 +56,38 @@ document.addEventListener(
   },
   true
 );
-export const catalog = { list: [], byId: (id) => catalog.list.find((p) => p.id === id) };
 
-const ic = (d) =>
-  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICON = {
-  bag: ic('<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'),
-  cart: ic('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/>'),
-  user: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
-  home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
-  grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
-  heart: HEART_SVG.replace('width="20" height="20"', 'width="22" height="22"')
-};
+export const LOGO_MARK = `<svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--brand-l)"/><stop offset="1" style="stop-color:var(--brand-d)"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg)"/><path d="M14 19h20l-1.7 19.2a2 2 0 0 1-2 1.8H17.7a2 2 0 0 1-2-1.8L14 19Z" fill="#fff"/><path d="M19 19v-2.5a5 5 0 0 1 10 0V19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19.5 28.5c1.8 3.4 7.2 3.4 9 0" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/></svg>`;
 
-export const LOGO_MARK = `<svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a64ef"/><stop offset="1" stop-color="#0f36a8"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg)"/><path d="M14 19h20l-1.7 19.2a2 2 0 0 1-2 1.8H17.7a2 2 0 0 1-2-1.8L14 19Z" fill="#fff"/><path d="M19 19v-2.5a5 5 0 0 1 10 0V19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19.5 28.5c1.8 3.4 7.2 3.4 9 0" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/></svg>`;
+/* ---------- আইকন আর ব্যানারের ছবি বসানো ---------- */
+export function hydrate(root = document) {
+  $$('[data-ic]', root).forEach((el) => {
+    if (!el.dataset.done) {
+      el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic, Number(el.dataset.size) || (el.classList.contains('big-ic') ? 120 : 22)));
+      el.dataset.done = '1';
+    }
+  });
+  $$('img[data-kind]', root).forEach((img) => {
+    if (!img.getAttribute('src')) img.src = photoUrl(img.dataset.kind);
+  });
+}
+
+/* ---------- রঙের থিম ---------- */
+export const THEMES = { blue: 'নীল', red: 'লাল', green: 'সবুজ' };
+export function setTheme(t) {
+  if (!THEMES[t]) return;
+  document.documentElement.dataset.theme = t;
+  try {
+    localStorage.setItem('kk_theme', t);
+  } catch {
+    /* ignore */
+  }
+  $$('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themePick === t));
+}
+{
+  const q = new URLSearchParams(location.search).get('theme');
+  if (q) setTheme(q);
+}
 
 /* ---------- উইশলিস্ট ---------- */
 const WK = 'kk_wish';
@@ -90,11 +118,10 @@ export function toggleWish(id) {
   return on;
 }
 
-/* ---------- কার্টে রাখা ---------- */
-export function addProduct(id) {
+export function addProduct(id, qty = 1) {
   const p = catalog.byId(id);
   if (!p || !inStock(p)) return false;
-  addToCart(p);
+  for (let i = 0; i < qty; i++) addToCart(p);
   toast('কার্টে রাখা হয়েছে');
   return true;
 }
@@ -108,7 +135,6 @@ export function whenUser(cb) {
 
 async function handleUser(u) {
   if (u) {
-    // নামটা সঙ্গে সঙ্গে দেখাই, প্রোফাইল পরে আসে
     state.user = u;
     paintAccount();
     try {
@@ -117,7 +143,6 @@ async function handleUser(u) {
       state.profile = state.profile || {};
     }
     saveHint(u, state.profile);
-    // এই ডিভাইসের উইশলিস্ট আর অ্যাকাউন্টের উইশলিস্ট মিলিয়ে নিই
     const remote = Array.isArray(state.profile.wishlist) ? state.profile.wishlist : [];
     const merged = [...new Set([...remote, ...getWish()])];
     setWish(merged);
@@ -142,7 +167,7 @@ export async function signOut() {
   setWish([]);
 }
 
-/* ---------- হেডারের অংশ ---------- */
+/* ---------- হেডারের সংখ্যা ও অ্যাকাউন্ট বোতাম ---------- */
 function paintCounts() {
   const c = cartCount(loadCart());
   const w = getWish().length;
@@ -171,76 +196,153 @@ function paintAccount() {
     btn.innerHTML = `${av}<span class="lbl">${esc(name.split(' ')[0] || 'অ্যাকাউন্ট')}</span>`;
     btn.setAttribute('aria-label', 'আমার অ্যাকাউন্ট');
   } else {
-    btn.innerHTML = `${ICON.user}<span class="lbl">লগইন</span>`;
+    btn.innerHTML = `${icon('user')}<span class="lbl">লগইন</span>`;
     btn.setAttribute('aria-label', 'লগইন বা নতুন অ্যাকাউন্ট');
   }
   if (bAcct) bAcct.lastChild.textContent = u ? 'আমার' : 'লগইন';
 }
 
-/* ---------- পাতার কাঠামো বসানো ---------- */
-export function mountChrome({ shop = false, page = '' } = {}) {
+/* ---------- লোডিং পর্দা বন্ধ ---------- */
+let booted = false;
+export function hideBoot() {
+  if (booted) return;
+  booted = true;
+  const done = () => {
+    const el = document.getElementById('boot');
+    if (!el) return;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 350);
+    document.body.classList.remove('booting');
+  };
+  const fonts = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
+  fonts.then(() => requestAnimationFrame(done));
+}
+setTimeout(hideBoot, 4000);
+
+/* ---------- পাতার কাঠামো ---------- */
+const cats = () => [...new Set(catalog.list.map((p) => p.category).filter(Boolean))];
+const catUrl = (c) => `index.html?cat=${encodeURIComponent(c)}#shop`;
+
+function drawerHtml() {
+  const list = cats();
+  return `
+    <div class="drawer-bg" data-drawer-close></div>
+    <aside class="drawer" id="drawer" aria-label="মেনু" tabindex="-1">
+      <div class="drawer-head">
+        <a class="logo" href="index.html">${LOGO_MARK}<span class="logo-text">${esc(CONFIG.siteName)}</span></a>
+        <button class="iconbtn plain" type="button" data-drawer-close aria-label="মেনু বন্ধ করুন">${icon('x')}</button>
+      </div>
+      <nav class="drawer-body">
+        <h2 class="drawer-h">ক্যাটাগরি</h2>
+        <ul class="drawer-cats">
+          <li><a href="index.html#shop" data-cat="সব"><span class="di">${icon('grid', 22)}</span><span>সব পণ্য</span><span class="dc">${num(catalog.list.length)}</span>${icon('right', 18)}</a></li>
+          ${list
+            .map((c) => `<li><a href="${catUrl(c)}" data-cat="${esc(c)}"><span class="di">${catIcon(c, 22)}</span><span>${esc(c)}</span><span class="dc">${num(catalog.list.filter((p) => p.category === c).length)}</span>${icon('right', 18)}</a></li>`)
+            .join('')}
+        </ul>
+        <h2 class="drawer-h">আমার</h2>
+        <ul class="drawer-links">
+          <li><a href="account.html#orders">${icon('package', 20)} আমার অর্ডার</a></li>
+          <li><a href="wishlist.html">${icon('heart', 20)} উইশলিস্ট</a></li>
+          <li><a href="cart.html">${icon('cart', 20)} কার্ট</a></li>
+          <li><a href="help.html">${icon('headset', 20)} সহায়তা ও যোগাযোগ</a></li>
+        </ul>
+        <h2 class="drawer-h">সাইটের রং</h2>
+        <div class="swatches">
+          ${Object.entries(THEMES)
+            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'blue') === k}" aria-label="${v} রং"><span></span>${v}</button>`)
+            .join('')}
+        </div>
+      </nav>
+    </aside>`;
+}
+
+function helpPopHtml() {
+  const rows = [];
+  if (CONFIG.hotline) rows.push(`<a href="tel:${esc(CONFIG.hotline)}">${icon('phone', 20)}<span><strong>কল করুন</strong><em>${esc(bn(CONFIG.hotline))}</em></span></a>`);
+  if (CONFIG.whatsapp) rows.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>সরাসরি মেসেজ</em></span></a>`);
+  if (CONFIG.messenger) rows.push(`<a href="${esc(CONFIG.messenger)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>মেসেঞ্জার</strong><em>পেজে মেসেজ</em></span></a>`);
+  if (CONFIG.email) rows.push(`<a href="mailto:${esc(CONFIG.email)}">${icon('mail', 20)}<span><strong>ইমেইল</strong><em>${esc(CONFIG.email)}</em></span></a>`);
+  rows.push(`<a href="help.html#message">${icon('mail', 20)}<span><strong>মেসেজ পাঠান</strong><em>আমরা ফিরতি জানাব</em></span></a>`);
+  rows.push(`<a href="help.html#faq">${icon('help', 20)}<span><strong>সাধারণ প্রশ্ন</strong><em>ডেলিভারি, বদল, পেমেন্ট</em></span></a>`);
+  return `<div class="help-pop hide" id="helpPop" role="dialog" aria-label="সহায়তা"><div class="help-pop-head"><strong>কীভাবে সাহায্য করতে পারি?</strong><button class="iconbtn plain" type="button" data-help-close aria-label="বন্ধ করুন">${icon('x', 18)}</button></div>${rows.join('')}</div>
+    <button class="help-fab" id="helpFab" type="button" aria-expanded="false" aria-controls="helpPop">${icon('headset', 22)}<span>সহায়তা</span></button>`;
+}
+
+function renderNav(page) {
+  const list = cats();
+  const el = $('#navCats');
+  if (!el) return;
+  el.innerHTML =
+    `<button class="nav-all" type="button" data-drawer-open>${icon('menu', 20)} সব ক্যাটাগরি</button>` +
+    list.map((c) => `<a href="${catUrl(c)}" data-cat="${esc(c)}">${esc(c)}</a>`).join('') +
+    `<a href="index.html#deals" data-goto-deals>${icon('flame', 17)} আজকের ডিল</a><a href="help.html" ${page === 'help' ? 'aria-current="page"' : ''}>সহায়তা</a>`;
+}
+
+export function mountChrome({ page = '' } = {}) {
   $('#chromeTop').innerHTML = `
     ${db.isDemo ? '<p class="demo-flag">ডেমো মোড: পণ্য, অ্যাকাউন্ট আর অর্ডার শুধু আপনার এই ব্রাউজারে থাকছে।</p>' : ''}
     <header class="hdr">
       <div class="wrap hdr-row">
-        <a class="logo" href="index.html">${LOGO_MARK}<span class="logo-text">${esc(CONFIG.siteName)}</span></a>
+        <button class="iconbtn plain menu-btn" type="button" data-drawer-open aria-label="মেনু খুলুন" aria-controls="drawer">${icon('menu', 24)}</button>
+        <a class="logo" href="index.html" aria-label="${esc(CONFIG.siteName)} হোম">${LOGO_MARK}<span class="logo-text">${esc(CONFIG.siteName)}</span></a>
         <div class="searchwrap">
           <form class="searchbar" id="searchForm" role="search">
             <label class="sr" for="search">পণ্য খুঁজুন</label>
-            <input id="search" type="search" placeholder="গ্যাজেট, পোশাক, যা খুঁজছেন লিখুন…" autocomplete="off" aria-controls="suggest">
-            <button type="submit">খুঁজুন</button>
+            <input id="search" type="search" placeholder="পণ্যের নাম লিখে খুঁজুন…" autocomplete="off" aria-controls="suggest">
+            <button type="submit" aria-label="খুঁজুন">${icon('search', 20)}<span>খুঁজুন</span></button>
           </form>
           <div class="suggest hide" id="suggest" role="listbox" aria-label="সার্চ সাজেশন"></div>
         </div>
         <div class="hdr-actions">
-          <a class="iconbtn" href="account.html#wishlist" aria-label="উইশলিস্ট">${ICON.heart}<span class="count hide" id="wishCount">০</span></a>
+          <a class="iconbtn hide-sm" href="wishlist.html" aria-label="উইশলিস্ট">${icon('heart')}<span class="count hide" id="wishCount">০</span></a>
           <a class="iconbtn acct" id="acctBtn" href="account.html"></a>
-          <button class="cartbtn" id="openCart" type="button" aria-label="কার্ট খুলুন">${ICON.cart}<span class="lbl">কার্ট</span><span class="count hide" id="cartCount">০</span></button>
+          <a class="cartbtn" id="openCart" href="cart.html" aria-label="কার্ট">${icon('cart')}<span class="lbl">কার্ট</span><span class="count hide" id="cartCount">০</span></a>
         </div>
       </div>
-      ${shop ? '<nav class="navbar" aria-label="ক্যাটাগরি"><div class="wrap" id="navCats"></div></nav>' : ''}
+      <nav class="navbar" aria-label="ক্যাটাগরি"><div class="wrap" id="navCats"></div></nav>
     </header>`;
 
   $('#chromeFoot').innerHTML = `
     <footer class="foot">
       <div class="wrap foot-grid">
         <div>
-          <h3>${esc(CONFIG.siteName)}</h3>
-          <p>পছন্দের জিনিস অর্ডার করুন, ঘরে বসে হাতে পেয়ে টাকা দিন।</p>
+          <a class="logo light" href="index.html">${LOGO_MARK}<span>${esc(CONFIG.siteName)}</span></a>
+          <p>${esc(CONFIG.tagline)}। অর্ডার করুন, ঘরে বসে হাতে পেয়ে টাকা দিন।</p>
         </div>
         <div>
-          <h3>অর্ডার করবেন যেভাবে</h3>
-          <ul><li>পণ্য বেছে কার্টে রাখুন</li><li>নাম, নম্বর আর ঠিকানা দিন</li><li>আমরা ফোনে কনফার্ম করে পাঠাব</li></ul>
+          <h3>দোকান</h3>
+          <ul><li><a href="index.html#shop">সব পণ্য</a></li><li><a href="index.html#deals">আজকের ডিল</a></li><li><a href="wishlist.html">উইশলিস্ট</a></li><li><a href="cart.html">কার্ট</a></li></ul>
         </div>
         <div>
           <h3>সহায়তা</h3>
-          ${CONFIG.hotline ? `<p>হটলাইন: <a href="tel:${esc(CONFIG.hotline)}">${esc(bn(CONFIG.hotline))}</a></p>` : ''}
-          <p>সাইজ বা মডেল না মিললে বদলে দেওয়া হবে।</p>
-          <p><a href="account.html#orders">আমার অর্ডার</a></p>
+          <ul><li><a href="account.html#orders">আমার অর্ডার</a></li><li><a href="help.html#faq">সাধারণ প্রশ্ন</a></li><li><a href="help.html#message">মেসেজ পাঠান</a></li>${CONFIG.hotline ? `<li><a href="tel:${esc(CONFIG.hotline)}">${esc(bn(CONFIG.hotline))}</a></li>` : ''}</ul>
+        </div>
+        <div>
+          <h3>পেমেন্ট ও ডেলিভারি</h3>
+          <p>ক্যাশ অন ডেলিভারি। ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</p>
         </div>
       </div>
-      <div class="wrap foot-bottom">${esc(CONFIG.siteName)} · <a href="admin.html">অ্যাডমিন</a></div>
-    </footer>`;
+      <div class="wrap foot-bottom"><span>${esc(CONFIG.siteName)} · সর্বস্বত্ব সংরক্ষিত</span><a href="admin.html">অ্যাডমিন</a></div>
+    </footer>
+    <button class="to-top" id="toTop" type="button" aria-label="উপরে যান">${icon('up', 22)}</button>
+    ${helpPopHtml()}
+    <div id="drawerMount">${drawerHtml()}</div>`;
 
   const cur = (k) => (page === k ? ' aria-current="page"' : '');
   $('#chromeBnav').innerHTML = `
     <nav class="bnav" aria-label="মেনু">
-      <a href="index.html" data-nav="home"${cur('home')}>${ICON.home}হোম</a>
-      <a href="index.html#catSection" data-nav="cats">${ICON.grid}ক্যাটাগরি</a>
-      <a href="account.html#wishlist"${cur('wishlist')}>${ICON.heart}উইশলিস্ট<span class="count hide" id="bWishCount">০</span></a>
-      <a href="index.html#cart" data-nav="cart">${ICON.cart}কার্ট<span class="count hide" id="bCartCount">০</span></a>
-      <a href="account.html" id="bAcct"${cur('account')}>${ICON.user}<span>লগইন</span></a>
+      <a href="index.html"${cur('home')}>${icon('home')}<span>হোম</span></a>
+      <button type="button" data-drawer-open>${icon('grid')}<span>ক্যাটাগরি</span></button>
+      <a href="wishlist.html"${cur('wishlist')}>${icon('heart')}<span>উইশলিস্ট</span><span class="count hide" id="bWishCount">০</span></a>
+      <a href="cart.html"${cur('cart')}>${icon('cart')}<span>কার্ট</span><span class="count hide" id="bCartCount">০</span></a>
+      <a href="account.html" id="bAcct"${cur('account')}>${icon('user')}<span>লগইন</span></a>
     </nav>`;
 
-  if (!shop) {
-    // দোকানের বাইরের পাতা: খোঁজা আর কার্ট দোকানের পাতায় নিয়ে যায়
-    $('#searchForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = $('#search').value.trim();
-      location.href = 'index.html' + (q ? '?q=' + encodeURIComponent(q) : '');
-    });
-    $('#openCart').addEventListener('click', () => (location.href = 'index.html#cart'));
-  }
+  renderNav(page);
+  hydrate();
+  setupSearch();
+  setupOverlays();
 
   // হার্ট আর কার্টের বোতাম সব পাতায় একই কাজ করে
   document.addEventListener('click', (e) => {
@@ -252,14 +354,81 @@ export function mountChrome({ shop = false, page = '' } = {}) {
     }
     const a = e.target.closest('[data-add]');
     if (a) addProduct(a.dataset.add);
+    const th = e.target.closest('[data-theme-pick]');
+    if (th) setTheme(th.dataset.themePick);
   });
 
   window.addEventListener('kk:cart', paintCounts);
   window.addEventListener('kk:wish', paintCounts);
   window.addEventListener('storage', paintCounts);
+  window.addEventListener('kk:catalog', () => {
+    renderNav(page);
+    $('#drawerMount').innerHTML = drawerHtml();
+  });
   paintCounts();
   paintAccount();
   db.onUser(handleUser);
+}
+
+/* ---------- সার্চ সাজেশন (সব পাতায়) ---------- */
+function setupSearch() {
+  const input = $('#search');
+  const box = $('#suggest');
+  const render = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return box.classList.add('hide');
+    const list = catalog.list.filter((p) => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)).slice(0, 6);
+    box.innerHTML = list.length
+      ? list.map((p) => `<a role="option" href="${productUrl(p.id)}"><img src="${esc(p.image)}" alt="" width="44" height="44"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')
+      : '<p class="sg-empty">এই নামে কিছু পাওয়া যায়নি</p>';
+    box.classList.remove('hide');
+  };
+  let t;
+  input.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(render, 100);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') box.classList.add('hide');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.searchwrap')) box.classList.add('hide');
+  });
+  $('#searchForm').addEventListener('submit', (e) => {
+    const q = input.value.trim();
+    box.classList.add('hide');
+    if (document.body.dataset.page === 'home') return; // হোমে shop.js নিজে সামলায়
+    e.preventDefault();
+    location.href = 'index.html' + (q ? '?q=' + encodeURIComponent(q) : '') + '#shop';
+  });
+}
+
+/* ---------- ড্রয়ার, সহায়তা, উপরে যান ---------- */
+function setupOverlays() {
+  const drawerOpen = (on) => {
+    document.body.classList.toggle('drawer-open', on);
+    if (on) $('#drawer').focus();
+  };
+  const help = (on) => {
+    $('#helpPop').classList.toggle('hide', !on);
+    $('#helpFab').setAttribute('aria-expanded', on);
+  };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-drawer-open]')) return drawerOpen(true);
+    if (e.target.closest('[data-drawer-close]') || e.target.closest('#drawer a')) drawerOpen(false);
+    if (e.target.closest('#helpFab')) return help($('#helpPop').classList.contains('hide'));
+    if (e.target.closest('[data-help-close]') || (!e.target.closest('#helpPop') && !$('#helpPop').classList.contains('hide'))) help(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      drawerOpen(false);
+      help(false);
+    }
+  });
+  const top = $('#toTop');
+  const onScroll = () => top.classList.toggle('show', scrollY > 700);
+  addEventListener('scroll', onScroll, { passive: true });
+  top.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 }
 
 export const refreshMarks = paintCounts;

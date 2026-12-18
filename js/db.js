@@ -2,6 +2,7 @@
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
 import { CONFIG } from './config.js';
 import { SEED, starterProducts } from './catalog.js';
+import { loadFeeds } from './feeds.js';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -80,7 +81,8 @@ export async function getProducts(raw = false) {
   const snap = await fs.getDocs(fs.collection(db, 'products'));
   const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   if (raw) return list;
-  const result = list.length ? list : starterProducts();
+  const extra = await loadFeeds().catch(() => []);
+  const result = [...(list.length ? list : starterProducts()), ...extra];
   LS.set(PCACHE, result);
   return result;
 }
@@ -410,4 +412,17 @@ export async function seedCoupons() {
   if (isDemo) return;
   const { fs, db } = await fb();
   for (const c of DEMO_COUPONS) await fs.setDoc(fs.doc(db, 'coupons', c.code), c);
+}
+
+/* ---------- সহায়তা: ক্রেতার বার্তা ---------- */
+export async function sendMessage(msg) {
+  const data = { ...msg, createdAt: Date.now() };
+  if (isDemo) {
+    const list = LS.get('kk_messages', []);
+    list.unshift(data);
+    LS.set('kk_messages', list);
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.addDoc(fs.collection(db, 'messages'), data);
 }

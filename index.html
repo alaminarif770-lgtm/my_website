@@ -2,98 +2,90 @@
 <html lang="bn">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>কেনাকাটা</title>
   <meta name="description" content="গ্যাজেট, পোশাক আর ঘরের জিনিস। অর্ডার করুন, হাতে পেয়ে টাকা দিন।">
-  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <meta name="theme-color" content="#1747d1">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <script>try{var t=localStorage.getItem('kk_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <style>
+    #boot{position:fixed;inset:0;z-index:999;display:grid;place-items:center;align-content:center;gap:22px;background:#f4f6fb;transition:opacity .3s}
+    #boot.out{opacity:0;pointer-events:none}
+    #boot .bm{animation:bootpulse 1.1s ease-in-out infinite}
+    #boot .bar{width:120px;height:4px;border-radius:4px;background:#dfe5f5;overflow:hidden}
+    #boot .bar i{display:block;width:40%;height:100%;border-radius:4px;background:#1747d1;animation:bootbar 1s ease-in-out infinite}
+    body.booting{overflow:hidden}
+    @keyframes bootpulse{50%{transform:scale(1.08)}}
+    @keyframes bootbar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+  </style>
+  <noscript><style>#boot{display:none}body.booting{overflow:auto}</style></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="modulepreload" href="js/common.js">
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 </head>
-<body>
+<body class="booting" data-page="home">
+  <div id="boot" role="status" aria-label="লোড হচ্ছে"><div class="bm"><svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#1747d1"/><path d="M14 19h20l-1.7 19.2a2 2 0 0 1-2 1.8H17.7a2 2 0 0 1-2-1.8L14 19Z" fill="#fff"/><path d="M19 19v-2.5a5 5 0 0 1 10 0V19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19.5 28.5c1.8 3.4 7.2 3.4 9 0" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/></svg></div><div class="bar"><i></i></div></div>
   <div id="chromeTop"></div>
 
   <main>
     <section class="wrap hero" aria-label="অফার">
-      <div class="hero-box">
+      <div class="hero-box" id="heroBox">
         <div class="track" id="track">
           <article class="slide s1">
-            <div>
+            <div class="slide-txt">
               <h2>স্মার্ট গ্যাজেট, প্রতিদিনের সঙ্গী</h2>
               <p>হেডফোন, স্মার্ট ওয়াচ, পাওয়ার ব্যাংক। অর্ডার করুন, হাতে পেয়ে টাকা দিন।</p>
-              <button class="btn light" type="button" data-goto="গ্যাজেট">গ্যাজেট দেখুন</button>
+              <a class="btn light" href="index.html?cat=%E0%A6%97%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%9C%E0%A7%87%E0%A6%9F#shop">গ্যাজেট দেখুন</a>
             </div>
-            <div class="slide-art">
-              <svg viewBox="0 0 420 300" role="img" aria-label="স্মার্টফোন, হেডফোন আর স্মার্ট ওয়াচ">
-                <defs>
-                  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5b82ff" stop-opacity=".6"/><stop offset="1" stop-color="#5b82ff" stop-opacity="0"/></radialGradient>
-                  <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b8bff"/><stop offset="1" stop-color="#1a2f8f"/></linearGradient>
-                </defs>
-                <circle cx="210" cy="140" r="145" fill="url(#glow)"/>
-                <ellipse cx="210" cy="274" rx="160" ry="14" fill="#000" opacity=".3"/>
-                <rect x="52" y="82" width="38" height="156" rx="10" fill="#22336f"/>
-                <rect x="36" y="124" width="70" height="80" rx="20" fill="#0c1740" stroke="#7d97ff" stroke-width="4"/>
-                <text x="71" y="171" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">১০:০৯</text>
-                <rect x="150" y="28" width="116" height="238" rx="24" fill="#16224f" stroke="#9fb3ff" stroke-width="3"/>
-                <rect x="160" y="40" width="96" height="214" rx="16" fill="url(#scr)"/>
-                <rect x="190" y="44" width="36" height="8" rx="4" fill="#0a1230"/>
-                <rect x="170" y="70" width="76" height="44" rx="10" fill="#fff" opacity=".2"/>
-                <rect x="170" y="124" width="35" height="35" rx="10" fill="#fff" opacity=".2"/>
-                <rect x="211" y="124" width="35" height="35" rx="10" fill="#fff" opacity=".2"/>
-                <rect x="170" y="169" width="76" height="22" rx="8" fill="#fff" opacity=".2"/>
-                <path d="M296 178 A52 52 0 0 1 400 178" fill="none" stroke="#e8eeff" stroke-width="10" stroke-linecap="round"/>
-                <rect x="286" y="170" width="26" height="58" rx="13" fill="#dbe4ff"/>
-                <rect x="384" y="170" width="26" height="58" rx="13" fill="#dbe4ff"/>
-              </svg>
-            </div>
+            <div class="slide-art"><svg viewBox="0 0 420 300" role="img" aria-label="স্মার্টফোন, হেডফোন আর স্মার্ট ওয়াচ"><defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5b82ff" stop-opacity=".6"/><stop offset="1" stop-color="#5b82ff" stop-opacity="0"/></radialGradient><linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b8bff"/><stop offset="1" stop-color="#1a2f8f"/></linearGradient></defs><circle cx="210" cy="140" r="145" fill="url(#glow)"/><ellipse cx="210" cy="274" rx="160" ry="14" fill="#000" opacity=".3"/><rect x="52" y="82" width="38" height="156" rx="10" fill="#22336f"/><rect x="36" y="124" width="70" height="80" rx="20" fill="#0c1740" stroke="#7d97ff" stroke-width="4"/><circle cx="71" cy="164" r="16" fill="none" stroke="#fff" stroke-width="4"/><path d="M71 154v10l7 4" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="150" y="28" width="116" height="238" rx="24" fill="#16224f" stroke="#9fb3ff" stroke-width="3"/><rect x="160" y="40" width="96" height="214" rx="16" fill="url(#scr)"/><rect x="190" y="44" width="36" height="8" rx="4" fill="#0a1230"/><rect x="170" y="70" width="76" height="44" rx="10" fill="#fff" opacity=".2"/><rect x="170" y="124" width="35" height="35" rx="10" fill="#fff" opacity=".2"/><rect x="211" y="124" width="35" height="35" rx="10" fill="#fff" opacity=".2"/><rect x="170" y="169" width="76" height="22" rx="8" fill="#fff" opacity=".2"/><path d="M296 178 A52 52 0 0 1 400 178" fill="none" stroke="#e8eeff" stroke-width="10" stroke-linecap="round"/><rect x="286" y="170" width="26" height="58" rx="13" fill="#dbe4ff"/><rect x="384" y="170" width="26" height="58" rx="13" fill="#dbe4ff"/></svg></div>
           </article>
           <article class="slide s2">
-            <div>
+            <div class="slide-txt">
               <h2>শীত এসেছে, গরম থাক পুরো পরিবার</h2>
               <p>হুডি, শাল আর গরম কাপড়ের নতুন কালেকশন। সাইজ না মিললে বদলে দেব।</p>
-              <button class="btn light" type="button" data-goto="পোশাক">পোশাক দেখুন</button>
+              <a class="btn light" href="index.html?cat=%E0%A6%AA%E0%A7%8B%E0%A6%B6%E0%A6%BE%E0%A6%95#shop">পোশাক দেখুন</a>
             </div>
-            <div class="slide-art">
-              <svg viewBox="0 0 420 300" role="img" aria-label="শীতের পোশাক">
-                <circle cx="210" cy="150" r="128" fill="#fff" opacity=".14"/>
-                <circle cx="210" cy="150" r="92" fill="#fff" opacity=".16"/>
-                <text x="170" y="190" font-size="130" text-anchor="middle">🧥</text>
-                <text x="285" y="215" font-size="90" text-anchor="middle">🧣</text>
-              </svg>
-            </div>
+            <div class="slide-art"><div class="photo-pair"><img data-kind="hoodie" alt="" width="320" height="320" decoding="async"><img data-kind="shawl" alt="" width="320" height="320" decoding="async"></div></div>
           </article>
           <article class="slide s3">
-            <div>
+            <div class="slide-txt">
+              <h2>শীতের যত্নে ত্বক থাকুক নরম</h2>
+              <p>লিপ বাম, লোশন, ফেস ওয়াশ। প্রতিদিনের যত্নের ছোট ছোট কম্বো।</p>
+              <a class="btn light" href="index.html?cat=%E0%A6%B8%E0%A7%8C%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A6%B0%E0%A7%8D%E0%A6%AF#shop">সৌন্দর্য দেখুন</a>
+            </div>
+            <div class="slide-art"><div class="photo-pair"><img data-kind="lipset" alt="" width="320" height="320" decoding="async"><img data-kind="facewash" alt="" width="320" height="320" decoding="async"></div></div>
+          </article>
+          <article class="slide s4">
+            <div class="slide-txt">
               <h2>সারা দেশে ক্যাশ অন ডেলিভারি</h2>
               <p>ঢাকায় দ্রুত, অন্য জেলায় কুরিয়ারে। জিনিস হাতে পেয়ে টাকা দিন।</p>
-              <button class="btn light" type="button" data-goto="সব">সব পণ্য দেখুন</button>
+              <a class="btn light" href="index.html#shop">সব পণ্য দেখুন</a>
             </div>
-            <div class="slide-art">
-              <svg viewBox="0 0 420 300" role="img" aria-label="ডেলিভারি ট্রাক">
-                <circle cx="210" cy="140" r="104" fill="#e5322d"/>
-                <text x="210" y="188" font-size="130" text-anchor="middle">🚚</text>
-              </svg>
-            </div>
+            <div class="slide-art"><div class="big-ic" data-ic="truck"></div></div>
           </article>
         </div>
-        <button class="arrow prev" id="prevSlide" type="button" aria-label="আগের অফার">‹</button>
-        <button class="arrow next" id="nextSlide" type="button" aria-label="পরের অফার">›</button>
+        <button class="arrow prev" id="prevSlide" type="button" aria-label="আগের অফার" data-ic="left"></button>
+        <button class="arrow next" id="nextSlide" type="button" aria-label="পরের অফার" data-ic="right"></button>
+        <div class="dots" id="dots"></div>
       </div>
-      <div class="dots" id="dots"></div>
+
+      <div class="notice" role="region" aria-label="নোটিশ">
+        <span class="notice-ic" data-ic="megaphone"></span>
+        <div class="notice-text" id="noticeText" aria-live="polite"></div>
+      </div>
 
       <div class="trust">
-        <div><span class="trust-ico" aria-hidden="true">💵</span><p style="margin:0"><strong>ক্যাশ অন ডেলিভারি</strong><span>হাতে পেয়ে টাকা দিন</span></p></div>
-        <div><span class="trust-ico" aria-hidden="true">🚚</span><p style="margin:0"><strong>সারা দেশে ডেলিভারি</strong><span>ঢাকায় দ্রুত, বাইরে কুরিয়ারে</span></p></div>
-        <div><span class="trust-ico" aria-hidden="true">🔁</span><p style="margin:0"><strong>বদলের সুযোগ</strong><span>সাইজ বা মডেল না মিললে</span></p></div>
-        <div><span class="trust-ico" aria-hidden="true">💬</span><p style="margin:0"><strong>সরাসরি সহায়তা</strong><span>ফোন বা WhatsApp-এ</span></p></div>
+        <div><span class="trust-ico" data-ic="cash"></span><p><strong>ক্যাশ অন ডেলিভারি</strong><span>হাতে পেয়ে টাকা দিন</span></p></div>
+        <div><span class="trust-ico" data-ic="truck"></span><p><strong>সারা দেশে ডেলিভারি</strong><span>ঢাকায় দ্রুত, বাইরে কুরিয়ারে</span></p></div>
+        <div><span class="trust-ico" data-ic="repeat"></span><p><strong>বদলের সুযোগ</strong><span>সাইজ বা মডেল না মিললে</span></p></div>
+        <div><span class="trust-ico" data-ic="headset"></span><p><strong>সরাসরি সহায়তা</strong><span>ফোন, মেসেজ বা WhatsApp</span></p></div>
       </div>
     </section>
 
-    <section class="wrap sec" id="catSection" aria-labelledby="catTitle">
+    <section class="wrap sec hide" id="catSection" aria-labelledby="catTitle">
       <div class="sec-head"><h2 id="catTitle">ক্যাটাগরি</h2></div>
       <div class="cat-row" id="catRow"></div>
     </section>
@@ -101,26 +93,11 @@
     <section class="wrap sec hide" id="deals" aria-labelledby="dealTitle">
       <div class="sec-head">
         <div class="deal-head">
-          <h2 id="dealTitle">আজকের ডিল</h2>
+          <h2 id="dealTitle"><span data-ic="flame"></span> আজকের ডিল</h2>
           <span class="timer">শেষ হতে <b id="timer" role="timer">০০ : ০০ : ০০</b></span>
         </div>
       </div>
       <div class="deals" id="dealList"></div>
-    </section>
-
-    <section class="wrap sec" aria-label="অফার ব্যানার">
-      <div class="promos">
-        <div class="promo p1">
-          <h3>গ্যাজেটে সেরা দাম</h3>
-          <p>হেডফোন, ওয়াচ, চার্জার, স্পিকার, সব এক জায়গায়।</p>
-          <button class="btn light small" type="button" data-goto="গ্যাজেট">এখনই দেখুন</button>
-        </div>
-        <div class="promo p2">
-          <h3>শীতের পোশাক</h3>
-          <p>বাচ্চা থেকে বড়, সবার জন্য গরম কাপড়।</p>
-          <button class="btn light small" type="button" data-goto="পোশাক">কালেকশন দেখুন</button>
-        </div>
-      </div>
     </section>
 
     <section class="wrap sec" id="shop" aria-labelledby="shopTitle">
@@ -129,7 +106,9 @@
         <span class="meta" id="shopCount"></span>
       </div>
       <div class="chips" id="chips" role="group" aria-label="ক্যাটাগরি বাছুন"></div>
-      <div class="filters" id="filters">
+
+      <div class="filter-bar">
+        <button class="btn ghost small" id="filterToggle" type="button" aria-expanded="false" aria-controls="filters"><span data-ic="sliders"></span> ফিল্টার</button>
         <div class="field inline">
           <label for="sort">সাজান</label>
           <select id="sort">
@@ -139,14 +118,25 @@
             <option value="off">সবচেয়ে বেশি ছাড়</option>
           </select>
         </div>
-        <div class="field inline">
-          <label for="minP">দাম</label>
-          <input id="minP" type="number" min="0" inputmode="numeric" placeholder="কম">
-          <span aria-hidden="true">–</span>
-          <input id="maxP" type="number" min="0" inputmode="numeric" placeholder="বেশি" aria-label="সর্বোচ্চ দাম">
+      </div>
+      <div class="filters" id="filters">
+        <div class="price-filter">
+          <span class="pf-label">দামের সীমা (টাকা)</span>
+          <div class="pf-inputs">
+            <input id="minP" type="number" min="0" inputmode="numeric" placeholder="সর্বনিম্ন" aria-label="সর্বনিম্ন দাম">
+            <span aria-hidden="true">থেকে</span>
+            <input id="maxP" type="number" min="0" inputmode="numeric" placeholder="সর্বোচ্চ" aria-label="সর্বোচ্চ দাম">
+          </div>
+          <div class="pf-presets" id="presets">
+            <button type="button" data-range="0-500">৫০০-র নিচে</button>
+            <button type="button" data-range="500-1500">৫০০ – ১,৫০০</button>
+            <button type="button" data-range="1500-3000">১,৫০০ – ৩,০০০</button>
+            <button type="button" data-range="3000-">৩,০০০-এর ওপরে</button>
+          </div>
         </div>
         <label class="chk"><input type="checkbox" id="onlyStock"> শুধু স্টকে আছে</label>
-        <button class="btn ghost small" id="resetF" type="button">রিসেট</button>
+        <label class="chk"><input type="checkbox" id="onlyOffer"> শুধু ছাড়ে আছে</label>
+        <button class="btn ghost small" id="resetF" type="button">ফিল্টার মুছুন</button>
       </div>
       <div class="grid" id="grid" aria-live="polite"></div>
       <div class="more"><button class="btn ghost hide" id="moreBtn" type="button">আরও দেখুন</button></div>
@@ -157,105 +147,8 @@
       <div class="grid recent" id="recentGrid"></div>
     </section>
   </main>
-
   <div id="chromeFoot"></div>
   <div id="chromeBnav"></div>
-
-  <!-- পণ্যের বিবরণ -->
-  <dialog class="modal" id="productDialog" aria-labelledby="pTitle">
-    <div class="modal-in">
-      <div class="modal-head">
-        <h2 id="pTitle"></h2>
-        <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
-      </div>
-      <div class="media-box detail-box">
-        <img class="detail-img" id="pImg" alt="">
-        <button class="heart" id="pWish" type="button" data-wish="" aria-pressed="false" aria-label="উইশলিস্টে রাখুন"></button>
-      </div>
-      <div class="price-row"><span id="pPrice"></span><span class="old" id="pOld"></span><span class="stockpill" id="pStock"></span></div>
-      <p id="pDesc" style="margin:0"></p>
-      <button class="btn" id="pAdd" type="button">কার্টে রাখুন</button>
-      <div id="relatedWrap" class="hide">
-        <h3 class="mini-h">এগুলোও দেখতে পারেন</h3>
-        <div class="related" id="related"></div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- কার্ট ও চেকআউট -->
-  <dialog class="sheet" id="cartDialog" aria-labelledby="cartTitle">
-    <div class="sheet-in">
-      <div class="sheet-head">
-        <h2 id="cartTitle">আপনার কার্ট</h2>
-        <button class="x" type="button" data-close aria-label="বন্ধ করুন">×</button>
-      </div>
-      <div id="cartEmpty" class="empty hide" style="padding:24px 0">কার্ট ফাঁকা। পছন্দের জিনিস কার্টে রাখুন।</div>
-      <ul class="lines" id="lines"></ul>
-
-      <form class="form" id="checkout" novalidate>
-        <p class="loginhint hide" id="loginHint"><a href="account.html">লগইন করুন</a>, তাহলে অর্ডারের অবস্থা দেখতে পারবেন আর ঠিকানা সেভ থাকবে।</p>
-
-        <div class="field coupon">
-          <label for="fCoupon">কুপন কোড</label>
-          <div class="coupon-row">
-            <input id="fCoupon" autocomplete="off" placeholder="যেমন WELCOME10">
-            <button class="btn ghost small" id="applyCoupon" type="button">প্রয়োগ</button>
-          </div>
-          <span class="hint" id="couponMsg"></span>
-        </div>
-
-        <div class="field hide" id="savedAddrWrap">
-          <label for="savedAddr">সেভ করা ঠিকানা</label>
-          <select id="savedAddr"></select>
-        </div>
-        <div class="field">
-          <label for="fName">আপনার নাম</label>
-          <input id="fName" name="name" autocomplete="name" required>
-        </div>
-        <div class="field">
-          <label for="fPhone">মোবাইল নম্বর</label>
-          <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required>
-          <span class="err hide" id="phoneErr">নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।</span>
-        </div>
-        <div class="field">
-          <label for="fAddr">পুরো ঠিকানা</label>
-          <textarea id="fAddr" name="address" autocomplete="street-address" placeholder="বাড়ি, রাস্তা, থানা, জেলা" required></textarea>
-        </div>
-        <fieldset class="field" style="border:0;padding:0;margin:0">
-          <legend>ডেলিভারি এলাকা</legend>
-          <div class="radios">
-            <label><input type="radio" name="area" value="dhaka" checked> ঢাকার ভেতরে</label>
-            <label><input type="radio" name="area" value="outside"> ঢাকার বাইরে</label>
-          </div>
-        </fieldset>
-        <div class="field">
-          <label for="fNote">নোট (ইচ্ছা হলে)</label>
-          <input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু">
-        </div>
-        <label class="chk hide" id="saveAddrWrap"><input type="checkbox" id="saveAddr" checked> এই ঠিকানা আমার অ্যাকাউন্টে সেভ করুন</label>
-
-        <dl class="sums">
-          <div><dt>পণ্যের দাম</dt><dd id="sSub"></dd></div>
-          <div class="hide" id="sDiscRow"><dt>কুপন ছাড়</dt><dd id="sDisc"></dd></div>
-          <div><dt>ডেলিভারি চার্জ</dt><dd id="sDel"></dd></div>
-          <div class="total"><dt>মোট</dt><dd id="sTot"></dd></div>
-        </dl>
-        <p class="cod">ক্যাশ অন ডেলিভারি: জিনিস হাতে পেয়ে টাকা দেবেন।</p>
-        <button class="btn" id="placeBtn" type="submit">অর্ডার নিশ্চিত করুন</button>
-      </form>
-    </div>
-  </dialog>
-
-  <!-- অর্ডার হয়ে গেলে -->
-  <dialog class="modal" id="doneDialog" aria-labelledby="doneTitle">
-    <div class="modal-in">
-      <h2 id="doneTitle">অর্ডার পেয়েছি</h2>
-      <p style="margin:0">অর্ডার নম্বর <strong id="doneId"></strong>। মোট <strong id="doneTotal"></strong>। আমরা ফোনে কনফার্ম করব।</p>
-      <a class="btn ghost hide" id="doneTrack" href="account.html#orders">আমার অর্ডার দেখুন</a>
-      <a class="btn ghost hide" id="doneWa" target="_blank" rel="noopener">WhatsApp-এ জানান</a>
-      <button class="btn" type="button" data-close>আরও দেখুন</button>
-    </div>
-  </dialog>
   <script type="module" src="js/shop.js"></script>
 </body>
 </html>

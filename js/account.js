@@ -1,18 +1,20 @@
 import * as db from './db.js';
+import { CONFIG } from './config.js';
 import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js';
-import { mountChrome, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js';
-import { cardHtml } from './ui.js';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js';
+import { icon } from './icons.js';
+import { areaOf, districtOptions } from './bd.js';
 
 mountChrome({ page: 'account' });
 
 const TABS = [
   ['orders', 'আমার অর্ডার'],
-  ['wishlist', 'উইশলিস্ট'],
   ['addresses', 'ঠিকানা'],
   ['profile', 'প্রোফাইল']
 ];
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 
+if (location.hash === '#wishlist') location.replace('wishlist.html');
 let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'orders';
 let orders = [];
 let expanded = new Set();
@@ -208,14 +210,7 @@ function panelHtml() {
     if (!loaded) return '<p class="meta">অর্ডার আসছে…</p>';
     return orders.length
       ? `<ul class="ord-list">${orders.map(orderHtml).join('')}</ul>`
-      : empty('📦', 'এখনো কোনো অর্ডার নেই', 'লগইন অবস্থায় দেওয়া অর্ডারগুলো এখানে দেখা যাবে।', '<a class="btn" href="index.html">কেনাকাটা শুরু করুন</a>');
-  }
-  if (tab === 'wishlist') {
-    if (!loaded) return '<p class="meta">আসছে…</p>';
-    const list = getWish().map(catalog.byId).filter(Boolean);
-    return list.length
-      ? `<div class="grid">${list.map((p) => cardHtml(p, true, 'index.html?p=' + encodeURIComponent(p.id))).join('')}</div>`
-      : empty('💙', 'উইশলিস্ট ফাঁকা', 'পণ্যের ছবির ওপরের হার্টে চাপলে এখানে জমা হবে।', '<a class="btn" href="index.html">পণ্য দেখুন</a>');
+      : empty(icon('package', 38), 'এখনো কোনো অর্ডার নেই', 'লগইন অবস্থায় দেওয়া অর্ডারগুলো এখানে দেখা যাবে।', '<a class="btn" href="index.html">কেনাকাটা শুরু করুন</a>');
   }
   if (tab === 'addresses') {
     const addrs = state.profile.addresses || [];
@@ -225,7 +220,7 @@ function panelHtml() {
           .map(
             (a) => `<article class="addr">
               <strong>${esc(a.label || 'ঠিকানা')}</strong>
-              <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}<br><span class="meta">${a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
+              <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}${a.postOffice ? ', ডাকঘর: ' + esc(a.postOffice) : ''}<br>${esc([a.thana && 'থানা: ' + a.thana, a.upazila, a.district].filter(Boolean).join(', '))}<br><span class="meta">${areaOf(a.district) === 'dhaka' || a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
               <button class="btn danger small" type="button" data-deladdr="${esc(a.id)}">মুছুন</button>
             </article>`
           )
@@ -239,11 +234,16 @@ function panelHtml() {
           <div class="field"><label for="adName">যিনি গ্রহণ করবেন</label><input id="adName" value="${esc(state.profile.name || state.user.name || '')}"></div>
         </div>
         <div class="field"><label for="adPhone">মোবাইল নম্বর</label><input id="adPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
-        <div class="field"><label for="adAddr">পুরো ঠিকানা</label><textarea id="adAddr" placeholder="বাড়ি, রাস্তা, থানা, জেলা"></textarea></div>
-        <div class="radios">
-          <label><input type="radio" name="adArea" value="dhaka" checked> ঢাকার ভেতরে</label>
-          <label><input type="radio" name="adArea" value="outside"> ঢাকার বাইরে</label>
+        <div class="two">
+          <div class="field"><label for="adDistrict">জেলা</label><select id="adDistrict">${districtOptions()}</select></div>
+          <div class="field"><label for="adUpazila">উপজেলা</label><input id="adUpazila"></div>
         </div>
+        <div class="two">
+          <div class="field"><label for="adThana">থানা</label><input id="adThana"></div>
+          <div class="field"><label for="adPost">পোস্ট অফিস (ডাকঘর)</label><input id="adPost"></div>
+        </div>
+        <div class="field"><label for="adAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="adAddr" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা"></textarea></div>
+        <p class="meta" id="adFee">ডেলিভারি: ক্যাশ অন ডেলিভারি। ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</p>
         <span class="err hide" id="adErr" role="alert"></span>
         <button class="btn" type="submit">ঠিকানা সেভ করুন</button>
       </form>`;
@@ -261,6 +261,17 @@ function panelHtml() {
       </div>
       <div class="field"><label for="pfName">নাম</label><input id="pfName" value="${esc(state.profile.name || state.user.name || '')}" required></div>
       <div class="field"><label for="pfPhone">মোবাইল নম্বর</label><input id="pfPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
+      <fieldset class="prof-addr"><legend>ডিফল্ট ঠিকানা (চেকআউটে নিজে থেকে বসবে)</legend>
+        <div class="two">
+          <div class="field"><label for="pfDistrict">জেলা</label><select id="pfDistrict">${districtOptions(state.profile.district || '')}</select></div>
+          <div class="field"><label for="pfUpazila">উপজেলা</label><input id="pfUpazila" value="${esc(state.profile.upazila || '')}"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="pfThana">থানা</label><input id="pfThana" value="${esc(state.profile.thana || '')}"></div>
+          <div class="field"><label for="pfPost">পোস্ট অফিস (ডাকঘর)</label><input id="pfPost" value="${esc(state.profile.postOffice || '')}"></div>
+        </div>
+        <div class="field"><label for="pfAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="pfAddr">${esc(state.profile.address || '')}</textarea></div>
+      </fieldset>
       <div class="field"><label for="pfMail">ইমেইল</label><input id="pfMail" value="${esc(state.user.email)}" readonly></div>
       <span class="err hide" id="pfErr" role="alert"></span>
       <button class="btn" type="submit">সেভ করুন</button>
@@ -278,9 +289,10 @@ function render() {
   $('#hello').textContent = `স্বাগতম, ${name.split(' ')[0] || 'বন্ধু'}`;
   $('#mail').textContent = u.email;
   $('#tabs').innerHTML = TABS.map(
-    ([k, label]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}${k === 'wishlist' && getWish().length ? ` <span class="count">${num(getWish().length)}</span>` : ''}</button>`
+    ([k, label]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}</button>`
   ).join('');
   $('#panel').innerHTML = panelHtml();
+  hydrate();
 }
 
 /* ---------- ক্লিক ---------- */
@@ -328,7 +340,8 @@ document.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = $('#adAddr').value.trim();
     const phone = $('#adPhone').value;
-    if (!address) return showErr('#adErr', 'পুরো ঠিকানা লিখুন।');
+    const dist = $('#adDistrict').value;
+    if (!dist || !$('#adUpazila').value.trim() || !$('#adThana').value.trim() || !address) return showErr('#adErr', 'জেলা, উপজেলা, থানা আর ঠিকানা দিন।');
     if (phone && !isValidPhone(phone)) return showErr('#adErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
     const addrs = [...(state.profile.addresses || [])];
     addrs.push({
@@ -336,8 +349,12 @@ document.addEventListener('submit', async (e) => {
       label: $('#adLabel').value.trim() || 'ঠিকানা ' + num(addrs.length + 1),
       name: $('#adName').value.trim(),
       phone: phone ? normalizePhone(phone) : '',
+      district: dist,
+      upazila: $('#adUpazila').value.trim(),
+      thana: $('#adThana').value.trim(),
+      postOffice: $('#adPost').value.trim(),
       address,
-      area: $('input[name="adArea"]:checked').value
+      area: areaOf(dist)
     });
     state.profile.addresses = addrs;
     try {
@@ -354,7 +371,7 @@ document.addEventListener('submit', async (e) => {
     const phone = $('#pfPhone').value;
     if (!name) return showErr('#pfErr', 'নাম দিন।');
     if (phone && !isValidPhone(phone)) return showErr('#pfErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
-    const data = { name, phone: phone ? normalizePhone(phone) : '' };
+    const data = { name, phone: phone ? normalizePhone(phone) : '', district: $('#pfDistrict').value, upazila: $('#pfUpazila').value.trim(), thana: $('#pfThana').value.trim(), postOffice: $('#pfPost').value.trim(), address: $('#pfAddr').value.trim() };
     if (newPhoto) data.photo = newPhoto;
     try {
       await db.saveProfile(state.user.uid, data);
@@ -414,6 +431,7 @@ function downloadInvoice(o) {
 
 /* ---------- শুরু ---------- */
 // আগের বার লগইন থাকলে ড্যাশবোর্ড সঙ্গে সঙ্গে দেখাই, লগইন ফর্মের ঝলক ছাড়াই
+hideBoot();
 if (state.user) render();
 whenUser(async (u) => {
   if (u) {

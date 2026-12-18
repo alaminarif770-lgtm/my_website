@@ -1,0 +1,369 @@
+import { CONFIG } from './config.js';
+import * as db from './db.js';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js';
+import { loadCart, saveCart } from './cart.js';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js';
+import { productUrl } from './ui.js';
+import { icon } from './icons.js';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js';
+
+mountChrome({ page: 'cart' });
+document.title = 'কার্ট | ' + CONFIG.siteName;
+
+let cart = loadCart();
+let coupons = [];
+let coupon = null;
+let placing = false;
+
+const lines = () =>
+  Object.entries(cart)
+    .map(([id, qty]) => ({ p: catalog.byId(id), id, qty }))
+    .filter((l) => l.p);
+const subtotal = () => lines().reduce((s, l) => s + l.qty * Number(l.p.price), 0);
+const discountFor = (sub) => {
+  if (!coupon || sub < (coupon.min || 0)) return 0;
+  const d = coupon.type === 'percent' ? Math.round((sub * coupon.value) / 100) : Number(coupon.value);
+  return Math.min(d, sub);
+};
+const district = () => $('#fDistrict')?.value || '';
+const deliveryCharge = () => (district() ? CONFIG.delivery[areaOf(district())] ?? 0 : null);
+
+function setQty(id, q) {
+  if (q <= 0) delete cart[id];
+  else cart[id] = Math.min(q, Math.max(1, Number(catalog.byId(id)?.stock) || q));
+  saveCart(cart);
+  paintLines();
+}
+
+/* ---------- অর্ডার হয়ে গেলে ---------- */
+const DONE = 'kk_done';
+const getDone = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DONE) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+function doneHtml(d) {
+  const wa = CONFIG.whatsapp
+    ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(CONFIG.whatsapp)}?text=${encodeURIComponent(`অর্ডার ${d.orderId}\nমোট ${money(d.total)}`)}">${icon('chat', 19)} WhatsApp-এ জানান</a>`
+    : '';
+  return `
+    <section class="done" aria-live="polite">
+      <div class="done-ic">${icon('check', 44)}</div>
+      <h1>অর্ডার পেয়েছি, ধন্যবাদ!</h1>
+      <p>অর্ডার নম্বর <strong>${esc(d.orderId)}</strong>। মোট <strong>${money(d.total)}</strong> (ক্যাশ অন ডেলিভারি)।<br>আমরা ফোনে কনফার্ম করে পাঠাব।</p>
+      <div class="done-actions">
+        ${d.loggedIn ? `<a class="btn" href="account.html#orders">${icon('package', 19)} আমার অর্ডার দেখুন</a>` : `<a class="btn" href="account.html">${icon('user', 19)} অ্যাকাউন্ট খুলে অর্ডার ট্র্যাক করুন</a>`}
+        ${wa}
+        <a class="btn ghost" href="index.html" id="moreShop">আরও কেনাকাটা</a>
+      </div>
+    </section>`;
+}
+
+/* ---------- পাতা ---------- */
+function shell() {
+  const d = getDone();
+  if (d && !lines().length) {
+    $('#cartMain').innerHTML = doneHtml(d);
+    hydrate();
+    return;
+  }
+  $('#cartMain').innerHTML = `
+    <div class="cp-head">
+      <h1>আপনার কার্ট <span class="cp-count" id="cpCount"></span></h1>
+      <button class="btn ghost small hide" id="clearCart" type="button">${icon('trash', 17)} সব মুছুন</button>
+    </div>
+    <div id="cpEmpty" class="empty-state hide">
+      <div class="empty-ico">${icon('cart', 38)}</div><p><strong>কার্ট ফাঁকা</strong></p><p class="meta">পছন্দের জিনিস কার্টে রাখুন। উপরের সার্চ বক্স দিয়ে যেকোনো পণ্য খুঁজে নিন।</p>
+      <a class="btn" href="index.html#shop">কেনাকাটা শুরু করুন</a>
+    </div>
+    <div class="cp-grid" id="cpGrid">
+      <section aria-label="কার্টের পণ্য"><ul class="lines" id="lines"></ul><a class="link-more" href="index.html#shop">${icon('plus', 16)} আরও পণ্য যোগ করুন</a></section>
+      <aside>
+        <form class="form co" id="checkout" novalidate>
+          <h2>ডেলিভারির তথ্য</h2>
+          <p class="loginhint hide" id="loginHint"><a href="account.html">লগইন করুন</a>, তাহলে ঠিকানা সেভ থাকবে আর অর্ডারের অবস্থা দেখতে পারবেন।</p>
+          <div class="field hide" id="savedAddrWrap"><label for="savedAddr">সেভ করা ঠিকানা</label><select id="savedAddr"></select></div>
+          <div class="two">
+            <div class="field"><label for="fName">আপনার নাম</label><input id="fName" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="fPhone">মোবাইল নম্বর</label><input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required><span class="err hide" id="phoneErr">নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।</span></div>
+          </div>
+          <div class="field"><label for="fEmail">ইমেইল (ইচ্ছা হলে)</label><input id="fEmail" name="email" type="email" autocomplete="email"></div>
+          <div class="two">
+            <div class="field"><label for="fDistrict">জেলা</label><select id="fDistrict" name="district" required>${districtOptions()}</select></div>
+            <div class="field"><label for="fUpazila">উপজেলা</label><input id="fUpazila" name="upazila" autocomplete="address-level2" required></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="fThana">থানা</label><input id="fThana" name="thana" required></div>
+            <div class="field"><label for="fPost">পোস্ট অফিস (ডাকঘর)</label><input id="fPost" name="postOffice"></div>
+          </div>
+          <div class="field"><label for="fAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="fAddr" name="address" autocomplete="street-address" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা" required></textarea></div>
+          <div class="field"><label for="fNote">নোট (ইচ্ছা হলে)</label><input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু"></div>
+          <label class="chk hide" id="saveAddrWrap"><input type="checkbox" id="saveAddr" checked> এই ঠিকানা আমার অ্যাকাউন্টে সেভ করুন</label>
+
+          <div class="field coupon">
+            <label for="fCoupon">কুপন কোড</label>
+            <div class="coupon-row"><input id="fCoupon" autocomplete="off" placeholder="যেমন WELCOME10"><button class="btn ghost small" id="applyCoupon" type="button">প্রয়োগ</button></div>
+            <span class="hint" id="couponMsg"></span>
+          </div>
+
+          <dl class="sums">
+            <div><dt>পণ্যের দাম</dt><dd id="sSub"></dd></div>
+            <div class="hide" id="sDiscRow"><dt>কুপন ছাড়</dt><dd id="sDisc"></dd></div>
+            <div><dt id="sDelLabel">ডেলিভারি চার্জ</dt><dd id="sDel"></dd></div>
+            <div class="total"><dt>মোট</dt><dd id="sTot"></dd></div>
+          </dl>
+          <p class="cod">${icon('cash', 18)} ক্যাশ অন ডেলিভারি: জিনিস হাতে পেয়ে টাকা দেবেন।</p>
+          <button class="btn lg" id="placeBtn" type="submit">অর্ডার নিশ্চিত করুন</button>
+        </form>
+      </aside>
+    </div>`;
+  hydrate();
+  paintLines();
+  prefill();
+}
+
+function paintLines() {
+  cart = loadCart();
+  const ls = lines();
+  const total = ls.reduce((s, l) => s + l.qty, 0);
+  if (!$('#lines')) return;
+  $('#cpCount').textContent = ls.length ? `(${num(total)}টি পণ্য)` : '';
+  $('#clearCart').classList.toggle('hide', !ls.length);
+  $('#cpEmpty').classList.toggle('hide', ls.length > 0);
+  $('#cpGrid').classList.toggle('hide', !ls.length);
+  $('#lines').innerHTML = ls
+    .map(
+      ({ p, qty }) => `
+      <li class="line">
+        <a href="${productUrl(p.id)}" class="line-img"><img src="${esc(p.image)}" alt="" width="84" height="84"></a>
+        <div class="line-main">
+          <a class="line-name" href="${productUrl(p.id)}">${esc(p.name)}</a>
+          <div class="line-price">${money(p.price)}</div>
+          <div class="qty" role="group" aria-label="${esc(p.name)} পরিমাণ">
+            <button type="button" data-dec="${esc(p.id)}" aria-label="কমান">${icon('minus', 16)}</button>
+            <span>${num(qty)}</span>
+            <button type="button" data-inc="${esc(p.id)}" aria-label="বাড়ান" ${qty >= Number(p.stock) ? 'disabled' : ''}>${icon('plus', 16)}</button>
+          </div>
+        </div>
+        <div class="line-side">
+          <strong>${money(p.price * qty)}</strong>
+          <button class="rm" type="button" data-rm="${esc(p.id)}" aria-label="${esc(p.name)} কার্ট থেকে সরান">${icon('trash', 18)}<span>সরান</span></button>
+        </div>
+      </li>`
+    )
+    .join('');
+  paintSums();
+}
+
+function paintSums() {
+  const ls = lines();
+  const sub = subtotal();
+  const disc = ls.length ? discountFor(sub) : 0;
+  const del = deliveryCharge();
+  $('#sSub').textContent = money(sub);
+  $('#sDiscRow').classList.toggle('hide', !disc);
+  $('#sDisc').textContent = '−' + money(disc);
+  $('#sDelLabel').textContent = district() ? `ডেলিভারি চার্জ (${areaOf(district()) === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})` : 'ডেলিভারি চার্জ';
+  $('#sDel').textContent = del === null ? 'জেলা বাছুন' : money(del);
+  $('#sTot').textContent = money(sub - disc + (del || 0));
+  if (coupon && !disc && ls.length) $('#couponMsg').textContent = `এই কুপনের জন্য কমপক্ষে ${money(coupon.min || 0)} টাকার পণ্য লাগবে।`;
+}
+
+function applyCoupon() {
+  const code = $('#fCoupon').value.trim().toUpperCase();
+  const msg = $('#couponMsg');
+  coupon = null;
+  if (!code) msg.textContent = '';
+  else {
+    const c = coupons.find((x) => String(x.code).toUpperCase() === code);
+    if (!c) msg.textContent = 'কুপন কোডটি ঠিক নেই।';
+    else if (subtotal() < (c.min || 0)) msg.textContent = `এই কুপনের জন্য কমপক্ষে ${money(c.min || 0)} টাকার পণ্য লাগবে।`;
+    else {
+      coupon = c;
+      msg.textContent = c.note ? `কুপন লেগেছে: ${c.note}` : 'কুপন লেগেছে।';
+    }
+  }
+  paintSums();
+}
+
+/* ---------- অ্যাকাউন্টের তথ্য ভরে দেওয়া ---------- */
+function fillAddr(a) {
+  const set = (id, v) => v !== undefined && ($(id).value = v);
+  set('#fName', a.name);
+  set('#fPhone', a.phone);
+  set('#fDistrict', a.district || (a.area === 'dhaka' ? 'ঢাকা' : ''));
+  set('#fUpazila', a.upazila || '');
+  set('#fThana', a.thana || '');
+  set('#fPost', a.postOffice || '');
+  set('#fAddr', a.address || '');
+  paintSums();
+}
+
+function prefill() {
+  const f = $('#checkout');
+  if (!f) return;
+  const u = state.user;
+  $('#loginHint').classList.toggle('hide', !!u);
+  $('#saveAddrWrap').classList.toggle('hide', !u);
+  const addrs = Array.isArray(state.profile.addresses) ? state.profile.addresses : [];
+  $('#savedAddrWrap').classList.toggle('hide', !addrs.length);
+  $('#savedAddr').innerHTML = '<option value="">নতুন ঠিকানা লিখব</option>' + addrs.map((a) => `<option value="${esc(a.id)}">${esc(a.label || 'ঠিকানা')}: ${esc(a.address)}</option>`).join('');
+  if (u) {
+    if (!$('#fName').value) $('#fName').value = state.profile.name || u.name || '';
+    if (!$('#fPhone').value) $('#fPhone').value = state.profile.phone || '';
+    if (!$('#fEmail').value) $('#fEmail').value = u.email || '';
+    const p = state.profile;
+    if (!$('#fDistrict').value && p.district) $('#fDistrict').value = p.district;
+    if (!$('#fUpazila').value && p.upazila) $('#fUpazila').value = p.upazila;
+    if (!$('#fThana').value && p.thana) $('#fThana').value = p.thana;
+    if (!$('#fPost').value && p.postOffice) $('#fPost').value = p.postOffice;
+    if (!$('#fAddr').value && p.address) $('#fAddr').value = p.address;
+    paintSums();
+  }
+}
+
+/* ---------- অর্ডার পাঠানো ---------- */
+async function submitOrder(e) {
+  e.preventDefault();
+  if (placing) return;
+  const form = e.target;
+  const ls = lines();
+  if (!ls.length) return;
+
+  const phoneOk = isValidPhone(form.phone.value);
+  $('#phoneErr').classList.toggle('hide', phoneOk);
+  const need = [['name', 'নাম'], ['phone', 'মোবাইল নম্বর'], ['district', 'জেলা'], ['upazila', 'উপজেলা'], ['thana', 'থানা'], ['address', 'ঠিকানা']];
+  for (const [k, label] of need) {
+    if (!form[k].value.trim() || (k === 'phone' && !phoneOk)) {
+      form[k].focus();
+      toast(`${label} ঠিকভাবে দিন`);
+      return;
+    }
+  }
+
+  const sub = subtotal();
+  const discount = discountFor(sub);
+  const area = areaOf(form.district.value);
+  const delivery = CONFIG.delivery[area] ?? 0;
+  const full = `${form.address.value.trim()}${form.postOffice.value.trim() ? ', ডাকঘর: ' + form.postOffice.value.trim() : ''}, থানা: ${form.thana.value.trim()}, উপজেলা: ${form.upazila.value.trim()}, জেলা: ${form.district.value}`.slice(0, 400);
+  const order = {
+    orderId: 'KK' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 90 + 10),
+    name: form.name.value.trim(),
+    phone: normalizePhone(form.phone.value),
+    address: full,
+    district: form.district.value,
+    upazila: form.upazila.value.trim(),
+    thana: form.thana.value.trim(),
+    area,
+    note: form.note.value.trim(),
+    items: ls.map((l) => ({ id: l.p.id, name: l.p.name, price: Number(l.p.price), qty: l.qty })),
+    subtotal: sub,
+    discount,
+    delivery,
+    total: sub - discount + delivery,
+    status: 'new',
+    createdAt: Date.now()
+  };
+  if (form.postOffice.value.trim()) order.postOffice = form.postOffice.value.trim();
+  if (discount && coupon) order.coupon = coupon.code;
+  if (state.user) {
+    order.uid = state.user.uid;
+    order.email = state.user.email;
+  } else if (form.email.value.trim()) order.email = form.email.value.trim();
+
+  const btn = $('#placeBtn');
+  placing = true;
+  btn.disabled = true;
+  btn.textContent = 'অর্ডার হচ্ছে…';
+  try {
+    await db.placeOrder(order);
+  } catch (err) {
+    console.error(err);
+    toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    placing = false;
+    btn.disabled = false;
+    btn.textContent = 'অর্ডার নিশ্চিত করুন';
+    return;
+  }
+
+  if (state.user && $('#saveAddr').checked) {
+    const addrs = Array.isArray(state.profile.addresses) ? [...state.profile.addresses] : [];
+    if (!addrs.some((a) => a.address === form.address.value.trim() && a.district === order.district)) {
+      addrs.push({ id: 'a' + Date.now().toString(36), label: 'ঠিকানা ' + bn(addrs.length + 1), name: order.name, phone: order.phone, district: order.district, upazila: order.upazila, thana: order.thana, postOffice: order.postOffice || '', address: form.address.value.trim(), area });
+      state.profile.addresses = addrs;
+      db.saveProfile(state.user.uid, { addresses: addrs, phone: state.profile.phone || order.phone }).catch(() => {});
+    }
+  }
+
+  placing = false;
+  try {
+    sessionStorage.setItem(DONE, JSON.stringify({ orderId: order.orderId, total: order.total, loggedIn: !!state.user }));
+  } catch {
+    /* ignore */
+  }
+  cart = {};
+  saveCart(cart);
+  coupon = null;
+  shell();
+  scrollTo({ top: 0 });
+}
+
+/* ---------- ইভেন্ট ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
+  else if (t.dataset.dec) setQty(t.dataset.dec, (cart[t.dataset.dec] || 0) - 1);
+  else if (t.dataset.rm) {
+    const name = catalog.byId(t.dataset.rm)?.name || 'পণ্যটি';
+    setQty(t.dataset.rm, 0);
+    toast(`${name} সরানো হয়েছে`);
+  } else if (t.id === 'clearCart') {
+    cart = {};
+    saveCart(cart);
+    paintLines();
+  } else if (t.id === 'applyCoupon') applyCoupon();
+  else if (t.id === 'moreShop') {
+    try {
+      sessionStorage.removeItem(DONE);
+    } catch {
+      /* ignore */
+    }
+  }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'fDistrict') paintSums();
+  if (e.target.id === 'savedAddr') {
+    const a = (state.profile.addresses || []).find((x) => x.id === e.target.value);
+    if (a) fillAddr(a);
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'fCoupon' && e.key === 'Enter') {
+    e.preventDefault();
+    applyCoupon();
+  }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'checkout') submitOrder(e);
+});
+window.addEventListener('kk:cart', () => $('#lines') && paintLines());
+
+/* ---------- শুরু ---------- */
+async function init() {
+  shell();
+  hideBoot();
+  whenUser(() => prefill());
+  db.getCoupons().then((c) => (coupons = c));
+  try {
+    await refreshCatalog();
+    if ($('#lines')) paintLines();
+    else if (getDone() === null) shell();
+  } catch (err) {
+    console.error(err);
+  }
+}
+init();
