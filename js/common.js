@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261220040325';
-import * as db from './db.js?v=20261220040325';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220040325';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220040325';
-import { mountBag } from './bag.js?v=20261220040325';
-import { getLang, setLang } from './lang.js?v=20261220040325';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220040325';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261220040325';
-import { icon, catIcon } from './icons.js?v=20261220040325';
+import { CONFIG } from './config.js?v=20261220040854';
+import * as db from './db.js?v=20261220040854';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220040854';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220040854';
+import { mountBag } from './bag.js?v=20261220040854';
+import { getLang, setLang } from './lang.js?v=20261220040854';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220040854';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220040854';
+import { icon, catIcon } from './icons.js?v=20261220040854';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -595,3 +595,35 @@ function setupOverlays() {
 
 export const refreshMarks = paintCounts;
 export const refreshAccount = paintAccount;
+
+/* ---------- smooth feel: image fade-in and instant page opening ---------- */
+(function smooth() {
+  const mark = (img) => {
+    if (!(img instanceof HTMLImageElement) || img.complete || img.dataset.ld) return;
+    img.dataset.ld = '1';
+    img.classList.add('ld');
+    const done = () => img.classList.remove('ld');
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+    setTimeout(done, 6000);
+  };
+  const scan = (root) => (root.querySelectorAll ? root.querySelectorAll('img') : []).forEach(mark);
+  scan(document);
+  new MutationObserver((list) => {
+    for (const m of list) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.tagName === 'IMG') mark(n); else scan(n); } });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* start loading the next page as soon as a finger or mouse is on the link */
+  const seen = new Set();
+  const warm = (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.origin !== location.origin || !/\.html(\?|$)|\/$/.test(a.pathname + a.search) || seen.has(a.href)) return;
+    seen.add(a.href);
+    const l = document.createElement('link');
+    l.rel = 'prefetch';
+    l.href = a.href;
+    document.head.appendChild(l);
+  };
+  document.addEventListener('touchstart', warm, { passive: true });
+  document.addEventListener('mouseover', warm, { passive: true });
+})();

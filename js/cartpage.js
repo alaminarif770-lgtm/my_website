@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261220040325';
-import * as db from './db.js?v=20261220040325';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261220040325';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261220040325';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261220040325';
-import { productUrl } from './ui.js?v=20261220040325';
-import { icon } from './icons.js?v=20261220040325';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261220040325';
+import { CONFIG } from './config.js?v=20261220040854';
+import * as db from './db.js?v=20261220040854';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261220040854';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261220040854';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261220040854';
+import { productUrl } from './ui.js?v=20261220040854';
+import { icon } from './icons.js?v=20261220040854';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261220040854';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;

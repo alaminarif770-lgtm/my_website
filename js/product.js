@@ -1,8 +1,8 @@
-import { CONFIG } from './config.js?v=20261220040325';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261220040325';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261220040325';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261220040325';
-import { icon } from './icons.js?v=20261220040325';
+import { CONFIG } from './config.js?v=20261220040854';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261220040854';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261220040854';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261220040854';
+import { icon } from './icons.js?v=20261220040854';
 
 mountChrome({ page: 'product' });
 

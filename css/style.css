@@ -5609,3 +5609,33 @@ input, select, textarea { transition: border-color .15s; }
 .searchwrap .searchbar { padding: 14px; }
 .sw-head button { border-radius: 0 !important; width: 36px; height: 36px; }
 .searchwrap { box-shadow: 0 6px 18px -10px rgba(20,12,60,.35) !important; }
+
+/* v18: premium smooth feel */
+:root { --ease: cubic-bezier(.22, .8, .24, 1); }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+a, button, input, select, textarea, label { touch-action: manipulation; }
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vtOut .16s ease both; }
+::view-transition-new(root) { animation: vtIn .32s var(--ease) both; }
+@keyframes vtOut { to { opacity: 0; } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(6px); } }
+main { animation: pageIn .4s var(--ease) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+img { transition: opacity .45s var(--ease), filter .45s var(--ease); }
+img.ld { opacity: 0; filter: blur(8px); }
+.card, .cat-tile, .deal { transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.card:active, .cat-tile:active, .deal:active { transform: scale(.975); }
+.btn, button { transition: transform .15s var(--ease), background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+.btn:active, button:active { transform: scale(.97); }
+.grid > .card, .products > .card { animation: cardIn .5s var(--ease) both; }
+.grid > .card:nth-child(2), .products > .card:nth-child(2) { animation-delay: .05s; }
+.grid > .card:nth-child(3), .products > .card:nth-child(3) { animation-delay: .1s; }
+.grid > .card:nth-child(4), .products > .card:nth-child(4) { animation-delay: .15s; }
+.grid > .card:nth-child(n+5), .products > .card:nth-child(n+5) { animation-delay: .2s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  main, .grid > .card, .products > .card { animation: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  img { transition: none; }
+}

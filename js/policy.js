@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js?v=20261220040325';
-import { $, esc, money } from './util.js?v=20261220040325';
-import { mountChrome, hideBoot } from './common.js?v=20261220040325';
-import { icon } from './icons.js?v=20261220040325';
+import { CONFIG } from './config.js?v=20261220040854';
+import { $, esc, money } from './util.js?v=20261220040854';
+import { mountChrome, hideBoot } from './common.js?v=20261220040854';
+import { icon } from './icons.js?v=20261220040854';
 
 mountChrome({ page: 'policy' });
 
