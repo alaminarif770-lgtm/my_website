@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261219204735';
-import { SEED, starterProducts } from './catalog.js?v=20261219204735';
-import { loadFeeds } from './feeds.js?v=20261219204735';
+import { CONFIG } from './config.js?v=20261219205921';
+import { SEED, starterProducts } from './catalog.js?v=20261219205921';
+import { loadFeeds } from './feeds.js?v=20261219205921';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -389,6 +389,45 @@ export function watchProfile(userId, cb) {
     dead = true;
     off();
   };
+}
+
+/* ---------- site settings (admin controlled) and public wishlist counts ---------- */
+export const DEFAULT_SETTINGS = { showWishCount: true };
+export const cachedSettings = () => ({ ...DEFAULT_SETTINGS, ...LS.get('kk_settings', {}) });
+export const cachedWishCounts = () => LS.get('kk_wc', {});
+
+export async function getSettings() {
+  if (isDemo) return cachedSettings();
+  const { fs, db } = await fb();
+  const snap = await fs.getDoc(fs.doc(db, 'settings', 'site'));
+  const s = { ...DEFAULT_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
+  LS.set('kk_settings', s);
+  return s;
+}
+export async function saveSettings(patch) {
+  const next = { ...cachedSettings(), ...patch };
+  LS.set('kk_settings', next);
+  if (isDemo) return next;
+  const { fs, db } = await fb();
+  await fs.setDoc(fs.doc(db, 'settings', 'site'), patch, { merge: true });
+  return next;
+}
+export async function getWishCounts() {
+  if (isDemo) return cachedWishCounts();
+  const { fs, db } = await fb();
+  const snap = await fs.getDocs(fs.collection(db, 'wishCounts'));
+  const m = {};
+  snap.docs.forEach((d) => (m[d.id] = Math.max(0, Number(d.data().n) || 0)));
+  LS.set('kk_wc', m);
+  return m;
+}
+export async function bumpWish(productId, delta) {
+  const m = cachedWishCounts();
+  m[productId] = Math.max(0, (Number(m[productId]) || 0) + delta);
+  LS.set('kk_wc', m);
+  if (isDemo) return;
+  const { fs, db } = await fb();
+  await fs.setDoc(fs.doc(db, 'wishCounts', productId), { n: fs.increment(delta) }, { merge: true });
 }
 
 export async function saveProfile(userId, data) {

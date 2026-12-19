@@ -1,7 +1,7 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261219204735';
-import { icon } from './icons.js?v=20261219204735';
-import { qtyOf } from './cart.js?v=20261219204735';
+import { esc, num, money, BADGES } from './util.js?v=20261219205921';
+import { icon } from './icons.js?v=20261219205921';
+import { qtyOf } from './cart.js?v=20261219205921';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
@@ -17,6 +17,27 @@ export function actHtml(p, qty = 0) {
     return `<div class="qty-step" role="group" aria-label="Quantity"><button type="button" data-dec="${id}" aria-label="Decrease">${icon('minus', 18)}</button><span>${num(qty)}</span><button type="button" data-inc="${id}" aria-label="Increase" >${icon('plus', 18)}</button></div>`;
   return `<button class="btn card-add" type="button" data-add="${id}">${icon('cart', 18)}<span>Add to Cart</span></button>`;
 }
+
+export const wcShown = () => {
+  try {
+    return JSON.parse(localStorage.getItem('kk_settings') || '{}').showWishCount !== false;
+  } catch {
+    return true;
+  }
+};
+export const wcOf = (id) => {
+  try {
+    return Number(JSON.parse(localStorage.getItem('kk_wc') || '{}')[id]) || 0;
+  } catch {
+    return 0;
+  }
+};
+export const wcHtml = (id, long = false) => {
+  const n = wcOf(id);
+  const on = wcShown() && n > 0;
+  const text = long ? `${n} ${n === 1 ? 'person has' : 'people have'} saved this to their wishlist` : `${n} saved`;
+  return `<span class="wc ${long ? 'long' : ''}" data-wc="${esc(id)}" data-long="${long ? 1 : 0}" ${on ? '' : 'hidden'}>${icon('heart', long ? 15 : 12)}<b>${text}</b></span>`;
+};
 
 export function cardHtml(p, wished = false) {
   const ok = inStock(p);
@@ -35,6 +56,7 @@ export function cardHtml(p, wished = false) {
       <div class="card-body">
         <h3><a href="${href}">${esc(p.name)}</a></h3>
         <div class="price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s>` : ''}</div>
+        ${wcHtml(p.id)}
         ${ok && Number(p.stock) <= 5 ? `<span class="low">Only ${num(p.stock)} left</span>` : ''}
         <div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div>
       </div>

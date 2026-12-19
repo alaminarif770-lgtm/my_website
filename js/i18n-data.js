@@ -650,7 +650,7 @@ export const PAIRS = [
 ],
 [
 "ঢাকার ভেতরে ডেলিভারি ৭০ টাকা, ঢাকার বাইরে ১২০ টাকা",
-"Delivery ৳70 inside Dhaka, ৳120 outside Dhaka"
+"Delivery Tk 70 inside Dhaka, Tk 120 outside Dhaka"
 ],
 [
 "ঢাকার ভেতরে",
@@ -686,7 +686,7 @@ export const PAIRS = [
 ],
 [
 "দামের সীমা (টাকা)",
-"Price range (৳)"
+"Price range (Tk )"
 ],
 [
 "দিনাজপুর",
@@ -1014,7 +1014,7 @@ export const PAIRS = [
 ],
 [
 "বিশেষ অফার: ১,০০০ টাকার ওপরে কিনলে WELCOME10 কুপনে ১০% ছাড়",
-"Special offer: spend over ৳1,000 and get 10% off with coupon WELCOME10"
+"Special offer: spend over Tk 1,000 and get 10% off with coupon WELCOME10"
 ],
 [
 "বেগুনি",
@@ -1454,19 +1454,19 @@ export const PAIRS = [
 ],
 [
 "১,০০০ টাকার ওপরে ১০% ছাড়",
-"10% off orders over ৳1,000"
+"10% off orders over Tk 1,000"
 ],
 [
 "৫০০ টাকার ওপরে ৫০ টাকা ছাড়",
-"৳50 off orders over ৳500"
+"Tk 50 off orders over Tk 500"
 ],
 [
 "৫০০-র নিচে",
-"Under ৳500"
+"Under Tk 500"
 ],
 [
 "৩,০০০-এর ওপরে",
-"Over ৳3,000"
+"Over Tk 3,000"
 ],
 [
 "টাকার ওপরে",
@@ -1522,7 +1522,7 @@ export const PAIRS = [
 ],
 [
 "ঢাকার ভেতরে ৳70, ঢাকার বাইরে ৳120।",
-"Inside Dhaka ৳70, outside Dhaka ৳120."
+"Inside Dhaka Tk 70, outside Dhaka Tk 120."
 ],
 [
 "।",

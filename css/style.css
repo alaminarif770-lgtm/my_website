@@ -5490,3 +5490,16 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
   border-radius: 4px !important;
 }
 .cs-like-head button, .cs-like-head .iconbtn { border-radius: 50% !important; }
+
+/* v14: smaller badges, wishlist counter, compact bag total */
+.card .tagb { top: 6px; left: 6px; padding: 1px 6px; font-size: 10.5px; font-weight: 700; line-height: 1.5; letter-spacing: .2px; }
+.card .off { top: 6px; right: 6px; left: auto; bottom: auto; inset: 6px 6px auto auto; padding: 1px 6px; font-size: 10.5px; font-weight: 700; line-height: 1.5; border-width: 1px; }
+.card .soldmark { font-size: 12px; }
+.card .heart { width: 26px; height: 26px; right: 6px; bottom: 6px; }
+.card .heart .ic { width: 15px; height: 15px; }
+.wc { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; color: #b3304a; font-size: 11.5px; font-weight: 600; }
+.wc[hidden] { display: none; }
+.wc .ic { fill: #e0425f; stroke: #e0425f; }
+.wc.long { font-size: 13px; margin: 0 0 6px; }
+.pd-meta { display: grid; gap: 2px; }
+.bf-total { font-size: 10px; white-space: nowrap; }

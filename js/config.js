@@ -2,7 +2,7 @@
 export const CONFIG = {
   siteName: 'কেনাকাটা',
   tagline: 'পছন্দের জিনিস, দরজায় পৌঁছে দিই',
-  currency: '৳',
+  currency: 'Tk ',
 
   // সহায়তা বোতামে যা দেখাবে। যেটা ফাঁকা সেটা দেখাবে না।
   email: '',

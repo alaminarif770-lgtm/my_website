@@ -1,9 +1,9 @@
 // Floating bag (item count + running total) and the slide-in "Shopping Cart" panel.
-import * as db from './db.js?v=20261219204735';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261219204735';
-import { loadCart, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261219204735';
-import { icon } from './icons.js?v=20261219204735';
-import { productUrl, inStock } from './ui.js?v=20261219204735';
+import * as db from './db.js?v=20261219205921';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261219205921';
+import { loadCart, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261219205921';
+import { icon } from './icons.js?v=20261219205921';
+import { productUrl, inStock } from './ui.js?v=20261219205921';
 
 let catalog = null;
 let coupons = [];
@@ -19,7 +19,7 @@ export function bagHtml() {
   return `
     <button class="bag-fab" id="bagFab" type="button" data-bag-open aria-label="Open shopping cart">
       <span class="bf-top">${icon('bag', 22)}<b id="bfCount">0 Items</b></span>
-      <span class="bf-total" id="bfTotal">৳0</span>
+      <span class="bf-total" id="bfTotal">Tk 0</span>
     </button>
     <div class="cs-back" data-cs-close hidden id="csBack"></div>
     <aside class="cart-sheet" id="cartSheet" hidden role="dialog" aria-modal="true" aria-labelledby="csTitle" tabindex="-1">

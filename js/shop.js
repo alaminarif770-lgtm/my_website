@@ -1,9 +1,9 @@
-import { CONFIG } from './config.js?v=20261219204735';
-import * as db from './db.js?v=20261219204735';
-import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js?v=20261219204735';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261219204735';
-import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261219204735';
-import { icon, catIcon } from './icons.js?v=20261219204735';
+import { CONFIG } from './config.js?v=20261219205921';
+import * as db from './db.js?v=20261219205921';
+import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js?v=20261219205921';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261219205921';
+import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261219205921';
+import { icon, catIcon } from './icons.js?v=20261219205921';
 
 mountChrome({ page: 'home' });
 hydrate();

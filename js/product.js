@@ -1,8 +1,8 @@
-import { CONFIG } from './config.js?v=20261219204735';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261219204735';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261219204735';
-import { cardHtml, hasOffer, inStock, discountPct } from './ui.js?v=20261219204735';
-import { icon } from './icons.js?v=20261219204735';
+import { CONFIG } from './config.js?v=20261219205921';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261219205921';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261219205921';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261219205921';
+import { icon } from './icons.js?v=20261219205921';
 
 mountChrome({ page: 'product' });
 
@@ -64,7 +64,7 @@ function render(p) {
         <h1>${esc(p.name)}</h1>
         <div class="pd-price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s><span class="save">${num(discountPct(p))} % Saved</span>` : ''}</div>
         ${save ? `<p class="pd-saving">You save ${money(save)} on this item</p>` : ''}
-        <div class="pd-meta"><span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
+        <div class="pd-meta">${wcHtml(p.id, true)}<span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
         ${p.description ? `<p class="pd-short">${esc(p.description)}</p>` : ''}
 
         <div class="pd-buy">
@@ -186,15 +186,24 @@ function vwShow(i) {
   vwApply();
 }
 function vwOpen() {
+  history.pushState({ vw: 1 }, '');
   $('#viewer').hidden = false;
   document.body.classList.add('vw-open');
   vwShow(gi);
 }
+// the phone's Back button closes the full screen picture first, it does not leave the product
 function vwClose() {
+  if (history.state && history.state.vw) history.back();
+  else vwHide();
+}
+function vwHide() {
   $('#viewer').hidden = true;
   document.body.classList.remove('vw-open');
   show(gi);
 }
+window.addEventListener('popstate', () => {
+  if (!$('#viewer').hidden) vwHide();
+});
 function vwZoom(d) {
   vw.scale = Math.min(4, Math.max(1, +(vw.scale + d).toFixed(2)));
   if (vw.scale === 1) vw.x = vw.y = 0;

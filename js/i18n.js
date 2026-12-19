@@ -1,6 +1,6 @@
-import { PAIRS } from './i18n-data.js?v=20261219204735';
-import { NEW } from './i18n-bn.js?v=20261219204735';
-import { getLang } from './lang.js?v=20261219204735';
+import { PAIRS } from './i18n-data.js?v=20261219205921';
+import { NEW } from './i18n-bn.js?v=20261219205921';
+import { getLang } from './lang.js?v=20261219205921';
 
 export const LANG = getLang();
 document.documentElement.lang = LANG === 'bn' ? 'bn' : 'en';
@@ -17,7 +17,7 @@ const all = LANG === 'bn' ? [...NEW, ...rev] : PAIRS;
 const seen = new Set();
 const pairs = all.filter(([a]) => (seen.has(a.trim()) ? false : seen.add(a.trim())));
 const holes = LANG === 'bn' ? pairs.filter(([a]) => a.includes('{n}')) : [];
-const holeRx = holes.map(([a, b]) => [new RegExp('^' + esc(a.trim()).replace('\\{n\\}', '(৳?\\d[\\d,]*)') + '$'), b.trim().replace('{n}', '$1')]);
+const holeRx = holes.map(([a, b]) => [new RegExp('^' + esc(a.trim()).replace('\\{n\\}', '((?:৳|Tk )?\\d[\\d,]*)') + '$'), b.trim().replace('{n}', '$1')]);
 const exact = new Map(pairs.filter(([a]) => !a.includes('{n}')).map(([a, b]) => [a.trim(), b.trim()]));
 // single short words are only translated when they are a whole text; phrases are translated anywhere inside a text
 const fragOk = (a) => (LANG === 'bn' ? a.trim().includes(' ') || a.trim().length >= 10 : a.trim().length >= 3);

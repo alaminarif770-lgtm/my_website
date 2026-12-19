@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261219204735';
-import * as db from './db.js?v=20261219204735';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261219204735';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261219204735';
-import { mountBag } from './bag.js?v=20261219204735';
-import { getLang, setLang } from './lang.js?v=20261219204735';
-import { inStock, productUrl, actHtml } from './ui.js?v=20261219204735';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261219204735';
-import { icon, catIcon } from './icons.js?v=20261219204735';
+import { CONFIG } from './config.js?v=20261219205921';
+import * as db from './db.js?v=20261219205921';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261219205921';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261219205921';
+import { mountBag } from './bag.js?v=20261219205921';
+import { getLang, setLang } from './lang.js?v=20261219205921';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261219205921';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261219205921';
+import { icon, catIcon } from './icons.js?v=20261219205921';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -124,6 +124,8 @@ export function toggleWish(id) {
   const on = !cur.includes(id);
   const next = on ? [...cur, id] : cur.filter((x) => x !== id);
   setWish(next);
+  db.bumpWish(id, on ? 1 : -1).then(paintWc).catch(() => {});
+  paintWc();
   if (state.user) db.saveProfile(state.user.uid, { wishlist: next }).catch(() => {});
   return on;
 }
@@ -273,6 +275,25 @@ function paintCounts() {
     b.setAttribute('aria-pressed', on);
     b.setAttribute('aria-label', on ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে রাখুন');
   });
+}
+
+// public "N saved" counters (shown only when the admin setting allows it)
+export function paintWc() {
+  const show = wcShown();
+  $$('[data-wc]').forEach((el) => {
+    const n = wcOf(el.dataset.wc);
+    const long = el.dataset.long === '1';
+    el.hidden = !(show && n > 0);
+    el.querySelector('b').textContent = long ? `${n} ${n === 1 ? 'person has' : 'people have'} saved this to their wishlist` : `${n} saved`;
+  });
+}
+async function refreshMeta() {
+  try {
+    await Promise.all([db.getSettings(), db.getWishCounts()]);
+    paintWc();
+  } catch {
+    /* offline: keep cached values */
+  }
 }
 
 // Keep every product card's "Add to Cart" / − 1 + area in step with the cart
@@ -473,6 +494,8 @@ export function mountChrome({ page = '' } = {}) {
   window.addEventListener('kk:cart', syncCards);
   window.addEventListener('kk:cart', bump);
   window.addEventListener('kk:catalog', syncCards);
+  window.addEventListener('kk:catalog', paintWc);
+  refreshMeta();
   window.addEventListener('kk:wish', paintCounts);
   window.addEventListener('storage', paintCounts);
   window.addEventListener('kk:catalog', () => {
