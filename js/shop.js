@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import * as db from './db.js';
-import { $, $$, esc, num, bn, money, debounce } from './util.js';
+import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js';
 import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js';
 import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js';
 import { icon, catIcon } from './icons.js';
@@ -95,7 +95,7 @@ function filtered() {
     .filter(
       (p) =>
         (category === 'সব' || p.category === category) &&
-        (!q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)) &&
+        matchesQuery(p, q) &&
         (minP === null || p.price >= minP) &&
         (maxP === null || p.price <= maxP) &&
         (!onlyStock || inStock(p)) &&

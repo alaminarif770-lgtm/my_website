@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { CONFIG } from './config.js';
 import { getLang } from './lang.js';
 
@@ -125,4 +126,14 @@ export function toast(msg, type) {
   el.querySelector('.t-msg').textContent = msg;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* Search: matches the stored name and its displayed (translated) name, every typed word must appear */
+export function matchesQuery(p, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = [p.name, tr(p.name || ''), p.category, tr(p.category || ''), p.brand, p.description ? tr(String(p.description).slice(0, 200)) : '']
+    .join(' ')
+    .toLowerCase();
+  return words.every((w) => hay.includes(w));
 }

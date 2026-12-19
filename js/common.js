@@ -2,7 +2,7 @@
 import './i18n.js';
 import { CONFIG } from './config.js';
 import * as db from './db.js';
-import { $, $$, esc, num, bn, toast, initials, money } from './util.js';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js';
 import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js';
 import { mountBag } from './bag.js';
 import { getLang, setLang } from './lang.js';
@@ -481,7 +481,7 @@ function setupSearch() {
   const render = () => {
     const q = input.value.trim().toLowerCase();
     if (!q) return box.classList.add('hide');
-    const list = catalog.list.filter((p) => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)).slice(0, 6);
+    const list = catalog.list.filter((p) => matchesQuery(p, q)).slice(0, 6);
     box.innerHTML = list.length
       ? list.map((p) => `<a role="option" href="${productUrl(p.id)}"><img src="${esc(p.image)}" alt="" width="44" height="44"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')
       : '<p class="sg-empty">এই নামে কিছু পাওয়া যায়নি</p>';

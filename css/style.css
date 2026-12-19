@@ -5454,3 +5454,11 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
   .searchbar button span { display: none; }
   .searchwrap .suggest { margin: 0 14px 12px; max-height: 50vh; }
 }
+
+/* v12: smaller floating bag */
+.bag-fab, .bag-fab { width: 50px; border-radius: 12px 0 0 12px; box-shadow: -3px 4px 14px rgba(30,20,90,.2); }
+.bf-top { gap: 0; padding: 6px 2px 4px; }
+.bf-top .ic { width: 17px; height: 17px; }
+.bf-top b { font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+.bf-total { padding: 3px 2px 4px; font-size: 10.5px; }
+@media (max-width: 760px) { .bag-fab { width: 46px; top: 58%; } }
