@@ -375,6 +375,7 @@ export function mountChrome({ page = '' } = {}) {
         <button class="iconbtn plain menu-btn" type="button" data-drawer-open aria-label="মেনু খুলুন" aria-controls="drawer">${icon('menu', 24)}</button>
         <a class="logo" href="index.html" aria-label="${esc(CONFIG.siteName)} হোম">${LOGO_MARK}<span class="logo-text">${esc(CONFIG.siteName)}</span></a>
         <div class="searchwrap">
+          <div class="sw-head"><strong>Search products</strong><button type="button" data-search-close aria-label="Close search">${icon('x', 20)}</button></div>
           <form class="searchbar" id="searchForm" role="search">
             <label class="sr" for="search">পণ্য খুঁজুন</label>
             <input id="search" type="search" placeholder="Search products…" autocomplete="off" aria-controls="suggest">
@@ -521,6 +522,10 @@ function setupOverlays() {
     $('#helpFab').setAttribute('aria-expanded', on);
   };
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-search-close]')) {
+      document.body.classList.remove('search-open');
+      return;
+    }
     if (e.target.closest('[data-search-open]')) {
       document.body.classList.add('search-open');
       setTimeout(() => $('#search').focus(), 30);

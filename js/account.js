@@ -389,7 +389,7 @@ function render() {
   document.title = u ? 'আমার অ্যাকাউন্ট' : 'লগইন';
   if (!u) return;
   const cur = TABS.find(([k]) => k === tab);
-  const back = tab === 'home' ? '' : `<div class="sec-head"><button type="button" data-tab="home" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1><span></span></div>`;
+  const back = tab === 'home' ? '' : `<div class="me-bar"><button type="button" data-tab="home" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1><span></span></div>`;
   $('#panel').innerHTML = back + panelHtml();
   hydrate();
 }
