@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261220034651';
-import * as db from './db.js?v=20261220034651';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220034651';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220034651';
-import { mountBag } from './bag.js?v=20261220034651';
-import { getLang, setLang } from './lang.js?v=20261220034651';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220034651';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261220034651';
-import { icon, catIcon } from './icons.js?v=20261220034651';
+import { CONFIG } from './config.js?v=20261220035053';
+import * as db from './db.js?v=20261220035053';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220035053';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220035053';
+import { mountBag } from './bag.js?v=20261220035053';
+import { getLang, setLang } from './lang.js?v=20261220035053';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220035053';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220035053';
+import { icon, catIcon } from './icons.js?v=20261220035053';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };

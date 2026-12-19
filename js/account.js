@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261220034651';
-import { CONFIG } from './config.js?v=20261220034651';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220034651';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220034651';
-import { icon } from './icons.js?v=20261220034651';
-import { areaOf, districtOptions } from './bd.js?v=20261220034651';
-import { getLang } from './lang.js?v=20261220034651';
+import * as db from './db.js?v=20261220035053';
+import { CONFIG } from './config.js?v=20261220035053';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220035053';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220035053';
+import { icon } from './icons.js?v=20261220035053';
+import { areaOf, districtOptions } from './bd.js?v=20261220035053';
+import { getLang } from './lang.js?v=20261220035053';
 
 mountChrome({ page: 'account' });
 
@@ -285,10 +285,46 @@ const MENU = [
 ];
 
 const sumOf = (list) => list.filter((o) => o.status !== 'cancelled').reduce((t, o) => t + (Number(o.total) || 0), 0);
-const stat = (cls, ic, val, label) => `<article class="st ${cls}"><div><strong>${val}</strong><span>${label}</span></div><i>${icon(ic, 26)}</i></article>`;
+let statsShown = false;
+const stat = (cls, ic, val, label, opts = {}) => {
+  const body = opts.wait ? '<b class="sk"></b>' : `<strong data-count="${Number(val) || 0}"${opts.money ? ' data-money="1"' : ''}>${opts.money ? money(val) : num(val)}</strong>`;
+  return `<article class="st ${cls}${statsShown ? '' : ' in'}"><div>${body}<span>${label}</span></div><i>${icon(ic, 26)}</i></article>`;
+};
+function statsHtml() {
+  const p0 = state.profile;
+  const wait = !loaded && !loadFailed;
+  const running = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
+  let cartN = 0;
+  try { cartN = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((a, b) => a + (Number(b) || 0), 0); } catch (e) { /* ignore */ }
+  const wl = getWish().length;
+  const o = { wait };
+  const html = `<section class="stats" aria-label="Your account at a glance">
+    ${stat('s1', 'package', orders.length, 'Total orders placed', o)}
+    ${stat('s2', 'truck', running, 'Running orders', o)}
+    ${stat('s3', 'cart', cartN, 'Items in cart')}
+    ${stat('s4', 'heart', wl, 'Products in wishlist')}
+    ${stat('s5', 'cash', sumOf(orders), 'Amount spent', { wait, money: true })}
+    ${stat('s6', 'pin', (p0.addresses || []).length, 'Saved addresses')}
+  </section>`;
+  statsShown = true;
+  return html;
+}
+function countUp() {
+  document.querySelectorAll('.stats [data-count]').forEach((el) => {
+    const to = Number(el.dataset.count) || 0;
+    if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const money0 = !!el.dataset.money, t0 = performance.now(), d = 700;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / d), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      el.textContent = money0 ? money(v) : num(v);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 
 function homeHtml() {
-  return profileCard() + menuHtml();
+  return profileCard() + statsHtml() + menuHtml();
 }
 
 function profileCard() {
@@ -410,6 +446,7 @@ function render() {
   const back = tab === 'home' ? '' : `<div class="me-bar"><button type="button" data-tab="home" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1><span></span></div>`;
   $('#panel').innerHTML = back + panelHtml();
   hydrate();
+  if (tab === 'home') countUp();
 }
 
 /* tabs are real history entries, so the phone's Back button goes one step back inside the account */
