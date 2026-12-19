@@ -114,3 +114,11 @@ Firebase সংযোগ বসানো থাকলে সাইট আসল 
 - অর্ডারের মোট টাকা ক্রেতার ব্রাউজার থেকে হিসাব হয়ে আসে। তাই পাঠানোর আগে অ্যাডমিনে আইটেম আর দাম একবার মিলিয়ে নিন। ভবিষ্যতে এটা সার্ভারে হিসাব করার ব্যবস্থা করা যাবে।
 - স্টক নিজে থেকে কমে না। অর্ডার আসার পর অ্যাডমিন থেকে স্টক বদলাতে হবে।
 - Firebase কনফিগের `apiKey` গোপন কিছু নয়, ওটা পাতায় দেখা যায়। আসল নিরাপত্তা `firestore.rules` ফাইলে।
+
+## Language and font
+
+English is the default. The language switch (menu → Language) stores the choice in `localStorage.kk_lang` and reloads. Text is written in Bengali in most files and translated at runtime by `js/i18n.js` using `js/i18n-data.js` (Bengali → English pairs); new screens are written in English and translated to Bengali through `js/i18n-bn.js`. Bengali text uses `fonts/LiAlinurTatsama.ttf`.
+
+## Future plan
+
+See `docs/FEATURE_PLAN.md` (AI sales agent, payments, store API).

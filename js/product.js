@@ -1,7 +1,7 @@
 import { CONFIG } from './config.js';
 import { $, $$, esc, num, money, toast } from './util.js';
 import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks } from './common.js';
-import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js';
+import { cardHtml, hasOffer, inStock, discountPct } from './ui.js';
 import { icon } from './icons.js';
 
 mountChrome({ page: 'product' });
@@ -9,6 +9,8 @@ mountChrome({ page: 'product' });
 const id = new URLSearchParams(location.search).get('id');
 let qty = 1;
 let current = null;
+let gallery = [];
+let gi = 0;
 
 function pushRecent(pid) {
   try {
@@ -19,18 +21,18 @@ function pushRecent(pid) {
   }
 }
 
-const stockInfo = (p) =>
-  !inStock(p) ? ['out', 'স্টক শেষ'] : Number(p.stock) <= 5 ? ['low', `মাত্র ${num(p.stock)}টি বাকি`] : ['ok', 'স্টকে আছে'];
+const stockInfo = (p) => (!inStock(p) ? ['out', 'Out of stock'] : Number(p.stock) <= 5 ? ['low', `Only ${num(p.stock)} left`] : ['ok', 'In stock']);
 
 function notFound() {
-  document.title = 'পণ্য পাওয়া যায়নি | ' + CONFIG.siteName;
-  $('#pd').innerHTML = `<div class="empty-state"><div class="empty-ico">${icon('search', 38)}</div><p><strong>এই পণ্যটি পাওয়া যায়নি</strong></p><p class="meta">হয়তো সরানো হয়েছে। অন্য পণ্য দেখুন।</p><a class="btn" href="index.html#shop">সব পণ্য দেখুন</a></div>`;
-  $('#pdBar').innerHTML = '';
+  document.title = 'Product not found | ' + CONFIG.siteName;
+  $('#pd').innerHTML = `<div class="empty-state"><div class="empty-ico">${icon('search', 38)}</div><p><strong>This product was not found</strong></p><p class="meta">It may have been removed. Browse other products.</p><a class="btn" href="index.html#shop">View all products</a></div>`;
+  const bar = $('#pdBar');
+  if (bar) bar.innerHTML = '';
 }
 
 function specsHtml(p) {
   const rows = Object.entries(p.specs || {});
-  const base = [['ক্যাটাগরি', p.category || '—'], ['পণ্যের কোড', String(p.id).toUpperCase()], ['স্টক', inStock(p) ? `${num(p.stock)}টি আছে` : 'শেষ']];
+  const base = [['Category', p.category || '—'], ['Product code', String(p.id).toUpperCase()], ['Stock', inStock(p) ? `${num(p.stock)} in stock` : 'Out of stock']];
   return `<table class="specs"><tbody>${[...rows, ...base].map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -38,77 +40,87 @@ function render(p) {
   current = p;
   const [sc, st] = stockInfo(p);
   const ok = inStock(p);
-  const gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image];
+  gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image];
+  gi = 0;
   document.title = `${p.name} | ${CONFIG.siteName}`;
   const rel = catalog.list.filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
   const more = rel.length < 4 ? catalog.list.filter((x) => x.id !== p.id && x.category !== p.category).slice(0, 4 - rel.length) : [];
   const save = hasOffer(p) ? p.oldPrice - p.price : 0;
 
   $('#pd').innerHTML = `
-    <nav class="crumbs" aria-label="পথ"><a href="index.html">হোম</a>${icon('right', 14)}${p.category ? `<a href="index.html?cat=${encodeURIComponent(p.category)}#shop">${esc(p.category)}</a>${icon('right', 14)}` : ''}<span aria-current="page">${esc(p.name)}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a>${icon('right', 14)}${p.category ? `<a href="index.html?cat=${encodeURIComponent(p.category)}#shop">${esc(p.category)}</a>${icon('right', 14)}` : ''}<span aria-current="page">${esc(p.name)}</span></nav>
     <div class="pd-top">
       <div class="pd-gallery">
-        <div class="pd-main media-box">
-          <button class="pd-zoom" type="button" id="zoomBtn" aria-label="ছবি বড় করুন"><img id="mainImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" width="720" height="720" decoding="async"></button>
+        <div class="pd-main media-box" id="pdMain">
+          <button class="pd-zoom" type="button" id="zoomBtn" aria-label="Open full screen image"><img id="mainImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" width="720" height="720" decoding="async" draggable="false"></button>
           ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
-          ${ok ? '' : '<span class="soldmark">স্টক শেষ</span>'}
+          ${ok ? '' : '<span class="soldmark">Out of stock</span>'}
+          <span class="zoom-hint">${icon('plus', 16)} Click to zoom</span>
+          ${gallery.length > 1 ? `<span class="gdots" id="gdots">${gallery.map((_, i) => `<i ${i === 0 ? 'class="on"' : ''}></i>`).join('')}</span>` : ''}
         </div>
-        ${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${esc(g)}" aria-pressed="${i === 0}" aria-label="ছবি ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
 
       <div class="pd-info">
-        <span class="card-cat">${esc(p.category || '')}</span>
         <h1>${esc(p.name)}</h1>
-        <div class="pd-price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s><span class="save">${money(save)} সাশ্রয়</span>` : ''}</div>
-        <div class="pd-meta"><span class="stockpill ${sc}">${st}</span><span class="meta">পণ্যের কোড: ${esc(String(p.id).toUpperCase())}</span></div>
+        <div class="pd-price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s><span class="save">${num(discountPct(p))} % Saved</span>` : ''}</div>
+        ${save ? `<p class="pd-saving">You save ${money(save)} on this item</p>` : ''}
+        <div class="pd-meta"><span class="stockpill ${sc}">${st}</span><span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
         ${p.description ? `<p class="pd-short">${esc(p.description)}</p>` : ''}
 
         <div class="pd-buy">
-          <div class="qty lg" role="group" aria-label="পরিমাণ">
-            <button type="button" id="qDec" aria-label="কমান" ${ok ? '' : 'disabled'}>${icon('minus', 18)}</button>
+          <div class="qty lg" role="group" aria-label="Quantity">
+            <button type="button" id="qDec" aria-label="Decrease" ${ok ? '' : 'disabled'}>${icon('minus', 18)}</button>
             <output id="qVal" aria-live="polite">${num(qty)}</output>
-            <button type="button" id="qInc" aria-label="বাড়ান" ${ok ? '' : 'disabled'}>${icon('plus', 18)}</button>
+            <button type="button" id="qInc" aria-label="Increase" ${ok ? '' : 'disabled'}>${icon('plus', 18)}</button>
           </div>
-          <button class="btn" id="pAdd" type="button" ${ok ? '' : 'disabled'}>${icon('cart', 20)} ${ok ? 'কার্টে রাখুন' : 'স্টক শেষ'}</button>
-          <button class="btn buy" id="pBuy" type="button" ${ok ? '' : 'disabled'}>${icon('zap', 20)} এখনই কিনুন</button>
+          <button class="btn" id="pAdd" type="button" ${ok ? '' : 'disabled'}>${icon('cart', 20)} ${ok ? 'Add to Cart' : 'Out of stock'}</button>
         </div>
+        <button class="btn buy order-now" id="pBuy" type="button" ${ok ? '' : 'disabled'}>Order Now</button>
         <div class="pd-tools">
-          <button class="tool" type="button" data-wish="${esc(p.id)}" aria-pressed="${isWished(p.id)}">${icon('heart', 19)}<span>উইশলিস্ট</span></button>
-          <button class="tool" type="button" id="shareBtn">${icon('share', 19)}<span>শেয়ার</span></button>
+          <button class="tool" type="button" data-wish="${esc(p.id)}" aria-pressed="${isWished(p.id)}">${icon('heart', 19)}<span>Wishlist</span></button>
+          <button class="tool" type="button" id="shareBtn">${icon('share', 19)}<span>Share</span></button>
         </div>
-
-        <ul class="pd-perks">
-          <li>${icon('cash', 22)}<span><strong>ক্যাশ অন ডেলিভারি</strong>হাতে পেয়ে টাকা দিন</span></li>
-          <li>${icon('truck', 22)}<span><strong>ডেলিভারি চার্জ</strong>ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, বাইরে ${money(CONFIG.delivery.outside)}</span></li>
-          <li>${icon('repeat', 22)}<span><strong>বদলের সুযোগ</strong>সাইজ বা মডেল না মিললে বদলে দেব</span></li>
-        </ul>
       </div>
     </div>
 
-    <section class="pd-tabs" aria-label="বিস্তারিত">
-      <div class="tabs2" role="tablist">
-        <button type="button" role="tab" data-tab="desc" aria-selected="true">বিবরণ</button>
-        <button type="button" role="tab" data-tab="spec" aria-selected="false">তথ্য</button>
-        <button type="button" role="tab" data-tab="ship" aria-selected="false">ডেলিভারি ও বদল</button>
-      </div>
-      <div class="pd-panel" id="panel-desc"><p>${esc(p.description || 'এই পণ্যের বিস্তারিত শীঘ্রই যোগ হবে।')}</p></div>
-      <div class="pd-panel hide" id="panel-spec">${specsHtml(p)}</div>
-      <div class="pd-panel hide" id="panel-ship">
-        <ul class="plain-list">
-          <li>অর্ডার কনফার্ম হলে ঢাকার ভেতরে সাধারণত ১–২ দিনে, ঢাকার বাইরে ৩–৫ দিনে পৌঁছায়।</li>
-          <li>ডেলিভারি চার্জ: ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</li>
-          <li>পেমেন্ট: ক্যাশ অন ডেলিভারি। জিনিস হাতে পেয়ে, দেখে টাকা দিন।</li>
-          <li>সাইজ বা মডেল না মিললে ডেলিভারির পর ৭ দিনের মধ্যে জানালে বদলে দেওয়া হবে।</li>
-        </ul>
-      </div>
+    <section class="pd-acc" aria-label="Details">
+      <details open>
+        <summary>${icon('package', 20)}<span>Product details</span>${icon('down', 20)}</summary>
+        <div class="pd-panel"><p>${esc(p.description || 'More details will be added soon.')}</p>${specsHtml(p)}</div>
+      </details>
+      <details>
+        <summary>${icon('truck', 20)}<span>Delivery &amp; return</span>${icon('down', 20)}</summary>
+        <div class="pd-panel">
+          <ul class="plain-list">
+            <li>After confirmation, orders usually arrive in 1–2 days inside Dhaka and 3–5 days outside Dhaka.</li>
+            <li>Delivery charge: inside Dhaka ${money(CONFIG.delivery.dhaka)}, outside Dhaka ${money(CONFIG.delivery.outside)}.</li>
+            <li>Payment: Cash on Delivery. Pay after you receive and check the item.</li>
+            <li>If the size or model does not fit, tell us within 7 days of delivery and we will exchange it.</li>
+          </ul>
+        </div>
+      </details>
     </section>
 
-    ${rel.length || more.length ? `<section class="sec" aria-labelledby="relT"><div class="sec-head"><h2 id="relT">এগুলোও দেখতে পারেন</h2></div><div class="grid">${[...rel, ...more].map((x) => cardHtml(x, isWished(x.id))).join('')}</div></section>` : ''}
-    <dialog class="lightbox" id="lightbox" aria-label="ছবি"><button class="iconbtn plain lb-x" type="button" data-lb-close aria-label="বন্ধ করুন">${icon('x', 24)}</button><img id="lbImg" alt="${esc(p.name)}"></dialog>`;
+    ${rel.length || more.length ? `<section class="sec" aria-labelledby="relT"><div class="sec-head"><h2 id="relT">You may also like</h2></div><div class="grid">${[...rel, ...more].map((x) => cardHtml(x, isWished(x.id))).join('')}</div></section>` : ''}
 
-  $('#pdBar').innerHTML = `<div class="pd-bar"><div><span class="meta">মূল্য</span><strong>${money(p.price)}</strong></div><button class="btn" id="barAdd" type="button" ${ok ? '' : 'disabled'}>${icon('cart', 20)} কার্টে রাখুন</button></div>`;
+    <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+      <div class="vw-top">
+        <span class="vw-count" id="vwCount">1 / 1</span>
+        <span class="vw-tools">
+          <button type="button" data-vw="out" aria-label="Zoom out">${icon('minus', 22)}</button>
+          <button type="button" data-vw="in" aria-label="Zoom in">${icon('plus', 22)}</button>
+          <button type="button" data-vw="close" aria-label="Close">${icon('x', 22)}</button>
+        </span>
+      </div>
+      <div class="vw-stage" id="vwStage"><img id="vwImg" alt="${esc(p.name)}" draggable="false"></div>
+      <button class="vw-nav prev" type="button" data-vw="prev" aria-label="Previous image">${icon('left', 26)}</button>
+      <button class="vw-nav next" type="button" data-vw="next" aria-label="Next image">${icon('right', 26)}</button>
+    </div>`;
 
-  // JSON-LD (সার্চ ইঞ্জিনের জন্য)
+  const bar = $('#pdBar');
+  if (bar) bar.innerHTML = '';
+
   let ld = $('#ld');
   if (!ld) {
     ld = document.createElement('script');
@@ -127,7 +139,120 @@ function render(p) {
   });
   hydrate();
   refreshMarks();
+  bindSwipe();
 }
+
+function show(i) {
+  gi = (i + gallery.length) % gallery.length;
+  $('#mainImg').src = gallery[gi];
+  $$('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.thumb) === gi));
+  $$('#gdots i').forEach((d, k) => d.classList.toggle('on', k === gi));
+}
+
+/* ---- swipe left/right on the main picture ---- */
+function bindSwipe() {
+  const box = $('#pdMain');
+  if (!box || gallery.length < 2) return;
+  let x0 = null;
+  let moved = false;
+  box.addEventListener('pointerdown', (e) => {
+    x0 = e.clientX;
+    moved = false;
+  });
+  box.addEventListener('pointerup', (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 40) {
+      moved = true;
+      show(gi + (dx < 0 ? 1 : -1));
+    }
+  });
+  box.addEventListener(
+    'click',
+    (e) => {
+      if (moved) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = false;
+      }
+    },
+    true
+  );
+}
+
+/* ---- full screen viewer: zoom, drag, swipe left/right to change, swipe up/down to close ---- */
+const vw = { scale: 1, x: 0, y: 0 };
+function vwApply() {
+  $('#vwImg').style.transform = `translate(${vw.x}px, ${vw.y}px) scale(${vw.scale})`;
+  $('#viewer').classList.toggle('zoomed', vw.scale > 1);
+}
+function vwShow(i) {
+  gi = (i + gallery.length) % gallery.length;
+  $('#vwImg').src = gallery[gi];
+  $('#vwCount').textContent = `${num(gi + 1)} / ${num(gallery.length)}`;
+  $('#viewer').classList.toggle('single', gallery.length < 2);
+  vw.scale = 1;
+  vw.x = vw.y = 0;
+  vwApply();
+}
+function vwOpen() {
+  $('#viewer').hidden = false;
+  document.body.classList.add('vw-open');
+  vwShow(gi);
+}
+function vwClose() {
+  $('#viewer').hidden = true;
+  document.body.classList.remove('vw-open');
+  show(gi);
+}
+function vwZoom(d) {
+  vw.scale = Math.min(4, Math.max(1, +(vw.scale + d).toFixed(2)));
+  if (vw.scale === 1) vw.x = vw.y = 0;
+  vwApply();
+}
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#vwStage')) return;
+  drag = { x: e.clientX, y: e.clientY, ox: vw.x, oy: vw.y, t: Date.now() };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag || vw.scale === 1) return;
+  vw.x = drag.ox + (e.clientX - drag.x);
+  vw.y = drag.oy + (e.clientY - drag.y);
+  vwApply();
+});
+document.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  const fast = Date.now() - drag.t < 600;
+  drag = null;
+  if (vw.scale > 1) return;
+  if (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) && fast) vwClose();
+  else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) vwShow(gi + (dx < 0 ? 1 : -1));
+});
+document.addEventListener('dblclick', (e) => {
+  if (e.target.closest('#vwStage')) {
+    vw.scale = vw.scale > 1 ? 1 : 2.2;
+    if (vw.scale === 1) vw.x = vw.y = 0;
+    vwApply();
+  }
+});
+document.addEventListener('wheel', (e) => {
+  if (e.target.closest('#vwStage')) {
+    e.preventDefault();
+    vwZoom(e.deltaY < 0 ? 0.3 : -0.3);
+  }
+}, { passive: false });
+document.addEventListener('keydown', (e) => {
+  if ($('#viewer')?.hidden !== false) return;
+  if (e.key === 'Escape') vwClose();
+  else if (e.key === 'ArrowRight') vwShow(gi + 1);
+  else if (e.key === 'ArrowLeft') vwShow(gi - 1);
+  else if (e.key === '+') vwZoom(0.4);
+  else if (e.key === '-') vwZoom(-0.4);
+});
 
 const addQty = () => addProduct(current.id, qty);
 
@@ -135,13 +260,20 @@ document.addEventListener('click', async (e) => {
   if (!current) return;
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.id === 'qInc') {
+  if (t.dataset.vw) {
+    const a = t.dataset.vw;
+    if (a === 'close') vwClose();
+    else if (a === 'in') vwZoom(0.5);
+    else if (a === 'out') vwZoom(-0.5);
+    else if (a === 'next') vwShow(gi + 1);
+    else if (a === 'prev') vwShow(gi - 1);
+  } else if (t.id === 'qInc') {
     qty = Math.min(qty + 1, Math.max(1, Number(current.stock) || 1));
     $('#qVal').textContent = num(qty);
   } else if (t.id === 'qDec') {
     qty = Math.max(1, qty - 1);
     $('#qVal').textContent = num(qty);
-  } else if (t.id === 'pAdd' || t.id === 'barAdd') {
+  } else if (t.id === 'pAdd') {
     addQty();
   } else if (t.id === 'pBuy') {
     if (addProduct(current.id, qty)) location.href = 'cart.html';
@@ -151,26 +283,16 @@ document.addEventListener('click', async (e) => {
       if (navigator.share) await navigator.share(data);
       else {
         await navigator.clipboard.writeText(location.href);
-        toast('লিংক কপি হয়েছে');
+        toast('Link copied');
       }
     } catch {
-      /* বাতিল করলে কিছু নয় */
+      /* cancelled */
     }
-  } else if (t.dataset.thumb) {
-    $('#mainImg').src = t.dataset.thumb;
-    $$('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', b === t));
-  } else if (t.dataset.tab) {
-    $$('.pd-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', b === t));
-    ['desc', 'spec', 'ship'].forEach((k) => $('#panel-' + k).classList.toggle('hide', k !== t.dataset.tab));
+  } else if (t.dataset.thumb !== undefined && t.hasAttribute('data-thumb')) {
+    show(Number(t.dataset.thumb));
   } else if (t.id === 'zoomBtn') {
-    $('#lbImg').src = $('#mainImg').src;
-    $('#lightbox').showModal();
-  } else if (t.hasAttribute('data-lb-close')) {
-    $('#lightbox').close();
+    vwOpen();
   }
-});
-document.addEventListener('click', (e) => {
-  if (e.target.id === 'lightbox') e.target.close();
 });
 
 async function init() {

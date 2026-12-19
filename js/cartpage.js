@@ -1,14 +1,14 @@
 import { CONFIG } from './config.js';
 import * as db from './db.js';
 import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js';
-import { loadCart, saveCart } from './cart.js';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js';
 import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js';
 import { productUrl } from './ui.js';
 import { icon } from './icons.js';
 import { DISTRICTS, areaOf, districtOptions } from './bd.js';
 
 mountChrome({ page: 'cart' });
-document.title = 'কার্ট | ' + CONFIG.siteName;
+document.title = 'Checkout | ' + CONFIG.siteName;
 
 let cart = loadCart();
 let coupons = [];
@@ -21,9 +21,9 @@ const lines = () =>
     .filter((l) => l.p);
 const subtotal = () => lines().reduce((s, l) => s + l.qty * Number(l.p.price), 0);
 const discountFor = (sub) => {
-  if (!coupon || sub < (coupon.min || 0)) return 0;
-  const d = coupon.type === 'percent' ? Math.round((sub * coupon.value) / 100) : Number(coupon.value);
-  return Math.min(d, sub);
+  const r = evalCoupon(coupons, getCouponCode(), sub);
+  coupon = r.coupon && !r.bad ? r.coupon : null;
+  return r.discount;
 };
 const district = () => $('#fDistrict')?.value || '';
 const deliveryCharge = () => (district() ? CONFIG.delivery[areaOf(district())] ?? 0 : null);
@@ -72,7 +72,7 @@ function shell() {
   }
   $('#cartMain').innerHTML = `
     <div class="cp-head">
-      <h1>আপনার কার্ট <span class="cp-count" id="cpCount"></span></h1>
+      <h1>Checkout <span class="cp-count" id="cpCount"></span></h1>
       <button class="btn ghost small hide" id="clearCart" type="button">${icon('trash', 17)} সব মুছুন</button>
     </div>
     <div id="cpEmpty" class="empty-state hide">
@@ -88,7 +88,7 @@ function shell() {
           <div class="field hide" id="savedAddrWrap"><label for="savedAddr">সেভ করা ঠিকানা</label><select id="savedAddr"></select></div>
           <div class="two">
             <div class="field"><label for="fName">আপনার নাম</label><input id="fName" name="name" autocomplete="name" required></div>
-            <div class="field"><label for="fPhone">মোবাইল নম্বর</label><input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required><span class="err hide" id="phoneErr">নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।</span></div>
+            <div class="field"><label for="fPhone">মোবাইল নম্বর</label><div class="phone-in"><span>+88</span><input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required></div><span class="err hide" id="phoneErr">নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।</span></div>
           </div>
           <div class="field"><label for="fEmail">ইমেইল (ইচ্ছা হলে)</label><input id="fEmail" name="email" type="email" autocomplete="email"></div>
           <div class="two">
@@ -103,9 +103,14 @@ function shell() {
           <div class="field"><label for="fNote">নোট (ইচ্ছা হলে)</label><input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু"></div>
           <label class="chk hide" id="saveAddrWrap"><input type="checkbox" id="saveAddr" checked> এই ঠিকানা আমার অ্যাকাউন্টে সেভ করুন</label>
 
+          <fieldset class="pay-methods"><legend>Payment method</legend>
+            <label class="pm on"><input type="radio" name="pay" value="cod" checked>${icon('cash', 20)}<span><strong>Cash on Delivery</strong><em>Pay when you receive the item</em></span></label>
+            <label class="pm dis" aria-disabled="true"><input type="radio" name="pay" value="online" disabled>${icon('shield', 20)}<span><strong>Online payment</strong><em>bKash, Nagad and cards. Coming soon</em></span></label>
+          </fieldset>
+
           <div class="field coupon">
-            <label for="fCoupon">কুপন কোড</label>
-            <div class="coupon-row"><input id="fCoupon" autocomplete="off" placeholder="যেমন WELCOME10"><button class="btn ghost small" id="applyCoupon" type="button">প্রয়োগ</button></div>
+            <label for="fCoupon">Coupon code</label>
+            <div class="coupon-row" id="couponRow"></div>
             <span class="hint" id="couponMsg"></span>
           </div>
 
@@ -116,7 +121,8 @@ function shell() {
             <div class="total"><dt>মোট</dt><dd id="sTot"></dd></div>
           </dl>
           <p class="cod">${icon('cash', 18)} ক্যাশ অন ডেলিভারি: জিনিস হাতে পেয়ে টাকা দেবেন।</p>
-          <button class="btn lg" id="placeBtn" type="submit">অর্ডার নিশ্চিত করুন</button>
+          <label class="chk terms"><input type="checkbox" id="fTerms" checked required> I have read and agree to the delivery and return terms.</label>
+          <button class="btn lg" id="placeBtn" type="submit">Confirm Order</button>
         </form>
       </aside>
     </div>`;
@@ -169,23 +175,35 @@ function paintSums() {
   $('#sDelLabel').textContent = district() ? `ডেলিভারি চার্জ (${areaOf(district()) === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})` : 'ডেলিভারি চার্জ';
   $('#sDel').textContent = del === null ? 'জেলা বাছুন' : money(del);
   $('#sTot').textContent = money(sub - disc + (del || 0));
-  if (coupon && !disc && ls.length) $('#couponMsg').textContent = `এই কুপনের জন্য কমপক্ষে ${money(coupon.min || 0)} টাকার পণ্য লাগবে।`;
+  paintCoupon();
+}
+
+function paintCoupon() {
+  const row = $('#couponRow');
+  if (!row) return;
+  const code = getCouponCode();
+  const r = evalCoupon(coupons, code, subtotal());
+  if (r.coupon && !r.bad) {
+    row.innerHTML = `<div class="cs-applied"><span>${icon('check', 16)} <b>${esc(code.toUpperCase())}</b> applied</span><button type="button" id="removeCoupon">Remove</button></div>`;
+  } else if (!$('#fCoupon')) {
+    row.innerHTML = `<input id="fCoupon" autocomplete="off" placeholder="e.g. WELCOME10" value="${esc(code)}"><button class="btn ghost small" id="applyCoupon" type="button">Apply</button>`;
+  }
+  $('#couponMsg').textContent = r.msg || '';
+  $('#couponMsg').classList.toggle('bad', !!r.bad);
 }
 
 function applyCoupon() {
   const code = $('#fCoupon').value.trim().toUpperCase();
-  const msg = $('#couponMsg');
-  coupon = null;
-  if (!code) msg.textContent = '';
-  else {
-    const c = coupons.find((x) => String(x.code).toUpperCase() === code);
-    if (!c) msg.textContent = 'কুপন কোডটি ঠিক নেই।';
-    else if (subtotal() < (c.min || 0)) msg.textContent = `এই কুপনের জন্য কমপক্ষে ${money(c.min || 0)} টাকার পণ্য লাগবে।`;
-    else {
-      coupon = c;
-      msg.textContent = c.note ? `কুপন লেগেছে: ${c.note}` : 'কুপন লেগেছে।';
-    }
+  const r = evalCoupon(coupons, code, subtotal());
+  setCouponCode(r.coupon ? code : '');
+  if (!code) $('#couponMsg').textContent = '';
+  else if (r.bad) {
+    $('#couponMsg').textContent = r.msg;
+    $('#couponMsg').classList.add('bad');
+    return;
   }
+  const row = $('#couponRow');
+  if (row) row.innerHTML = '';
   paintSums();
 }
 
@@ -233,6 +251,10 @@ async function submitOrder(e) {
   const ls = lines();
   if (!ls.length) return;
 
+  if (!$('#fTerms').checked) {
+    toast('Please accept the terms to continue');
+    return;
+  }
   const phoneOk = isValidPhone(form.phone.value);
   $('#phoneErr').classList.toggle('hide', phoneOk);
   const need = [['name', 'নাম'], ['phone', 'মোবাইল নম্বর'], ['district', 'জেলা'], ['upazila', 'উপজেলা'], ['thana', 'থানা'], ['address', 'ঠিকানা']];
@@ -264,6 +286,7 @@ async function submitOrder(e) {
     discount,
     delivery,
     total: sub - discount + delivery,
+    payment: 'cod',
     status: 'new',
     createdAt: Date.now()
   };
@@ -285,7 +308,7 @@ async function submitOrder(e) {
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     placing = false;
     btn.disabled = false;
-    btn.textContent = 'অর্ডার নিশ্চিত করুন';
+    btn.textContent = 'Confirm Order';
     return;
   }
 
@@ -307,6 +330,7 @@ async function submitOrder(e) {
   cart = {};
   saveCart(cart);
   coupon = null;
+  setCouponCode('');
   shell();
   scrollTo({ top: 0 });
 }
@@ -326,6 +350,11 @@ document.addEventListener('click', (e) => {
     saveCart(cart);
     paintLines();
   } else if (t.id === 'applyCoupon') applyCoupon();
+  else if (t.id === 'removeCoupon') {
+    setCouponCode('');
+    $('#couponRow').innerHTML = '';
+    paintSums();
+  }
   else if (t.id === 'moreShop') {
     try {
       sessionStorage.removeItem(DONE);
@@ -357,7 +386,10 @@ async function init() {
   shell();
   hideBoot();
   whenUser(() => prefill());
-  db.getCoupons().then((c) => (coupons = c));
+  db.getCoupons().then((c) => {
+    coupons = c;
+    if ($('#sSub')) paintSums();
+  });
   try {
     await refreshCatalog();
     if ($('#lines')) paintLines();

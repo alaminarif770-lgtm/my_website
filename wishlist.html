@@ -7,7 +7,8 @@
   <meta name="description" content="আপনার পছন্দের পণ্য">
   <meta name="theme-color" content="#5b3fd9">
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-  <script>try{var t=localStorage.getItem('kk_theme');document.documentElement.dataset.theme=t||"violet"}catch(e){}</script>
+  <script>try{if(localStorage.getItem("kk_lang")==="bn")document.documentElement.lang="bn"}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('kk_theme');document.documentElement.dataset.theme=t||"violet";var _m={violet:"#5b3fd9",blue:"#1747d1",red:"#d62839",green:"#0b8f5e"},_e=document.querySelector('meta[name=theme-color]');if(_e)_e.content=_m[t||"violet"]||"#5b3fd9"}catch(e){}</script>
   <style>
     #boot{position:fixed;inset:0;z-index:999;display:grid;place-items:center;align-content:center;gap:22px;background:#f4f6fb;transition:opacity .3s}
     #boot.out{opacity:0;pointer-events:none}
@@ -21,7 +22,7 @@
   <noscript><style>#boot{display:none}body.booting{overflow:auto}</style></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="modulepreload" href="js/common.js">
   <link rel="preconnect" href="https://images.pexels.com" crossorigin>

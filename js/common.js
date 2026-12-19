@@ -1,9 +1,12 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
+import './i18n.js';
 import { CONFIG } from './config.js';
 import * as db from './db.js';
 import { $, $$, esc, num, bn, toast, initials, money } from './util.js';
-import { loadCart, cartCount, addToCart } from './cart.js';
-import { inStock, productUrl } from './ui.js';
+import { loadCart, cartCount, addToCart, setQty, qtyOf } from './cart.js';
+import { mountBag } from './bag.js';
+import { getLang, setLang } from './lang.js';
+import { inStock, productUrl, actHtml } from './ui.js';
 import { fallbackArt, photoUrl } from './catalog.js';
 import { icon, catIcon } from './icons.js';
 
@@ -74,9 +77,12 @@ export function hydrate(root = document) {
 
 /* ---------- রঙের থিম ---------- */
 export const THEMES = { violet: 'বেগুনি', blue: 'নীল', red: 'লাল', green: 'সবুজ' };
+export const THEME_COLOR = { violet: '#5b3fd9', blue: '#1747d1', red: '#d62839', green: '#0b8f5e' };
 export function setTheme(t) {
   if (!THEMES[t]) return;
   document.documentElement.dataset.theme = t;
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.content = THEME_COLOR[t];
   try {
     localStorage.setItem('kk_theme', t);
   } catch {
@@ -122,7 +128,7 @@ export function addProduct(id, qty = 1) {
   const p = catalog.byId(id);
   if (!p || !inStock(p)) return false;
   for (let i = 0; i < qty; i++) addToCart(p);
-  toast('কার্টে রাখা হয়েছে');
+  toast('Added to cart');
   return true;
 }
 
@@ -168,6 +174,13 @@ export async function signOut() {
 }
 
 /* ---------- হেডারের সংখ্যা ও অ্যাকাউন্ট বোতাম ---------- */
+function bump() {
+  const f = document.getElementById('bagFab');
+  if (!f) return;
+  f.classList.remove('bump');
+  void f.offsetWidth;
+  f.classList.add('bump');
+}
 function paintCounts() {
   const c = cartCount(loadCart());
   const w = getWish().length;
@@ -184,6 +197,18 @@ function paintCounts() {
   });
 }
 
+// Keep every product card's "Add to Cart" / − 1 + area in step with the cart
+function syncCards() {
+  $$('[data-act]').forEach((el) => {
+    const p = catalog.byId(el.dataset.act);
+    if (!p) return;
+    const q = qtyOf(p.id);
+    if (el.dataset.q === String(q)) return;
+    el.dataset.q = String(q);
+    el.innerHTML = actHtml(p, q);
+  });
+}
+
 function paintAccount() {
   const btn = $('#acctBtn');
   const bAcct = $('#bAcct');
@@ -193,13 +218,13 @@ function paintAccount() {
   const photo = state.profile.photo || u?.photo || '';
   if (u) {
     const av = photo ? `<img class="avatar" src="${esc(photo)}" alt="">` : `<span class="avatar">${esc(initials(name || u.email))}</span>`;
-    btn.innerHTML = `${av}<span class="lbl">${esc(name.split(' ')[0] || 'অ্যাকাউন্ট')}</span>`;
-    btn.setAttribute('aria-label', 'আমার অ্যাকাউন্ট');
+    btn.innerHTML = `${av}<span class="lbl">${esc(name.split(' ')[0] || 'Account')}</span>`;
+    btn.setAttribute('aria-label', 'My account');
   } else {
-    btn.innerHTML = `${icon('user')}<span class="lbl">লগইন</span>`;
-    btn.setAttribute('aria-label', 'লগইন বা নতুন অ্যাকাউন্ট');
+    btn.innerHTML = `${icon('user')}<span class="lbl">Login</span>`;
+    btn.setAttribute('aria-label', 'Log in or create account');
   }
-  if (bAcct) bAcct.lastChild.textContent = u ? 'আমার' : 'লগইন';
+  if (bAcct) bAcct.lastChild.textContent = u ? 'Me' : 'Login';
 }
 
 /* ---------- লোডিং পর্দা বন্ধ ---------- */
@@ -240,17 +265,22 @@ function drawerHtml() {
             .map((c) => `<li><a href="${catUrl(c)}" data-cat="${esc(c)}"><span class="di">${catIcon(c, 22)}</span><span>${esc(c)}</span><span class="dc">${num(catalog.list.filter((p) => p.category === c).length)}</span>${icon('right', 18)}</a></li>`)
             .join('')}
         </ul>
-        <h2 class="drawer-h">আমার</h2>
+        <h2 class="drawer-h">My account</h2>
         <ul class="drawer-links">
           <li><a href="account.html#orders">${icon('package', 20)} আমার অর্ডার</a></li>
           <li><a href="wishlist.html">${icon('heart', 20)} উইশলিস্ট</a></li>
-          <li><a href="cart.html">${icon('cart', 20)} কার্ট</a></li>
+          <li><a href="cart.html">${icon('cart', 20)} Checkout</a></li>
           <li><a href="help.html">${icon('headset', 20)} সহায়তা ও যোগাযোগ</a></li>
         </ul>
+        <h2 class="drawer-h">Language</h2>
+        <div class="langs">
+          <button type="button" data-lang-pick="en" aria-pressed="${getLang() === 'en'}">English</button>
+          <button type="button" data-lang-pick="bn" aria-pressed="${getLang() === 'bn'}">বাংলা</button>
+        </div>
         <h2 class="drawer-h">সাইটের রং</h2>
         <div class="swatches">
           ${Object.entries(THEMES)
-            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'violet') === k}" aria-label="${v} রং"><span></span>${v}</button>`)
+            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'violet') === k}" aria-label="${v} colour"><span></span>${v}</button>`)
             .join('')}
         </div>
       </nav>
@@ -259,14 +289,15 @@ function drawerHtml() {
 
 function helpPopHtml() {
   const rows = [];
-  if (CONFIG.hotline) rows.push(`<a href="tel:${esc(CONFIG.hotline)}">${icon('phone', 20)}<span><strong>কল করুন</strong><em>${esc(bn(CONFIG.hotline))}</em></span></a>`);
-  if (CONFIG.whatsapp) rows.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>সরাসরি মেসেজ</em></span></a>`);
-  if (CONFIG.messenger) rows.push(`<a href="${esc(CONFIG.messenger)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>মেসেঞ্জার</strong><em>পেজে মেসেজ</em></span></a>`);
-  if (CONFIG.email) rows.push(`<a href="mailto:${esc(CONFIG.email)}">${icon('mail', 20)}<span><strong>ইমেইল</strong><em>${esc(CONFIG.email)}</em></span></a>`);
-  rows.push(`<a href="help.html#message">${icon('mail', 20)}<span><strong>মেসেজ পাঠান</strong><em>আমরা ফিরতি জানাব</em></span></a>`);
-  rows.push(`<a href="help.html#faq">${icon('help', 20)}<span><strong>সাধারণ প্রশ্ন</strong><em>ডেলিভারি, বদল, পেমেন্ট</em></span></a>`);
-  return `<div class="help-pop hide" id="helpPop" role="dialog" aria-label="সহায়তা"><div class="help-pop-head"><strong>কীভাবে সাহায্য করতে পারি?</strong><button class="iconbtn plain" type="button" data-help-close aria-label="বন্ধ করুন">${icon('x', 18)}</button></div>${rows.join('')}</div>
-    <button class="help-fab" id="helpFab" type="button" aria-expanded="false" aria-controls="helpPop">${icon('headset', 22)}<span>সহায়তা</span></button>`;
+  if (CONFIG.hotline) rows.push(`<a href="tel:${esc(CONFIG.hotline)}">${icon('phone', 20)}<span><strong>Call us</strong><em>${esc(bn(CONFIG.hotline))}</em></span></a>`);
+  if (CONFIG.whatsapp) rows.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>Direct message</em></span></a>`);
+  if (CONFIG.messenger) rows.push(`<a href="${esc(CONFIG.messenger)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>Messenger</strong><em>Message our page</em></span></a>`);
+  if (CONFIG.email) rows.push(`<a href="mailto:${esc(CONFIG.email)}">${icon('mail', 20)}<span><strong>Email</strong><em>${esc(CONFIG.email)}</em></span></a>`);
+  rows.push(`<a href="help.html#message">${icon('chat', 20)}<span><strong>Live chat</strong><em>Send us a message, we reply soon</em></span></a>`);
+  rows.push(`<div class="hp-soon" aria-disabled="true">${icon('sparkles', 20)}<span><strong>AI agent</strong><em>Voice and chat help is coming soon</em></span><b>Soon</b></div>`);
+  rows.push(`<a href="help.html#faq">${icon('help', 20)}<span><strong>FAQ</strong><em>Delivery, exchange, payment</em></span></a>`);
+  return `<div class="help-pop hide" id="helpPop" role="dialog" aria-label="Help"><div class="help-pop-head"><strong>How can we help?</strong><button class="iconbtn plain" type="button" data-help-close aria-label="Close">${icon('x', 18)}</button></div>${rows.join('')}</div>
+    <button class="help-fab" id="helpFab" type="button" aria-expanded="false" aria-controls="helpPop" aria-label="Help and contact">${icon('headset', 24)}<i class="online" aria-hidden="true"></i></button>`;
 }
 
 function renderNav(page) {
@@ -289,15 +320,16 @@ export function mountChrome({ page = '' } = {}) {
         <div class="searchwrap">
           <form class="searchbar" id="searchForm" role="search">
             <label class="sr" for="search">পণ্য খুঁজুন</label>
-            <input id="search" type="search" placeholder="পণ্যের নাম লিখে খুঁজুন…" autocomplete="off" aria-controls="suggest">
+            <input id="search" type="search" placeholder="Search products…" autocomplete="off" aria-controls="suggest">
             <button type="submit" aria-label="খুঁজুন">${icon('search', 20)}<span>খুঁজুন</span></button>
           </form>
           <div class="suggest hide" id="suggest" role="listbox" aria-label="সার্চ সাজেশন"></div>
         </div>
         <div class="hdr-actions">
-          <a class="iconbtn" href="wishlist.html" aria-label="উইশলিস্ট">${icon('heart')}<span class="count hide" id="wishCount">০</span></a>
+          <button class="lang-btn" type="button" data-lang-toggle aria-label="Change language">${getLang() === 'bn' ? 'EN' : 'বাং'}</button>
+          <a class="iconbtn" href="wishlist.html" aria-label="Wishlist">${icon('heart', 22)}<span class="count hide" id="wishCount">0</span></a>
+          <button class="iconbtn cartbtn" id="openCart" type="button" data-bag-open aria-label="Open shopping cart">${icon('bag', 22)}<span class="lbl">Cart</span><span class="count hide" id="cartCount">0</span></button>
           <a class="iconbtn acct" id="acctBtn" href="account.html"></a>
-          <a class="cartbtn" id="openCart" href="cart.html" aria-label="কার্ট">${icon('cart')}<span class="lbl">কার্ট</span><span class="count hide" id="cartCount">০</span></a>
         </div>
       </div>
       <nav class="navbar" aria-label="ক্যাটাগরি"><div class="wrap" id="navCats"></div></nav>
@@ -331,15 +363,15 @@ export function mountChrome({ page = '' } = {}) {
 
   const cur = (k) => (page === k ? ' aria-current="page"' : '');
   $('#chromeBnav').innerHTML = `
-    <nav class="bnav" aria-label="মেনু">
-      <a href="index.html"${cur('home')}>${icon('home')}<span>হোম</span></a>
-      <button type="button" data-drawer-open>${icon('grid')}<span>মেনু</span></button>
-      <a class="bn-cart" href="cart.html"${cur('cart')} aria-label="কার্ট">
-        <i>${icon('cart', 26)}<span class="count hide" id="bCartCount">০</span></i><span>কার্ট</span>
+    <nav class="bnav" aria-label="Main menu">
+      <a href="index.html"${cur('home')}>${icon('home')}<span>Home</span></a>
+      <button type="button" data-drawer-open>${icon('grid')}<span>Menu</span></button>
+      <a class="bn-cart" href="cart.html"${cur('cart')} aria-label="Cart">
+        <i>${icon('cart', 24)}<span class="count hide" id="bCartCount">0</span></i><span>Cart</span>
       </a>
-      <button type="button" data-search-open aria-label="খুঁজুন">${icon('search')}<span>খুঁজুন</span></button>
-      <a href="account.html" id="bAcct"${cur('account')}>${icon('user')}<span>লগইন</span></a>
-    </nav>`;
+      <button type="button" data-search-open aria-label="Search">${icon('search')}<span>Search</span></button>
+      <a href="account.html" id="bAcct"${cur('account')}>${icon('user')}<span>Login</span></a>
+    </nav>`;  mountBag({ catalog });
   renderNav(page);
   hydrate();
   setupSearch();
@@ -353,6 +385,16 @@ export function mountChrome({ page = '' } = {}) {
       toast(on ? 'উইশলিস্টে রাখা হয়েছে' : 'উইশলিস্ট থেকে সরানো হয়েছে');
       return;
     }
+    const st = e.target.closest('.qty-step button');
+    if (st) {
+      const id = st.dataset.inc || st.dataset.dec;
+      const cur = qtyOf(id);
+      setQty(id, st.dataset.inc ? cur + 1 : cur - 1, catalog.byId(id)?.stock);
+      return;
+    }
+    if (e.target.closest('[data-lang-toggle]')) return setLang(getLang() === 'bn' ? 'en' : 'bn');
+    const lg = e.target.closest('[data-lang-pick]');
+    if (lg) return setLang(lg.dataset.langPick);
     const a = e.target.closest('[data-add]');
     if (a) addProduct(a.dataset.add);
     const th = e.target.closest('[data-theme-pick]');
@@ -360,6 +402,9 @@ export function mountChrome({ page = '' } = {}) {
   });
 
   window.addEventListener('kk:cart', paintCounts);
+  window.addEventListener('kk:cart', syncCards);
+  window.addEventListener('kk:cart', bump);
+  window.addEventListener('kk:catalog', syncCards);
   window.addEventListener('kk:wish', paintCounts);
   window.addEventListener('storage', paintCounts);
   window.addEventListener('kk:catalog', () => {

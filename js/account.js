@@ -69,11 +69,13 @@ $('#regForm').addEventListener('submit', async (e) => {
   const name = $('#rgName').value.trim();
   const email = $('#rgEmail').value.trim();
   const pass = $('#rgPass').value;
+  const phone = normalizePhone($('#rgPhone').value);
   if (!name || !email) return showErr('#rgErr', 'নাম আর ইমেইল দিন।');
+  if (!isValidPhone(phone)) return showErr('#rgErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
   const btn = $('#rgBtn');
   btn.disabled = true;
   try {
-    await db.registerUser({ name, email, password: pass });
+    await db.registerUser({ name, email, password: pass, phone });
     $('#rgPass').value = '';
   } catch (err) {
     showErr('#rgErr', err.message);

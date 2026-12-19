@@ -259,7 +259,7 @@ export function onUser(cb) {
     .catch((err) => console.warn('লগইন অবস্থা জানা যায়নি (নেটওয়ার্ক?)', err));
 }
 
-export async function registerUser({ name, email, password }) {
+export async function registerUser({ name, email, password, phone = '' }) {
   email = String(email).trim().toLowerCase();
   if (password.length < 6) throw new Error('পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।');
   if (isDemo) {
@@ -267,6 +267,7 @@ export async function registerUser({ name, email, password }) {
     if (users[email]) throw new Error('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করুন।');
     const user = { uid: 'u' + uid(), email, name };
     users[email] = { ...user, hash: await sha(password) };
+    if (phone) LS.set('kk_profile_' + user.uid, { name, phone });
     LS.set('kk_users', users);
     LS.set('kk_session', user);
     notifyUsers();
@@ -276,7 +277,7 @@ export async function registerUser({ name, email, password }) {
   try {
     const cred = await au.createUserWithEmailAndPassword(auth, email, password);
     await au.updateProfile(cred.user, { displayName: name });
-    await fs.setDoc(fs.doc(db, 'users', cred.user.uid), { name, email, createdAt: Date.now() }, { merge: true });
+    await fs.setDoc(fs.doc(db, 'users', cred.user.uid), { name, email, phone, createdAt: Date.now() }, { merge: true });
   } catch (e) {
     throw authError(e);
   }
