@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js';
-import * as db from './db.js';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js';
-import { mountBag } from './bag.js';
-import { getLang, setLang } from './lang.js';
-import { inStock, productUrl, actHtml } from './ui.js';
-import { fallbackArt, photoUrl } from './catalog.js';
-import { icon, catIcon } from './icons.js';
+import { CONFIG } from './config.js?v=20261219204735';
+import * as db from './db.js?v=20261219204735';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261219204735';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261219204735';
+import { mountBag } from './bag.js?v=20261219204735';
+import { getLang, setLang } from './lang.js?v=20261219204735';
+import { inStock, productUrl, actHtml } from './ui.js?v=20261219204735';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261219204735';
+import { icon, catIcon } from './icons.js?v=20261219204735';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -74,6 +74,22 @@ export function hydrate(root = document) {
     if (!img.getAttribute('src')) img.src = photoUrl(img.dataset.kind);
   });
 }
+
+/* ---------- auto update: if a newer version was published, reload once so nobody needs to clear the cache ---------- */
+(async () => {
+  try {
+    const mine = new URL(import.meta.url).searchParams.get('v');
+    if (!mine) return;
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const { v } = await r.json();
+    if (v && v !== mine && sessionStorage.getItem('kk_reload') !== v) {
+      sessionStorage.setItem('kk_reload', v);
+      location.reload();
+    }
+  } catch {
+    /* offline or file missing: ignore */
+  }
+})();
 
 /* ---------- রং: শুধু বেগুনি ব্র্যান্ড রং ---------- */
 document.documentElement.dataset.theme = 'violet';

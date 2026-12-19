@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js';
-import * as db from './db.js';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js';
-import { productUrl } from './ui.js';
-import { icon } from './icons.js';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js';
+import { CONFIG } from './config.js?v=20261219204735';
+import * as db from './db.js?v=20261219204735';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261219204735';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261219204735';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261219204735';
+import { productUrl } from './ui.js?v=20261219204735';
+import { icon } from './icons.js?v=20261219204735';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261219204735';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;

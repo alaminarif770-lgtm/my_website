@@ -122,3 +122,6 @@ English is the default. The language switch (menu → Language) stores the choic
 ## Future plan
 
 See `docs/FEATURE_PLAN.md` (AI sales agent, payments, store API).
+
+## ক্যাশ সমস্যা (নতুন ভার্সন না দেখানো)
+GitHub Pages ফাইল ১০ মিনিট ক্যাশ করে রাখে। এজন্য `bump.py` আছে: প্রতিবার কোড বদলানোর পর `python3 bump.py` চালালে সব CSS/JS লিংকে নতুন ভার্সন নম্বর বসে এবং `version.json` বদলায়। সাইট খুললেই নতুন ভার্সন আছে কি না দেখে নেয়, থাকলে নিজে একবার রিলোড হয় (ক্যাশ ক্লিয়ার করতে হয় না)।
