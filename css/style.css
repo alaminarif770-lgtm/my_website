@@ -5404,3 +5404,19 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
 .btn.busy { opacity: .85; pointer-events: none; gap: 8px; }
 .spin.sm { width: 16px; height: 16px; border-width: 2px; border-color: rgba(255,255,255,.4); border-top-color: #fff; }
 .btn.ghost.busy .spin.sm { border-color: var(--sky); border-top-color: var(--brand); }
+
+/* v9: help button bigger, higher, blinking ring; section header */
+.help-fab { width: 58px; min-height: 58px; }
+.help-fab .ic { width: 26px; height: 26px; }
+.help-fab::before, .help-fab::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--brand-l); opacity: 0; animation: helpring 2.4s ease-out infinite; pointer-events: none; }
+.help-fab::after { animation-delay: 1.2s; }
+@keyframes helpring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .help-fab::before, .help-fab::after { animation: none; } }
+@media (max-width: 760px) {
+  .help-fab { bottom: calc(96px + env(safe-area-inset-bottom)); right: 14px; width: 54px; min-height: 54px; }
+  .help-pop { bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+.sec-head { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin: 2px 0 14px; }
+.sec-head h1 { margin: 0; font-size: 18px; font-weight: 700; text-align: left; flex: 1; }
+.sec-head .iconbtn { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: #fff; display: grid; place-items: center; padding: 0; }
+.sec-head .iconbtn .ic { width: 20px; height: 20px; }

@@ -3,7 +3,7 @@ import './i18n.js';
 import { CONFIG } from './config.js';
 import * as db from './db.js';
 import { $, $$, esc, num, bn, toast, initials, money } from './util.js';
-import { loadCart, cartCount, addToCart, setQty, qtyOf } from './cart.js';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js';
 import { mountBag } from './bag.js';
 import { getLang, setLang } from './lang.js';
 import { inStock, productUrl, actHtml } from './ui.js';
@@ -165,6 +165,14 @@ async function handleUser(u) {
     const merged = [...new Set([...remote, ...getWish()])];
     setWish(merged);
     if (merged.length !== remote.length) db.saveProfile(u.uid, { wishlist: merged }).catch(() => {});
+    // the cart lives in the account too: merge what was saved with what this device has
+    const rc = state.profile.cart && typeof state.profile.cart === 'object' ? state.profile.cart : {};
+    const lc = loadCart();
+    const mc = { ...rc };
+    Object.entries(lc).forEach(([id, q]) => (mc[id] = Math.max(Number(mc[id]) || 0, q)));
+    cartReady = true;
+    if (JSON.stringify(mc) !== JSON.stringify(lc)) saveCart(mc);
+    else pushCart();
   } else {
     state.user = null;
     state.profile = {};
@@ -183,7 +191,18 @@ export async function signOut() {
     /* ignore */
   }
   setWish([]);
+  cartReady = false;
+  saveCart({});
 }
+
+let cartReady = false;
+let cartTimer;
+function pushCart() {
+  if (!state.user || !cartReady) return;
+  clearTimeout(cartTimer);
+  cartTimer = setTimeout(() => db.saveProfile(state.user.uid, { cart: loadCart() }).catch(() => {}), 500);
+}
+window.addEventListener('kk:cart', pushCart);
 
 /* ---------- হেডারের সংখ্যা ও অ্যাকাউন্ট বোতাম ---------- */
 function bump() {

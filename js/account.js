@@ -125,6 +125,7 @@ const doLogout = async () => {
   orders = [];
   loaded = false;
   tab = 'home';
+  authTab('login');
   toast('লগআউট হয়েছে');
 };
 document.addEventListener('click', (e) => e.target.closest('#logoutBtn2') && doLogout());

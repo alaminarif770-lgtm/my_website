@@ -48,7 +48,7 @@ feeds: [{ name: 'dummy', url: 'https://dummyjson.com/products?limit=20', preset:
 
 1. Authentication > Sign-in method: **Email/Password** চালু করুন। Google লগইন চাইলে **Google**-ও চালু করুন।
 2. Authentication > Settings > Authorized domains: GitHub Pages-এর ঠিকানা (`আপনার-নাম.github.io`) যোগ করুন।
-3. `firestore.rules` ফাইলে `YOUR_ADMIN_EMAIL@example.com` বদলে আপনার অ্যাডমিন ইমেইল দিন, তারপর Firestore > Rules-এ পুরোটা পেস্ট করে Publish করুন। **সাবধান:** একই Firebase প্রজেক্টে অন্য অ্যাপ থাকলে এই রুল তাদের রুল মুছে দেবে। তাই এই দোকানের জন্য আলাদা Firebase প্রজেক্ট নেওয়াই নিরাপদ।
+(এখন পরীক্ষার জন্য `firestore.rules` সবকিছু খোলা রাখা আছে; পরে নিরাপদ নিয়ম `firestore.rules.secure` ফাইলে আছে, সেটি বসাবেন।) 3. `firestore.rules` ফাইলে `YOUR_ADMIN_EMAIL@example.com` বদলে আপনার অ্যাডমিন ইমেইল দিন, তারপর Firestore > Rules-এ পুরোটা পেস্ট করে Publish করুন। **সাবধান:** একই Firebase প্রজেক্টে অন্য অ্যাপ থাকলে এই রুল তাদের রুল মুছে দেবে। তাই এই দোকানের জন্য আলাদা Firebase প্রজেক্ট নেওয়াই নিরাপদ।
 
 ### জেনে রাখুন (এখনকার সীমা)
 
