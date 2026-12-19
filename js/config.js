@@ -6,6 +6,9 @@ export const CONFIG = {
 
   // সহায়তা বোতামে যা দেখাবে। যেটা ফাঁকা সেটা দেখাবে না।
   email: '',
+  address: '', // shop / office address shown in the footer, e.g. 'House 12, Road 3, Dhanmondi, Dhaka 1209'
+  // social pages shown in the footer. Only the ones you fill in will appear.
+  social: { facebook: '', instagram: '', youtube: '', tiktok: '' },
   messenger: '', // যেমন 'https://m.me/আপনার-পেজ'
 
   // ব্যানারের নিচের নোটিশ। একটু পরপর বদলায়। নিজের অফারের কথা লিখুন।

@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261219210223';
-import { CONFIG } from './config.js?v=20261219210223';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261219210223';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261219210223';
-import { icon } from './icons.js?v=20261219210223';
-import { areaOf, districtOptions } from './bd.js?v=20261219210223';
-import { getLang } from './lang.js?v=20261219210223';
+import * as db from './db.js?v=20261220033902';
+import { CONFIG } from './config.js?v=20261220033902';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220033902';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220033902';
+import { icon } from './icons.js?v=20261220033902';
+import { areaOf, districtOptions } from './bd.js?v=20261220033902';
+import { getLang } from './lang.js?v=20261220033902';
 
 mountChrome({ page: 'account' });
 
@@ -284,7 +284,38 @@ const MENU = [
   ['settings', 'cog', 'Settings', 'Email, password and language']
 ];
 
+const sumOf = (list) => list.filter((o) => o.status !== 'cancelled').reduce((t, o) => t + (Number(o.total) || 0), 0);
+const stat = (cls, ic, val, label) => `<article class="st ${cls}"><div><strong>${val}</strong><span>${label}</span></div><i>${icon(ic, 26)}</i></article>`;
+
 function homeHtml() {
+  const p0 = state.profile;
+  const ready = loaded && !loadFailed;
+  const running = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
+  const cartN = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((a, b) => a + b, 0);
+  const wl = getWish().map(catalog.byId).filter(Boolean);
+  const dash = (v) => (ready ? v : '–');
+  const recent = orders.slice(0, 3);
+  const dashboard = `
+    <section class="stats" aria-label="Your account at a glance">
+      ${stat('s1', 'package', dash(num(orders.length)), 'Total orders placed')}
+      ${stat('s2', 'truck', dash(num(running)), 'Running orders')}
+      ${stat('s3', 'cart', num(cartN), 'Items in cart')}
+      ${stat('s4', 'heart', num(wl.length), "Products in wishlist")}
+      ${stat('s5', 'cash', dash(money(sumOf(orders))), 'Amount spent')}
+      ${stat('s6', 'pin', num((p0.addresses || []).length), 'Saved addresses')}
+    </section>
+    <section class="blk">
+      <div class="blk-h"><h2>Recent orders</h2><button class="btn ghost small" type="button" data-tab="orders">All orders</button></div>
+      ${!loaded ? spinner('Loading') : loadFailed ? errorState('We could not load your orders', 'Check your internet connection and try again.') : recent.length ? `<ul class="tx-list">${recent.map(txRow).join('')}</ul>` : `<div class="blk-empty">${icon('package', 34)}<strong>No orders found</strong><a class="btn" href="index.html">Shop now</a></div>`}
+    </section>
+    <section class="blk">
+      <div class="blk-h"><h2>Wishlist items</h2><a class="btn ghost small" href="wishlist.html">View more</a></div>
+      ${wl.length ? `<div class="wl-strip">${wl.slice(0, 6).map((p) => `<a href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="120" height="120"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')}</div>` : `<div class="blk-empty">${icon('heart', 34)}<strong>Your wishlist is empty</strong><a class="btn" href="index.html">Find products</a></div>`}
+    </section>`;
+  return profileCard() + dashboard + menuHtml();
+}
+
+function profileCard() {
   const p = state.profile;
   const addr = [p.address, p.upazila, p.district].filter(Boolean).join(', ');
   return `
@@ -299,7 +330,11 @@ function homeHtml() {
         <button class="btn ghost small" type="button" data-tab="edit">${icon('edit', 16)} Edit</button>
       </div>
       <p class="me-addr">${icon('pin', 16)} ${addr ? esc(addr) : '<span class="muted">No permanent address yet</span>'}</p>
-    </section>
+    </section>`;
+}
+
+function menuHtml() {
+  return `
     <nav class="me-menu" aria-label="Account options">
       ${MENU.map(([k, ic, t, d]) => `<button type="button" data-tab="${k}"><span class="mi">${icon(ic, 20)}</span><span class="mt"><strong>${t}</strong><em>${d}</em></span>${icon('right', 18)}</button>`).join('')}
       <a href="wishlist.html"><span class="mi">${icon('heart', 20)}</span><span class="mt"><strong>Wishlist</strong><em>Items you saved for later</em></span>${icon('right', 18)}</a>
@@ -308,25 +343,36 @@ function homeHtml() {
     <button class="btn ghost danger-o" type="button" id="logoutBtn2">${icon('x', 16)} Log out</button>`;
 }
 
+const txState = (o) => (o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
+const shortId = (id) => (String(id).length > 12 ? '#' + String(id).slice(-8).toUpperCase() : String(id));
+function txRow(o) {
+  const [lab, cls] = txState(o);
+  const how = o.payment === 'online' ? esc(o.payMethod || 'Online') + (o.trxId ? ' · ' + esc(o.trxId) : '') : 'Cash on Delivery';
+  const when = formatDate(o.createdAt);
+  return `<li><span class="mi">${icon(o.payment === 'online' ? 'shield' : 'cash', 18)}</span><div class="tx-m"><strong>${esc(shortId(o.orderId))}</strong><em>${how}</em>${when ? `<em>${when}</em>` : ''}</div><div class="tx-r"><strong>${money(o.total || 0)}</strong><span class="tx-st ${cls}">${lab}</span></div></li>`;
+}
 function transactionsHtml() {
   if (!loaded) return spinner('Loading');
   if (loadFailed) return errorState('We could not load your transactions', 'Check your internet connection and try again.');
   if (!orders.length) return empty(icon('cash', 38), 'No transactions yet', 'Payments for your orders will be listed here.', '<a class="btn" href="index.html">Start shopping</a>');
-  const stateOf = (o) => (o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
-  const short = (id) => (String(id).length > 12 ? '#' + String(id).slice(-8).toUpperCase() : String(id));
-  return `<ul class="tx-list">${orders
-    .map((o) => {
-      const [lab, cls] = stateOf(o);
-      const how = o.payment === 'online' ? esc(o.payMethod || 'Online') + (o.trxId ? ' · ' + esc(o.trxId) : '') : 'Cash on Delivery';
-      const when = formatDate(o.createdAt);
-      return `<li><span class="mi">${icon(o.payment === 'online' ? 'shield' : 'cash', 18)}</span><div class="tx-m"><strong>${esc(short(o.orderId))}</strong><em>${how}</em>${when ? `<em>${when}</em>` : ''}</div><div class="tx-r"><strong>${money(o.total || 0)}</strong><span class="tx-st ${cls}">${lab}</span></div></li>`;
-    })
-    .join('')}</ul>`;
+  return `<ul class="tx-list">${orders.map(txRow).join('')}</ul>`;
 }
 
 function paymentsHtml() {
   const ms = CONFIG.payment?.methods || [];
-  return `<div class="pay-cards">
+  const now = new Date();
+  const inMonths = (m) => orders.filter((o) => o.createdAt && new Date(typeof o.createdAt === 'object' ? (o.createdAt.seconds || 0) * 1000 : o.createdAt) >= new Date(now.getFullYear(), now.getMonth() - m, now.getDate()));
+  const thisMonth = orders.filter((o) => {
+    const d = new Date(typeof o.createdAt === 'object' ? (o.createdAt?.seconds || 0) * 1000 : o.createdAt);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+  const big = (cls, ic, val, label) => `<article class="bigst ${cls}"><i>${icon(ic, 30)}</i><strong>${val}</strong><span>${label}</span></article>`;
+  const spent = loaded && !loadFailed
+    ? `<div class="bigs">${big('b1', 'cash', money(sumOf(thisMonth)), 'This month spent')}${big('b2', 'clock', money(sumOf(inMonths(6))), 'Last 6 months spent')}${big('b3', 'bag', money(sumOf(orders)), 'Total spent')}</div>
+       <h2 class="mini-h">Payment history</h2>${orders.length ? `<ul class="tx-list">${orders.map(txRow).join('')}</ul>` : '<p class="meta">No payments yet.</p>'}
+       <h2 class="mini-h">Payment methods</h2>`
+    : loadFailed ? errorState('We could not load your payments', 'Check your internet connection and try again.') : spinner('Loading');
+  return spent + `<div class="pay-cards">
     <article><span class="mi">${icon('cash', 20)}</span><div><strong>Cash on Delivery</strong><p class="meta">Pay in cash when your order arrives. Available everywhere.</p></div><b class="ok">Active</b></article>
     ${CONFIG.payment?.online ? `<article><span class="mi">${icon('shield', 20)}</span><div><strong>Mobile banking</strong><p class="meta">${ms.map((m) => esc(m.name)).join(', ')}. Send money, then enter the TrxID at checkout.</p></div><b class="ok">Active</b></article>` : ''}
     <article class="soon"><span class="mi">${icon('shield', 20)}</span><div><strong>Cards</strong><p class="meta">Visa, Mastercard and saved cards will be added with the payment gateway.</p></div><b>Soon</b></article>

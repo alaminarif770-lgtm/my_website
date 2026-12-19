@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261219210223';
-import * as db from './db.js?v=20261219210223';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261219210223';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261219210223';
-import { mountBag } from './bag.js?v=20261219210223';
-import { getLang, setLang } from './lang.js?v=20261219210223';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261219210223';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261219210223';
-import { icon, catIcon } from './icons.js?v=20261219210223';
+import { CONFIG } from './config.js?v=20261220033902';
+import * as db from './db.js?v=20261220033902';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220033902';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220033902';
+import { mountBag } from './bag.js?v=20261220033902';
+import { getLang, setLang } from './lang.js?v=20261220033902';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220033902';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220033902';
+import { icon, catIcon } from './icons.js?v=20261220033902';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -391,6 +391,8 @@ function helpPopHtml() {
 
 function renderNav(page) {
   const list = cats();
+  const fc = $('#footCats');
+  if (fc) fc.innerHTML = list.slice(0, 7).map((c) => `<li><a href="${catUrl(c)}">${esc(c)}</a></li>`).join('');
   const el = $('#navCats');
   if (!el) return;
   el.innerHTML =
@@ -427,24 +429,32 @@ export function mountChrome({ page = '' } = {}) {
   $('#chromeFoot').innerHTML = `
     <footer class="foot">
       <div class="wrap foot-grid">
-        <div>
+        <div class="foot-brand">
           <a class="logo light" href="index.html">${LOGO_MARK}<span>${esc(CONFIG.siteName)}</span></a>
-          <p>${esc(CONFIG.tagline)}। অর্ডার করুন, ঘরে বসে হাতে পেয়ে টাকা দিন।</p>
+          <p>Quality products, delivered to your door. Order online and pay when it arrives.</p>
+          <ul class="foot-contact">
+            ${CONFIG.address ? `<li>${icon('pin', 18)}<span>${esc(CONFIG.address)}</span></li>` : ''}
+            ${CONFIG.hotline ? `<li>${icon('phone', 18)}<a href="tel:${esc(CONFIG.hotline)}">${esc(CONFIG.hotline)}</a></li>` : ''}
+            ${CONFIG.email ? `<li>${icon('mail', 18)}<a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a></li>` : ''}
+            ${CONFIG.whatsapp ? `<li>${icon('chat', 18)}<a href="https://wa.me/${esc(String(CONFIG.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
+          </ul>
+          <div class="foot-social">${[['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']].filter(([k]) => CONFIG.social?.[k]).map(([k, n]) => `<a href="${esc(CONFIG.social[k])}" target="_blank" rel="noopener" aria-label="${n}">${icon(k, 20)}</a>`).join('')}</div>
         </div>
         <div>
-          <h3>দোকান</h3>
-          <ul><li><a href="index.html#shop">সব পণ্য</a></li><li><a href="index.html#deals">আজকের ডিল</a></li><li><a href="wishlist.html">উইশলিস্ট</a></li><li><a href="cart.html">কার্ট</a></li></ul>
+          <h3>Company</h3>
+          <ul><li><a href="help.html">Contact us</a></li><li><a href="policy.html?p=terms">Terms and Conditions</a></li><li><a href="policy.html?p=privacy">Privacy Policy</a></li><li><a href="policy.html?p=shipping">Shipping Policy</a></li><li><a href="policy.html?p=return">Return &amp; Refund Policy</a></li></ul>
         </div>
         <div>
-          <h3>সহায়তা</h3>
-          <ul><li><a href="account.html#orders">আমার অর্ডার</a></li><li><a href="help.html#faq">সাধারণ প্রশ্ন</a></li><li><a href="help.html#message">মেসেজ পাঠান</a></li>${CONFIG.hotline ? `<li><a href="tel:${esc(CONFIG.hotline)}">${esc(bn(CONFIG.hotline))}</a></li>` : ''}</ul>
+          <h3>My account</h3>
+          <ul><li><a href="account.html#orders">My orders</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="help.html#faq">FAQ</a></li></ul>
         </div>
         <div>
-          <h3>পেমেন্ট ও ডেলিভারি</h3>
-          <p>ক্যাশ অন ডেলিভারি। ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</p>
+          <h3>Shop by</h3>
+          <ul id="footCats"></ul>
         </div>
       </div>
-      <div class="wrap foot-bottom"><span>${esc(CONFIG.siteName)} · সর্বস্বত্ব সংরক্ষিত</span><a href="admin.html">অ্যাডমিন</a></div>
+      <div class="wrap foot-pay"><span>We accept</span><b>Cash on Delivery</b>${(CONFIG.payment?.online ? CONFIG.payment.methods : []).map((m) => `<b style="--mc:${m.color}">${esc(m.name)}</b>`).join('')}</div>
+      <div class="wrap foot-bottom"><span>© ${new Date().getFullYear()} ${esc(CONFIG.siteName)}. All rights reserved.</span><a href="admin.html">Admin</a></div>
     </footer>
     <button class="to-top" id="toTop" type="button" aria-label="উপরে যান">${icon('up', 22)}</button>
     ${helpPopHtml()}
