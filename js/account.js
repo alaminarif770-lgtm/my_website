@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261220035303';
-import { CONFIG } from './config.js?v=20261220035303';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220035303';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220035303';
-import { icon } from './icons.js?v=20261220035303';
-import { areaOf, districtOptions } from './bd.js?v=20261220035303';
-import { getLang } from './lang.js?v=20261220035303';
+import * as db from './db.js?v=20261220035702';
+import { CONFIG } from './config.js?v=20261220035702';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220035702';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220035702';
+import { icon } from './icons.js?v=20261220035702';
+import { areaOf, districtOptions } from './bd.js?v=20261220035702';
+import { getLang } from './lang.js?v=20261220035702';
 
 mountChrome({ page: 'account' });
 
@@ -177,7 +177,7 @@ function orderHtml(o) {
     .slice(0, 4)
     .map((i) => {
       const p = catalog.byId(i.id);
-      return p ? `<img src="${esc(p.image)}" alt="">` : '';
+      return p ? `<a class="thumb-a" href="product.html?id=${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.image)}" alt=""></a>` : '';
     })
     .join('');
   const more = (o.items || []).length > 4 ? `<span class="more-n">+${num(o.items.length - 4)}</span>` : '';
@@ -185,7 +185,7 @@ function orderHtml(o) {
     ? `<div class="ord-more">
         ${steps(o)}
         <table class="ord-items"><tbody>${(o.items || [])
-          .map((i) => `<tr><td>${esc(i.name)} × ${num(i.qty)}</td><td>${money(i.price * i.qty)}</td></tr>`)
+          .map((i) => `<tr><td>${catalog.byId(i.id) ? `<a href="product.html?id=${esc(i.id)}">${esc(i.name)}</a>` : esc(i.name)} × ${num(i.qty)}</td><td>${money(i.price * i.qty)}</td></tr>`)
           .join('')}</tbody></table>
         <dl class="sums">
           <div><dt>পণ্যের দাম</dt><dd>${money(o.subtotal)}</dd></div>
@@ -218,7 +218,7 @@ function orderHtml(o) {
         <div class="thumbs">${thumbs}${more}</div>
         <strong class="ord-total">${money(o.total)}</strong>
       </div>
-      <button class="btn ghost small" type="button" data-ord="${esc(o.orderId)}" aria-expanded="${open}">${open ? 'বিস্তারিত লুকান' : 'বিস্তারিত ও ট্র্যাকিং'}</button>
+      <button class="btn ghost small" type="button" data-ord="${esc(o.orderId)}" aria-expanded="${open}">${open ? 'Hide details' : 'Details and tracking'}</button>
       ${details}
     </li>`;
 }
