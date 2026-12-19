@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261220035053';
-import { CONFIG } from './config.js?v=20261220035053';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220035053';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220035053';
-import { icon } from './icons.js?v=20261220035053';
-import { areaOf, districtOptions } from './bd.js?v=20261220035053';
-import { getLang } from './lang.js?v=20261220035053';
+import * as db from './db.js?v=20261220035303';
+import { CONFIG } from './config.js?v=20261220035303';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220035303';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220035303';
+import { icon } from './icons.js?v=20261220035303';
+import { areaOf, districtOptions } from './bd.js?v=20261220035303';
+import { getLang } from './lang.js?v=20261220035303';
 
 mountChrome({ page: 'account' });
 
@@ -288,7 +288,9 @@ const sumOf = (list) => list.filter((o) => o.status !== 'cancelled').reduce((t, 
 let statsShown = false;
 const stat = (cls, ic, val, label, opts = {}) => {
   const body = opts.wait ? '<b class="sk"></b>' : `<strong data-count="${Number(val) || 0}"${opts.money ? ' data-money="1"' : ''}>${opts.money ? money(val) : num(val)}</strong>`;
-  return `<article class="st ${cls}${statsShown ? '' : ' in'}"><div>${body}<span>${label}</span></div><i>${icon(ic, 26)}</i></article>`;
+  const inner = `<div>${body}<span>${label}</span></div><i>${icon(ic, 26)}</i>`;
+  const c = `st ${cls}${statsShown ? '' : ' in'}`;
+  return opts.href ? `<a class="${c}" href="${opts.href}">${inner}</a>` : `<button type="button" class="${c}" data-tab="${opts.tab}">${inner}</button>`;
 };
 function statsHtml() {
   const p0 = state.profile;
@@ -297,14 +299,14 @@ function statsHtml() {
   let cartN = 0;
   try { cartN = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((a, b) => a + (Number(b) || 0), 0); } catch (e) { /* ignore */ }
   const wl = getWish().length;
-  const o = { wait };
+  const o = { wait, tab: 'orders' };
   const html = `<section class="stats" aria-label="Your account at a glance">
     ${stat('s1', 'package', orders.length, 'Total orders placed', o)}
     ${stat('s2', 'truck', running, 'Running orders', o)}
-    ${stat('s3', 'cart', cartN, 'Items in cart')}
-    ${stat('s4', 'heart', wl, 'Products in wishlist')}
-    ${stat('s5', 'cash', sumOf(orders), 'Amount spent', { wait, money: true })}
-    ${stat('s6', 'pin', (p0.addresses || []).length, 'Saved addresses')}
+    ${stat('s3', 'cart', cartN, 'Items in cart', { href: 'cart.html' })}
+    ${stat('s4', 'heart', wl, 'Products in wishlist', { href: 'wishlist.html' })}
+    ${stat('s5', 'cash', sumOf(orders), 'Amount spent', { wait, money: true, tab: 'payments' })}
+    ${stat('s6', 'pin', (p0.addresses || []).length, 'Saved addresses', { tab: 'addresses' })}
   </section>`;
   statsShown = true;
   return html;

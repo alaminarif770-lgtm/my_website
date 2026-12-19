@@ -5587,3 +5587,6 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
 @keyframes skm { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .st.in, .st .sk { animation: none; } }
 .st strong { white-space: nowrap; font-size: 20px; letter-spacing: -.2px; }
+a.st, button.st { text-align: left; font: inherit; color: inherit; width: 100%; cursor: pointer; text-decoration: none; }
+.st:hover { transform: translateY(-2px); }
+.st:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
