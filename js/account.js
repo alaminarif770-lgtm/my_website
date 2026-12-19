@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261220033902';
-import { CONFIG } from './config.js?v=20261220033902';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220033902';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220033902';
-import { icon } from './icons.js?v=20261220033902';
-import { areaOf, districtOptions } from './bd.js?v=20261220033902';
-import { getLang } from './lang.js?v=20261220033902';
+import * as db from './db.js?v=20261220034651';
+import { CONFIG } from './config.js?v=20261220034651';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220034651';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220034651';
+import { icon } from './icons.js?v=20261220034651';
+import { areaOf, districtOptions } from './bd.js?v=20261220034651';
+import { getLang } from './lang.js?v=20261220034651';
 
 mountChrome({ page: 'account' });
 
@@ -288,31 +288,7 @@ const sumOf = (list) => list.filter((o) => o.status !== 'cancelled').reduce((t, 
 const stat = (cls, ic, val, label) => `<article class="st ${cls}"><div><strong>${val}</strong><span>${label}</span></div><i>${icon(ic, 26)}</i></article>`;
 
 function homeHtml() {
-  const p0 = state.profile;
-  const ready = loaded && !loadFailed;
-  const running = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
-  const cartN = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((a, b) => a + b, 0);
-  const wl = getWish().map(catalog.byId).filter(Boolean);
-  const dash = (v) => (ready ? v : '–');
-  const recent = orders.slice(0, 3);
-  const dashboard = `
-    <section class="stats" aria-label="Your account at a glance">
-      ${stat('s1', 'package', dash(num(orders.length)), 'Total orders placed')}
-      ${stat('s2', 'truck', dash(num(running)), 'Running orders')}
-      ${stat('s3', 'cart', num(cartN), 'Items in cart')}
-      ${stat('s4', 'heart', num(wl.length), "Products in wishlist")}
-      ${stat('s5', 'cash', dash(money(sumOf(orders))), 'Amount spent')}
-      ${stat('s6', 'pin', num((p0.addresses || []).length), 'Saved addresses')}
-    </section>
-    <section class="blk">
-      <div class="blk-h"><h2>Recent orders</h2><button class="btn ghost small" type="button" data-tab="orders">All orders</button></div>
-      ${!loaded ? spinner('Loading') : loadFailed ? errorState('We could not load your orders', 'Check your internet connection and try again.') : recent.length ? `<ul class="tx-list">${recent.map(txRow).join('')}</ul>` : `<div class="blk-empty">${icon('package', 34)}<strong>No orders found</strong><a class="btn" href="index.html">Shop now</a></div>`}
-    </section>
-    <section class="blk">
-      <div class="blk-h"><h2>Wishlist items</h2><a class="btn ghost small" href="wishlist.html">View more</a></div>
-      ${wl.length ? `<div class="wl-strip">${wl.slice(0, 6).map((p) => `<a href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="120" height="120"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')}</div>` : `<div class="blk-empty">${icon('heart', 34)}<strong>Your wishlist is empty</strong><a class="btn" href="index.html">Find products</a></div>`}
-    </section>`;
-  return profileCard() + dashboard + menuHtml();
+  return profileCard() + menuHtml();
 }
 
 function profileCard() {
