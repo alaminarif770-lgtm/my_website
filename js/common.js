@@ -334,11 +334,6 @@ function drawerHtml() {
           <li><a href="cart.html">${icon('cart', 20)} Checkout</a></li>
           <li><a href="help.html">${icon('headset', 20)} সহায়তা ও যোগাযোগ</a></li>
         </ul>
-        <h2 class="drawer-h">Language</h2>
-        <div class="langs">
-          <button type="button" data-lang-pick="en" aria-pressed="${getLang() === 'en'}">English</button>
-          <button type="button" data-lang-pick="bn" aria-pressed="${getLang() === 'bn'}">বাংলা</button>
-        </div>
       </nav>
     </aside>`;
 }
@@ -384,7 +379,6 @@ export function mountChrome({ page = '' } = {}) {
           <div class="suggest hide" id="suggest" role="listbox" aria-label="সার্চ সাজেশন"></div>
         </div>
         <div class="hdr-actions">
-          <button class="lang-btn" type="button" data-lang-toggle aria-label="Change language">${getLang() === 'bn' ? 'EN' : 'বাং'}</button>
           <a class="iconbtn" href="wishlist.html" aria-label="Wishlist">${icon('heart', 22)}<span class="count hide" id="wishCount">0</span></a>
           <button class="iconbtn cartbtn" id="openCart" type="button" data-bag-open aria-label="Open shopping cart">${icon('bag', 22)}<span class="lbl">Cart</span><span class="count hide" id="cartCount">0</span></button>
           <a class="iconbtn acct" id="acctBtn" href="account.html"></a>

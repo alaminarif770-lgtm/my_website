@@ -346,10 +346,6 @@ function settingsHtml() {
       <h2 class="mini-h">Password</h2>
       <p class="meta">We will email you a link to set a new password.</p>
       <a class="btn ghost" href="forgot.html?email=${encodeURIComponent(state.user.email)}">Forgot password?</a>
-    </section>
-    <section class="card-form form">
-      <h2 class="mini-h">Language</h2>
-      <div class="langs"><button type="button" data-lang-pick="en" aria-pressed="${getLang() === 'en'}">English</button><button type="button" data-lang-pick="bn" aria-pressed="${getLang() === 'bn'}">বাংলা</button></div>
     </section>`;
 }
 

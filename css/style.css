@@ -5462,3 +5462,31 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
 .bf-top b { font-size: 9.5px; font-weight: 600; white-space: nowrap; }
 .bf-total { padding: 3px 2px 4px; font-size: 10.5px; }
 @media (max-width: 760px) { .bag-fab { width: 46px; top: 58%; } }
+
+/* v13: square shapes for buttons, cards, banners and pictures */
+:root { --radius: 4px; }
+.btn, .card, .card-add, .card .card-add, .card img, .card-img, .card-media, .hero-box, .slide, .slide .btn, .slide-art,
+.pd-main, .pd-track, .pd-slide, .pd-slide img, .pd-thumbs button, .pd-thumbs img, .pd-bar .btn, .tool,
+.chip, .filters select, .filters input, .searchbar input, .searchbar button, .field input, .field select, .field textarea,
+.cs-item, .cs-item img, .cs-thumb, .cs-sug, .cs-sug img, .cart-sheet .btn, .me-card, .me-menu > *, .tx-list li, .pay-cards article,
+.online-box, .om-tabs button, .addr, .card-form, .order, .pm, .cod, .help-pop, .help-pop a, .hp-soon, .suggest, .suggest a img,
+.sw-head button, .me-bar, .me-bar button, .sk-img, .empty-ico, .err-ico, .deal, .deal img, .cat-tile, .cat-tile img, .thumb, .thumb img,
+.bag-fab, .mi, .di, .badge, .tx-st, .tagb, .off, .qty, .step, .step button, .stepper, .stepper button, .lang-btn, .drawer-cats a, .drawer-links a {
+  border-radius: 4px !important;
+}
+.bag-fab { border-radius: 4px 0 0 4px !important; }
+.card .heart, .iconbtn, .avatar, .count, .help-fab, .help-fab::before, .help-fab::after, .spin, .dots button, .dots i { border-radius: 50% !important; }
+.dots button, .dots i { border-radius: 99px !important; }
+.bnav { border-radius: 8px !important; }
+.bnav .bn-cart i { border-radius: 50% !important; }
+.card .media, .card .media-box, .card .media img, .qty-step, .qty-step button, .cat-item, .cat-ico, .cat-ico img, .deal-img, .deal-img img, .deal-img span,
+.cs-qty, .cs-qty button, .pd-main img, .pd-thumbs button, .pd-thumbs button img, .hero-box img, .viewer img, .cs-row, .cs-row img, .cs-img, .cs-img img, .cs-sug-card, .cs-sug-card img {
+  border-radius: 4px !important;
+}
+.hero-box, .slide { overflow: hidden; }
+.track, .cs-like-card, .cs-like-card img, .cs-line, .cs-ic, .cs-close, .cs-cform, .cs-cform input, .cs-cform button, .cs-coupon, .cs-applied, .cs-calc, .cs-lp, .cs-rm, .cs-like-row > *, .cs-row > *, .cs-img,
+.cs-like-head button, .cs-like-head .iconbtn, .cs-foot .btn, .cs-foot button, .cs-like .btn, .cs-like button, .cs-lines > *, .cs-lines li, .cs-lines article, .cs-line-sum, #toast, .help-pop, .help-pop > *,
+.pd-info .btn, .pd-bar button, .coupon-row, .coupon-row input, .coupon-row button, .sum, .sum-card, .box, .panel, .card-box, .fieldset, fieldset, .pm, .addr, .orders-card, .ord {
+  border-radius: 4px !important;
+}
+.cs-like-head button, .cs-like-head .iconbtn { border-radius: 50% !important; }
