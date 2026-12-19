@@ -22,15 +22,14 @@ export const cartCount = (cart) => Object.values(cart).reduce((s, q) => s + q, 0
 
 export function addToCart(product) {
   const cart = loadCart();
-  const max = Math.max(1, Number(product.stock) || 1);
-  cart[product.id] = Math.min((cart[product.id] || 0) + 1, max);
+  cart[product.id] = (cart[product.id] || 0) + 1;
   saveCart(cart);
 }
 
 export function setQty(id, qty, max = Infinity) {
   const cart = loadCart();
   if (qty <= 0) delete cart[id];
-  else cart[id] = Math.min(qty, Math.max(1, Number(max) || qty));
+  else cart[id] = qty;
   saveCart(cart);
 }
 export const qtyOf = (id) => Number(loadCart()[id] || 0);

@@ -4,24 +4,30 @@ import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhon
 import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js';
 import { icon } from './icons.js';
 import { areaOf, districtOptions } from './bd.js';
+import { getLang } from './lang.js';
 
 mountChrome({ page: 'account' });
 
 const TABS = [
-  ['orders', 'আমার অর্ডার'],
-  ['addresses', 'ঠিকানা'],
-  ['profile', 'প্রোফাইল']
+  ['orders', 'My orders'],
+  ['addresses', 'My addresses'],
+  ['transactions', 'My transactions'],
+  ['payments', 'Payments'],
+  ['settings', 'Settings'],
+  ['edit', 'Edit profile']
 ];
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 
 if (location.hash === '#wishlist') location.replace('wishlist.html');
-let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'orders';
+let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+let loadFailed = false;
 let orders = [];
 let expanded = new Set();
 let cancelAsk = null;
 let loaded = false;
 let newPhoto = '';
 let editAddr = null;
+const errorState = (t, d) => `<div class="err-state"><div class="err-ico">${icon('wifi', 34)}</div><strong>${t}</strong><p class="meta">${d}</p><button class="btn" type="button" data-retry>Try again</button></div>`;
 const spinner = (t) => `<div class="spin-wrap" role="status" aria-label="${t}"><span class="spin"></span></div>`;
 
 /* ---------- লগইন / নতুন অ্যাকাউন্ট ---------- */
@@ -96,17 +102,20 @@ $('#googleBtn').addEventListener('click', async () => {
   }
 });
 
-$('#logoutBtn').addEventListener('click', async () => {
+const doLogout = async () => {
   await signOut();
   orders = [];
   loaded = false;
+  tab = 'home';
   toast('লগআউট হয়েছে');
-});
+};
+document.addEventListener('click', (e) => e.target.closest('#logoutBtn2') && doLogout());
 
 /* ---------- ডেটা আনা ---------- */
 async function loadData() {
   const u = state.user;
   if (!u) return;
+  loadFailed = false;
   try {
     catalog.list = db.cachedProducts().filter((p) => p.active !== false);
     const [products, list] = await Promise.all([db.getProducts(), db.getMyOrders(u.uid)]);
@@ -114,7 +123,7 @@ async function loadData() {
     orders = list;
   } catch (err) {
     console.error(err);
-    toast('ডেটা আনা যায়নি। আবার চেষ্টা করুন।');
+    loadFailed = true;
   }
   loaded = true;
 }
@@ -195,6 +204,7 @@ function orderHtml(o) {
 function panelHtml() {
   if (tab === 'orders') {
     if (!loaded) return spinner('Loading');
+    if (loadFailed) return errorState('We could not load your orders', 'Check your internet connection and try again.');
     return orders.length
       ? `<ul class="ord-list">${orders.map(orderHtml).join('')}</ul>`
       : empty(icon('package', 38), 'এখনো কোনো অর্ডার নেই', 'লগইন অবস্থায় দেওয়া অর্ডারগুলো এখানে দেখা যাবে।', '<a class="btn" href="index.html">কেনাকাটা শুরু করুন</a>');
@@ -237,7 +247,88 @@ function panelHtml() {
         <div class="form-act"><button class="btn" type="submit">${ed ? 'Update address' : 'ঠিকানা সেভ করুন'}</button>${ed ? '<button class="btn ghost" type="button" data-canceledit>Cancel</button>' : ''}</div>
       </form>`;
   }
-  // profile
+  if (tab === 'transactions') return transactionsHtml();
+  if (tab === 'payments') return paymentsHtml();
+  if (tab === 'settings') return settingsHtml();
+  if (tab === 'edit') return editHtml();
+  return homeHtml();
+}
+
+const MENU = [
+  ['orders', 'package', 'My orders', 'Track, view and cancel orders'],
+  ['addresses', 'pin', 'My addresses', 'Where we deliver your orders'],
+  ['transactions', 'cash', 'My transactions', 'Payments made for your orders'],
+  ['payments', 'shield', 'Payments', 'Payment methods you can use'],
+  ['settings', 'cog', 'Settings', 'Email, password and language']
+];
+
+function homeHtml() {
+  const p = state.profile;
+  const addr = [p.address, p.upazila, p.district].filter(Boolean).join(', ');
+  return `
+    <section class="me-card">
+      <div class="me-top">
+        <span id="profAvatar">${avatarHtml('big')}</span>
+        <div class="me-id">
+          <h1>${esc((p.name || state.user.name || '').trim() || 'Customer')}</h1>
+          <p>${esc(state.user.email)}</p>
+          <p>${p.phone ? '+88 ' + esc(p.phone) : '<span class="muted">Add your phone number</span>'}</p>
+        </div>
+        <button class="btn ghost small" type="button" data-tab="edit">${icon('edit', 16)} Edit</button>
+      </div>
+      <p class="me-addr">${icon('pin', 16)} ${addr ? esc(addr) : '<span class="muted">No permanent address yet</span>'}</p>
+    </section>
+    <nav class="me-menu" aria-label="Account options">
+      ${MENU.map(([k, ic, t, d]) => `<button type="button" data-tab="${k}"><span class="mi">${icon(ic, 20)}</span><span class="mt"><strong>${t}</strong><em>${d}</em></span>${icon('right', 18)}</button>`).join('')}
+      <a href="wishlist.html"><span class="mi">${icon('heart', 20)}</span><span class="mt"><strong>Wishlist</strong><em>Items you saved for later</em></span>${icon('right', 18)}</a>
+      <a href="help.html"><span class="mi">${icon('headset', 20)}</span><span class="mt"><strong>Help and contact</strong><em>We are here to help</em></span>${icon('right', 18)}</a>
+    </nav>
+    <button class="btn ghost danger-o" type="button" id="logoutBtn2">${icon('x', 16)} Log out</button>`;
+}
+
+function transactionsHtml() {
+  if (!loaded) return spinner('Loading');
+  if (loadFailed) return errorState('We could not load your transactions', 'Check your internet connection and try again.');
+  if (!orders.length) return empty(icon('cash', 38), 'No transactions yet', 'Payments for your orders will be listed here.', '<a class="btn" href="index.html">Start shopping</a>');
+  const stateOf = (o) => (o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
+  return `<ul class="tx-list">${orders
+    .map((o) => {
+      const [lab, cls] = stateOf(o);
+      return `<li><span class="mi">${icon(o.payment === 'online' ? 'shield' : 'cash', 18)}</span><div><strong>${esc(o.orderId)}</strong><em>${formatDate(o.createdAt)} · ${o.payment === 'online' ? esc(o.payMethod || 'Online') + (o.trxId ? ' · ' + esc(o.trxId) : '') : 'Cash on Delivery'}</em></div><div class="tx-r"><strong>${money(o.total)}</strong><span class="badge ${cls}">${lab}</span></div></li>`;
+    })
+    .join('')}</ul>`;
+}
+
+function paymentsHtml() {
+  const ms = CONFIG.payment?.methods || [];
+  return `<div class="pay-cards">
+    <article><span class="mi">${icon('cash', 20)}</span><div><strong>Cash on Delivery</strong><p class="meta">Pay in cash when your order arrives. Available everywhere.</p></div><b class="ok">Active</b></article>
+    ${CONFIG.payment?.online ? `<article><span class="mi">${icon('shield', 20)}</span><div><strong>Mobile banking</strong><p class="meta">${ms.map((m) => esc(m.name)).join(', ')}. Send money, then enter the TrxID at checkout.</p></div><b class="ok">Active</b></article>` : ''}
+    <article class="soon"><span class="mi">${icon('shield', 20)}</span><div><strong>Cards</strong><p class="meta">Visa, Mastercard and saved cards will be added with the payment gateway.</p></div><b>Soon</b></article>
+  </div>`;
+}
+
+function settingsHtml() {
+  return `
+    <form class="form card-form" id="mailForm" novalidate>
+      <h2 class="mini-h">Email</h2>
+      <div class="field"><label for="pfMail">Email</label><input id="pfMail" type="email" inputmode="email" value="${esc(state.user.email)}"></div>
+      <div class="field"><label for="pfMailPass">Current password (to confirm)</label><input id="pfMailPass" type="password" autocomplete="current-password"></div>
+      <span class="err hide" id="mlErr" role="alert"></span>
+      <button class="btn" type="submit">Update email</button>
+    </form>
+    <section class="card-form form">
+      <h2 class="mini-h">Password</h2>
+      <p class="meta">We will email you a link to set a new password.</p>
+      <a class="btn ghost" href="forgot.html?email=${encodeURIComponent(state.user.email)}">Forgot password?</a>
+    </section>
+    <section class="card-form form">
+      <h2 class="mini-h">Language</h2>
+      <div class="langs"><button type="button" data-lang-pick="en" aria-pressed="${getLang() === 'en'}">English</button><button type="button" data-lang-pick="bn" aria-pressed="${getLang() === 'bn'}">বাংলা</button></div>
+    </section>`;
+}
+
+function editHtml() {
   return `
     <form class="form card-form" id="profForm" novalidate>
       <div class="photo-row">
@@ -250,7 +341,7 @@ function panelHtml() {
       </div>
       <div class="field"><label for="pfName">নাম</label><input id="pfName" value="${esc(state.profile.name || state.user.name || '')}" required></div>
       <div class="field"><label for="pfPhone">মোবাইল নম্বর</label><input id="pfPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
-      <fieldset class="prof-addr"><legend>ডিফল্ট ঠিকানা (চেকআউটে নিজে থেকে বসবে)</legend>
+      <fieldset class="prof-addr"><legend>Permanent address</legend>
         <div class="two">
           <div class="field"><label for="pfDistrict">জেলা</label><select id="pfDistrict">${districtOptions(state.profile.district || '')}</select></div>
           <div class="field"><label for="pfUpazila">উপজেলা</label><input id="pfUpazila" value="${esc(state.profile.upazila || '')}"></div>
@@ -262,14 +353,7 @@ function panelHtml() {
         <div class="field"><label for="pfAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="pfAddr">${esc(state.profile.address || '')}</textarea></div>
       </fieldset>
       <span class="err hide" id="pfErr" role="alert"></span>
-      <button class="btn" type="submit">সেভ করুন</button>
-    </form>
-    <form class="form card-form" id="mailForm" novalidate>
-      <h2 class="mini-h">Email and password</h2>
-      <div class="field"><label for="pfMail">Email</label><input id="pfMail" type="email" inputmode="email" value="${esc(state.user.email)}"></div>
-      <div class="field"><label for="pfMailPass">Current password (to confirm)</label><input id="pfMailPass" type="password" autocomplete="current-password"></div>
-      <span class="err hide" id="mlErr" role="alert"></span>
-      <div class="form-act"><button class="btn" type="submit">Update email</button><a class="btn ghost" href="forgot.html?email=${encodeURIComponent(state.user.email)}">Forgot password?</a></div>
+      <div class="form-act"><button class="btn" type="submit">সেভ করুন</button><button class="btn ghost" type="button" data-tab="home">Cancel</button></div>
     </form>`;
 }
 
@@ -279,14 +363,9 @@ function render() {
   $('#dashView').classList.toggle('hide', !u);
   document.title = u ? 'আমার অ্যাকাউন্ট' : 'লগইন';
   if (!u) return;
-  const name = (state.profile.name || u.name || '').trim();
-  $('#bigAvatar').innerHTML = avatarHtml('big');
-  $('#hello').textContent = `স্বাগতম, ${name.split(' ')[0] || 'বন্ধু'}`;
-  $('#mail').textContent = u.email;
-  $('#tabs').innerHTML = TABS.map(
-    ([k, label]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}</button>`
-  ).join('');
-  $('#panel').innerHTML = panelHtml();
+  const cur = TABS.find(([k]) => k === tab);
+  const back = tab === 'home' ? '' : `<div class="sec-head"><button class="iconbtn plain" type="button" data-tab="${tab === 'edit' ? 'home' : 'home'}" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1></div>`;
+  $('#panel').innerHTML = back + panelHtml();
   hydrate();
 }
 
@@ -294,7 +373,12 @@ function render() {
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.dataset.tab) {
+  if (t.hasAttribute('data-retry')) {
+    loaded = false;
+    render();
+    await loadData();
+    render();
+  } else if (t.dataset.tab) {
     tab = t.dataset.tab;
     editAddr = null;
     history.replaceState(null, '', '#' + tab);
@@ -398,7 +482,9 @@ document.addEventListener('submit', async (e) => {
       Object.assign(state.profile, data);
       newPhoto = '';
       refreshAccount();
-      toast('প্রোফাইল সেভ হয়েছে');
+      toast('Profile saved');
+      tab = 'home';
+      history.replaceState(null, '', '#home');
     } catch {
       toast('সেভ হয়নি। আবার চেষ্টা করুন।');
     }

@@ -1,6 +1,63 @@
 // English UI text -> Bengali (used when the visitor switches to Bengali).
 // New screens are written in English; add their Bengali here as "English|Bengali".
 const S = `
+My orders|আমার অর্ডার
+My addresses|আমার ঠিকানা
+My transactions|আমার লেনদেন
+Payments|পেমেন্ট
+Settings|সেটিংস
+Edit profile|প্রোফাইল এডিট
+Track, view and cancel orders|অর্ডার ট্র্যাক, দেখা ও বাতিল করুন
+Where we deliver your orders|যেখানে অর্ডার পৌঁছে দেব
+Payments made for your orders|আপনার অর্ডারের পেমেন্ট
+Payment methods you can use|যে পেমেন্ট পদ্ধতি ব্যবহার করা যাবে
+Email, password and language|ইমেইল, পাসওয়ার্ড ও ভাষা
+Wishlist|উইশলিস্ট
+Items you saved for later|পরে কেনার জন্য রাখা পণ্য
+Help and contact|সহায়তা ও যোগাযোগ
+We are here to help|আমরা সাহায্য করতে প্রস্তুত
+Account options|অ্যাকাউন্টের অপশন
+Log out|লগআউট
+Customer|গ্রাহক
+Add your phone number|ফোন নম্বর যোগ করুন
+No permanent address yet|স্থায়ী ঠিকানা এখনো নেই
+Permanent address|স্থায়ী ঠিকানা
+Profile saved|প্রোফাইল সেভ হয়েছে
+Back|পিছনে
+Try again|আবার চেষ্টা করুন
+We could not load your orders|আপনার অর্ডার লোড করা যায়নি
+We could not load your transactions|আপনার লেনদেন লোড করা যায়নি
+Check your internet connection and try again.|ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+No transactions yet|এখনো কোনো লেনদেন নেই
+Payments for your orders will be listed here.|অর্ডারের পেমেন্ট এখানে দেখা যাবে।
+Start shopping|কেনাকাটা শুরু করুন
+Paid|পরিশোধিত
+Verifying|যাচাই চলছে
+Paid on delivery|ডেলিভারিতে পরিশোধ
+Pay on delivery|ডেলিভারিতে পরিশোধ করবেন
+Cancelled|বাতিল
+Cash on Delivery|ক্যাশ অন ডেলিভারি
+Pay in cash when your order arrives. Available everywhere.|অর্ডার হাতে পেয়ে নগদে দিন। সব জায়গায় চালু।
+Active|চালু
+Soon|শীঘ্রই
+Mobile banking|মোবাইল ব্যাংকিং
+Cards|কার্ড
+Visa, Mastercard and saved cards will be added with the payment gateway.|পেমেন্ট গেটওয়ের সাথে Visa, Mastercard ও সেভ করা কার্ড যোগ হবে।
+Password|পাসওয়ার্ড
+We will email you a link to set a new password.|নতুন পাসওয়ার্ড সেট করার লিংক ইমেইলে পাঠাব।
+Language|ভাষা
+Add to wishlist|উইশলিস্টে রাখুন
+Saved to wishlist|উইশলিস্টে রাখা হয়েছে
+Tap to zoom|জুম করতে চাপুন
+Previous picture|আগের ছবি
+Next picture|পরের ছবি
+Please enter a valid TrxID|সঠিক TrxID দিন
+Please enter the number you paid from|যে নম্বর থেকে পেমেন্ট করেছেন সেটি দিন
+Your mobile number|আপনার মোবাইল নম্বর
+Transaction ID (TrxID)|ট্রানজ্যাকশন আইডি (TrxID)
+Send the total amount first, then enter the TrxID. We confirm your payment before shipping.|আগে মোট টাকা পাঠান, তারপর TrxID দিন। পাঠানোর আগে আমরা পেমেন্ট নিশ্চিত করব।
+Number will be added soon|নম্বর শীঘ্রই যোগ হবে
+Chat with us directly|সরাসরি আমাদের সাথে চ্যাট করুন
 Edit|এডিট
 Edit address|ঠিকানা এডিট করুন
 Update address|ঠিকানা আপডেট করুন

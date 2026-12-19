@@ -66,16 +66,59 @@ export function shrinkImage(file, max = 700, quality = 0.8) {
   });
 }
 
-export function toast(msg) {
+const ERR_RE = /যায়নি|হয়নি|পারেননি|ভুল|দিন।$|failed|could not|can't|cannot|error|invalid|please/i;
+export function toast(msg, type) {
+  type = type || (ERR_RE.test(String(msg)) ? 'err' : 'ok');
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
     el.id = 'toast';
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
+    // swipe sideways (or up) to dismiss
+    let x0 = 0;
+    let y0 = 0;
+    let dx = 0;
+    el.addEventListener('pointerdown', (e) => {
+      x0 = e.clientX;
+      y0 = e.clientY;
+      dx = 0;
+      el.classList.add('drag');
+      clearTimeout(toast._t);
+      el.setPointerCapture?.(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!el.classList.contains('drag')) return;
+      dx = e.clientX - x0;
+      const dy = Math.min(0, e.clientY - y0);
+      el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+      el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 220));
+    });
+    const end = (e) => {
+      if (!el.classList.contains('drag')) return;
+      el.classList.remove('drag');
+      const dy = e.clientY - y0;
+      if (Math.abs(dx) > 70 || dy < -40) {
+        el.style.transform = `translate(calc(-50% + ${dx > 0 ? 400 : -400}px), ${dy < -40 ? -80 : 0}px)`;
+        el.style.opacity = '0';
+        el.classList.remove('show');
+      } else {
+        el.style.transform = '';
+        el.style.opacity = '';
+        toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
   }
-  el.textContent = msg;
-  el.classList.add('show');
+  const ico = type === 'err'
+    ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.7 2.7L16 9.6"/></svg>';
+  el.className = `${type} show`;
+  el.style.transform = '';
+  el.style.opacity = '';
+  el.innerHTML = `<span class="t-ico">${ico}</span><span class="t-msg"></span>`;
+  el.querySelector('.t-msg').textContent = msg;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2600);
 }

@@ -4,7 +4,8 @@ import { icon } from './icons.js';
 import { qtyOf } from './cart.js';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
-export const inStock = (p) => Number(p.stock) > 0;
+// No stock tracking: every listed product can be ordered
+export const inStock = () => true;
 export const hasOffer = (p) => Number(p.oldPrice) > Number(p.price);
 export const discountPct = (p) => (hasOffer(p) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
 
@@ -13,7 +14,7 @@ export function actHtml(p, qty = 0) {
   const id = esc(p.id);
   if (!inStock(p)) return `<button class="btn card-add" type="button" disabled><span>Out of stock</span></button>`;
   if (qty > 0)
-    return `<div class="qty-step" role="group" aria-label="Quantity"><button type="button" data-dec="${id}" aria-label="Decrease">${icon('minus', 18)}</button><span>${num(qty)}</span><button type="button" data-inc="${id}" aria-label="Increase" ${qty >= Number(p.stock) ? 'disabled' : ''}>${icon('plus', 18)}</button></div>`;
+    return `<div class="qty-step" role="group" aria-label="Quantity"><button type="button" data-dec="${id}" aria-label="Decrease">${icon('minus', 18)}</button><span>${num(qty)}</span><button type="button" data-inc="${id}" aria-label="Increase" >${icon('plus', 18)}</button></div>`;
   return `<button class="btn card-add" type="button" data-add="${id}">${icon('cart', 18)}<span>Add to Cart</span></button>`;
 }
 

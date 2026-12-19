@@ -30,7 +30,7 @@ const deliveryCharge = () => (district() ? CONFIG.delivery[areaOf(district())] ?
 
 function setQty(id, q) {
   if (q <= 0) delete cart[id];
-  else cart[id] = Math.min(q, Math.max(1, Number(catalog.byId(id)?.stock) || q));
+  else cart[id] = q;
   saveCart(cart);
   paintLines();
 }
@@ -105,8 +105,17 @@ function shell() {
 
           <fieldset class="pay-methods"><legend>Payment method</legend>
             <label class="pm on"><input type="radio" name="pay" value="cod" checked>${icon('cash', 20)}<span><strong>Cash on Delivery</strong><em>Pay when you receive the item</em></span></label>
-            <label class="pm dis" aria-disabled="true"><input type="radio" name="pay" value="online" disabled>${icon('shield', 20)}<span><strong>Online payment</strong><em>bKash, Nagad and cards. Coming soon</em></span></label>
+            ${CONFIG.payment?.online ? `<label class="pm"><input type="radio" name="pay" value="online">${icon('shield', 20)}<span><strong>Online payment</strong><em>bKash, Nagad or Rocket</em></span></label>` : ''}
           </fieldset>
+          <div class="online-box hide" id="onlineBox">
+            <div class="om-tabs" id="omTabs">${(CONFIG.payment?.methods || []).map((m, i) => `<button type="button" data-om="${m.id}" aria-pressed="${i === 0}" style="--mc:${m.color}">${m.name}</button>`).join('')}</div>
+            <p class="om-help" id="omHelp"></p>
+            <div class="two">
+              <div class="field"><label for="fSender">Your mobile number</label><input id="fSender" inputmode="numeric" placeholder="01XXXXXXXXX"></div>
+              <div class="field"><label for="fTrx">Transaction ID (TrxID)</label><input id="fTrx" placeholder="e.g. 9H7A5B2C" autocapitalize="characters"></div>
+            </div>
+            <p class="hint">Send the total amount first, then enter the TrxID. We confirm your payment before shipping.</p>
+          </div>
 
           <div class="field coupon">
             <label for="fCoupon">Coupon code</label>
@@ -151,7 +160,7 @@ function paintLines() {
           <div class="qty" role="group" aria-label="${esc(p.name)} পরিমাণ">
             <button type="button" data-dec="${esc(p.id)}" aria-label="কমান">${icon('minus', 16)}</button>
             <span>${num(qty)}</span>
-            <button type="button" data-inc="${esc(p.id)}" aria-label="বাড়ান" ${qty >= Number(p.stock) ? 'disabled' : ''}>${icon('plus', 16)}</button>
+            <button type="button" data-inc="${esc(p.id)}" aria-label="বাড়ান" >${icon('plus', 16)}</button>
           </div>
         </div>
         <div class="line-side">
@@ -175,6 +184,7 @@ function paintSums() {
   $('#sDelLabel').textContent = district() ? `ডেলিভারি চার্জ (${areaOf(district()) === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})` : 'ডেলিভারি চার্জ';
   $('#sDel').textContent = del === null ? 'জেলা বাছুন' : money(del);
   $('#sTot').textContent = money(sub - disc + (del || 0));
+  window.dispatchEvent(new Event('kk:totals'));
   paintCoupon();
 }
 
@@ -243,6 +253,35 @@ function prefill() {
   }
 }
 
+/* ---------- online payment (test mode: manual TrxID check) ---------- */
+let payId = (CONFIG.payment?.methods || [])[0]?.id;
+const payMode = () => document.querySelector('input[name="pay"]:checked')?.value || 'cod';
+const curMethod = () => (CONFIG.payment?.methods || []).find((m) => m.id === payId) || {};
+function paintPay() {
+  const on = payMode() === 'online';
+  $('#onlineBox')?.classList.toggle('hide', !on);
+  document.querySelectorAll('.pm').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
+  document.querySelector('.cod')?.classList.toggle('hide', on);
+  const m = curMethod();
+  if (!on || !m.id) return;
+  document.querySelectorAll('[data-om]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.om === payId));
+  $('#omHelp').innerHTML = m.number
+    ? `Send <strong>${money($('#sTot')?.textContent ? Number(($('#sTot').textContent || '').replace(/[^\d]/g, '')) : 0)}</strong> to <strong>${m.name} ${m.number}</strong> using <em>Send Money</em>.`
+    : `${m.name} number is not set yet.`;
+  $('#fSender').previousElementSibling.textContent = `Your ${m.name} number`;
+}
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'pay') paintPay();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-om]');
+  if (b) {
+    payId = b.dataset.om;
+    paintPay();
+  }
+});
+window.addEventListener('kk:totals', paintPay);
+
 /* ---------- অর্ডার পাঠানো ---------- */
 async function submitOrder(e) {
   e.preventDefault();
@@ -286,7 +325,7 @@ async function submitOrder(e) {
     discount,
     delivery,
     total: sub - discount + delivery,
-    payment: 'cod',
+    payment: payMode(),
     status: 'new',
     createdAt: Date.now()
   };
@@ -296,6 +335,24 @@ async function submitOrder(e) {
     order.uid = state.user.uid;
     order.email = state.user.email;
   } else if (form.email.value.trim()) order.email = form.email.value.trim();
+
+  if (payMode() === 'online') {
+    const m = curMethod();
+    const trx = $('#fTrx').value.trim().toUpperCase();
+    const snd = $('#fSender').value;
+    if (!/^[A-Z0-9]{6,14}$/.test(trx)) {
+      $('#fTrx').focus();
+      return toast('Please enter a valid TrxID');
+    }
+    if (!isValidPhone(snd)) {
+      $('#fSender').focus();
+      return toast('Please enter the number you paid from');
+    }
+    order.payMethod = m.name;
+    order.trxId = trx;
+    order.payFrom = normalizePhone(snd);
+    order.paymentStatus = 'pending';
+  } else order.paymentStatus = 'cod';
 
   const btn = $('#placeBtn');
   placing = true;

@@ -28,6 +28,18 @@ export const CONFIG = {
   // অর্ডারের পর WhatsApp বোতাম দেখাতে চাইলে নম্বর দিন, যেমন '8801XXXXXXXXX'। ফাঁকা রাখলে বোতাম আসবে না।
   whatsapp: '',
 
+  // অনলাইন পেমেন্ট (টেস্ট মোড): গ্রাহক নম্বরে টাকা পাঠিয়ে TrxID দেয়। পরে অ্যাডমিন প্যানেল থেকে নম্বর বসবে,
+  // আর payment API (bKash/Nagad/SSLCommerz) যুক্ত হলে এখানে gatewayUrl বসালেই চলবে।
+  payment: {
+    online: true,
+    gatewayUrl: '',
+    methods: [
+      { id: 'bkash', name: 'bKash', number: '01700000000', color: '#e2136e' },
+      { id: 'nagad', name: 'Nagad', number: '01800000000', color: '#f26522' },
+      { id: 'rocket', name: 'Rocket', number: '01900000000', color: '#8c3494' }
+    ]
+  },
+
   // ডেমো মোডে অ্যাডমিন পাসওয়ার্ড (শুধু Firebase সংযুক্ত না থাকলে কাজ করে)
   demoAdminPassword: 'admin123',
 

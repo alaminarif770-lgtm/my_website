@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { $, $$, esc, num, money, toast } from './util.js';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks } from './common.js';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js';
 import { cardHtml, hasOffer, inStock, discountPct } from './ui.js';
 import { icon } from './icons.js';
 
@@ -21,7 +21,6 @@ function pushRecent(pid) {
   }
 }
 
-const stockInfo = (p) => (!inStock(p) ? ['out', 'Out of stock'] : Number(p.stock) <= 5 ? ['low', `Only ${num(p.stock)} left`] : ['ok', 'In stock']);
 
 function notFound() {
   document.title = 'Product not found | ' + CONFIG.siteName;
@@ -32,13 +31,12 @@ function notFound() {
 
 function specsHtml(p) {
   const rows = Object.entries(p.specs || {});
-  const base = [['Category', p.category || '—'], ['Product code', String(p.id).toUpperCase()], ['Stock', inStock(p) ? `${num(p.stock)} in stock` : 'Out of stock']];
+  const base = [['Category', p.category || '—'], ['Product code', String(p.id).toUpperCase()]];
   return `<table class="specs"><tbody>${[...rows, ...base].map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function render(p) {
   current = p;
-  const [sc, st] = stockInfo(p);
   const ok = inStock(p);
   gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image];
   gi = 0;
@@ -52,10 +50,11 @@ function render(p) {
     <div class="pd-top">
       <div class="pd-gallery">
         <div class="pd-main media-box" id="pdMain">
-          <button class="pd-zoom" type="button" id="zoomBtn" aria-label="Open full screen image"><img id="mainImg" src="${esc(gallery[0])}" alt="${esc(p.name)}" width="720" height="720" decoding="async" draggable="false"></button>
+          <div class="pd-track" id="pdTrack" tabindex="0" aria-label="Product pictures, swipe left or right">${gallery.map((g, i) => `<button class="pd-slide" type="button" data-zoom="${i}" aria-label="Open picture ${num(i + 1)} full screen"><img src="${esc(g)}" alt="${esc(p.name)}" decoding="async" draggable="false" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
+          ${gallery.length > 1 ? `<button class="pd-arrow prev" type="button" data-slide="-1" aria-label="Previous picture">${icon('left', 20)}</button><button class="pd-arrow next" type="button" data-slide="1" aria-label="Next picture">${icon('right', 20)}</button>` : ''}
           ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
           ${ok ? '' : '<span class="soldmark">Out of stock</span>'}
-          <span class="zoom-hint">${icon('plus', 16)} Click to zoom</span>
+          <span class="zoom-hint">${icon('plus', 16)} Tap to zoom</span>
           ${gallery.length > 1 ? `<span class="gdots" id="gdots">${gallery.map((_, i) => `<i ${i === 0 ? 'class="on"' : ''}></i>`).join('')}</span>` : ''}
         </div>
         ${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}</div>` : ''}
@@ -65,7 +64,7 @@ function render(p) {
         <h1>${esc(p.name)}</h1>
         <div class="pd-price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s><span class="save">${num(discountPct(p))} % Saved</span>` : ''}</div>
         ${save ? `<p class="pd-saving">You save ${money(save)} on this item</p>` : ''}
-        <div class="pd-meta"><span class="stockpill ${sc}">${st}</span><span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
+        <div class="pd-meta"><span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
         ${p.description ? `<p class="pd-short">${esc(p.description)}</p>` : ''}
 
         <div class="pd-buy">
@@ -78,7 +77,7 @@ function render(p) {
         </div>
         <button class="btn buy order-now" id="pBuy" type="button" ${ok ? '' : 'disabled'}>Order Now</button>
         <div class="pd-tools">
-          <button class="tool" type="button" data-wish="${esc(p.id)}" aria-pressed="${isWished(p.id)}">${icon('heart', 19)}<span>Wishlist</span></button>
+          <button class="tool" type="button" data-wish="${esc(p.id)}" aria-pressed="${isWished(p.id)}"><span class="wl-ico">${icon('heart', 19)}</span><span class="wl-off">Add to wishlist</span><span class="wl-on">Saved to wishlist</span></button>
           <button class="tool" type="button" id="shareBtn">${icon('share', 19)}<span>Share</span></button>
         </div>
       </div>
@@ -144,41 +143,31 @@ function render(p) {
 
 function show(i) {
   gi = (i + gallery.length) % gallery.length;
-  $('#mainImg').src = gallery[gi];
+  const tr = $('#pdTrack');
+  if (tr) tr.scrollTo({ left: tr.clientWidth * gi, behavior: 'smooth' });
   $$('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.thumb) === gi));
   $$('#gdots i').forEach((d, k) => d.classList.toggle('on', k === gi));
 }
 
-/* ---- swipe left/right on the main picture ---- */
+/* ---- native swipe: the track scrolls, we only follow it ---- */
 function bindSwipe() {
-  const box = $('#pdMain');
-  if (!box || gallery.length < 2) return;
-  let x0 = null;
-  let moved = false;
-  box.addEventListener('pointerdown', (e) => {
-    x0 = e.clientX;
-    moved = false;
+  const tr = $('#pdTrack');
+  if (!tr || gallery.length < 2) return;
+  let tm;
+  tr.addEventListener('scroll', () => {
+    clearTimeout(tm);
+    tm = setTimeout(() => {
+      const i = Math.round(tr.scrollLeft / tr.clientWidth);
+      if (i === gi) return;
+      gi = i;
+      $$('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.thumb) === gi));
+      $$('#gdots i').forEach((d, k) => d.classList.toggle('on', k === gi));
+    }, 60);
   });
-  box.addEventListener('pointerup', (e) => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0;
-    x0 = null;
-    if (Math.abs(dx) > 40) {
-      moved = true;
-      show(gi + (dx < 0 ? 1 : -1));
-    }
+  tr.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') show(gi + 1);
+    if (e.key === 'ArrowLeft') show(gi - 1);
   });
-  box.addEventListener(
-    'click',
-    (e) => {
-      if (moved) {
-        e.stopPropagation();
-        e.preventDefault();
-        moved = false;
-      }
-    },
-    true
-  );
 }
 
 /* ---- full screen viewer: zoom, drag, swipe left/right to change, swipe up/down to close ---- */
@@ -254,7 +243,9 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '-') vwZoom(-0.4);
 });
 
-const addQty = () => addProduct(current.id, qty);
+const addQty = () => {
+  if (addProduct(current.id, qty)) flyToBag($('#pdTrack img'));
+};
 
 document.addEventListener('click', async (e) => {
   if (!current) return;
@@ -290,7 +281,10 @@ document.addEventListener('click', async (e) => {
     }
   } else if (t.dataset.thumb !== undefined && t.hasAttribute('data-thumb')) {
     show(Number(t.dataset.thumb));
-  } else if (t.id === 'zoomBtn') {
+  } else if (t.dataset.slide) {
+    show(gi + Number(t.dataset.slide));
+  } else if (t.dataset.zoom !== undefined) {
+    gi = Number(t.dataset.zoom);
     vwOpen();
   }
 });

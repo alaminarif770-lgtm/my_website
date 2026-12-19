@@ -67,7 +67,7 @@ function paintSheet() {
             <div class="mini-step" role="group" aria-label="Quantity">
               <button type="button" data-dec="${esc(p.id)}" aria-label="Decrease">${icon('minus', 14)}</button>
               <span>${num(qty)}</span>
-              <button type="button" data-inc="${esc(p.id)}" aria-label="Increase" ${qty >= Number(p.stock) ? 'disabled' : ''}>${icon('plus', 14)}</button>
+              <button type="button" data-inc="${esc(p.id)}" aria-label="Increase" >${icon('plus', 14)}</button>
             </div>
             <span class="cs-calc"><i>×</i> ${money(p.price)} <i>=</i> <b>${money(p.price * qty)}</b></span>
           </div>
@@ -146,6 +146,7 @@ export function mountBag(ctx) {
   wrap.innerHTML = bagHtml();
   document.body.appendChild(wrap);
   paintFab();
+  enableDrag($('#bagFab'));
 
   const refresh = () => {
     paintFab();
@@ -164,7 +165,7 @@ export function mountBag(ctx) {
     if (!t) return;
     if (t.matches('#cartSheet a[href]')) closeSheet();
     const id = t.dataset.inc || t.dataset.dec || t.dataset.rm;
-    if (t.dataset.inc) setQty(id, (loadCart()[id] || 0) + 1, catalog.byId(id)?.stock);
+    if (t.dataset.inc) setQty(id, (loadCart()[id] || 0) + 1);
     else if (t.dataset.dec) setQty(id, (loadCart()[id] || 0) - 1);
     else if (t.dataset.rm) {
       const name = catalog.byId(id)?.name || 'Item';
@@ -190,5 +191,71 @@ export function mountBag(ctx) {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isOpen()) closeSheet();
+  });
+}
+
+
+/* Press and hold the floating bag for ~0.5 s, then drag it anywhere. Position is remembered. */
+function enableDrag(fab) {
+  const KEY = 'kk_bagpos';
+  const clamp = (x, y) => [Math.min(Math.max(4, x), innerWidth - fab.offsetWidth - 4), Math.min(Math.max(60, y), innerHeight - fab.offsetHeight - 70)];
+  const place = (x, y) => {
+    [x, y] = clamp(x, y);
+    fab.style.cssText += `;left:${x}px;top:${y}px;right:auto;border-radius:16px`;
+  };
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (p) place(p.x, p.y);
+  } catch {
+    /* ignore */
+  }
+  let timer;
+  let on = false;
+  let off = [0, 0];
+  let moved = false;
+  const blockScroll = (e) => on && e.cancelable && e.preventDefault();
+  document.addEventListener('touchmove', blockScroll, { passive: false });
+  fab.addEventListener('pointerdown', (e) => {
+    moved = false;
+    const r = fab.getBoundingClientRect();
+    off = [e.clientX - r.left, e.clientY - r.top];
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      on = true;
+      fab.classList.add('dragging');
+      navigator.vibrate?.(20);
+    }, 500);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!on) return;
+    moved = true;
+    place(e.clientX - off[0], e.clientY - off[1]);
+  });
+  const end = () => {
+    clearTimeout(timer);
+    if (on) {
+      on = false;
+      fab.classList.remove('dragging');
+      try {
+        const r = fab.getBoundingClientRect();
+        localStorage.setItem(KEY, JSON.stringify({ x: r.left, y: r.top }));
+      } catch {
+        /* ignore */
+      }
+      setTimeout(() => (moved = false), 50);
+    }
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  fab.addEventListener('contextmenu', (e) => e.preventDefault());
+  fab.addEventListener('click', (e) => {
+    if (moved) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+  addEventListener('resize', () => {
+    const r = fab.getBoundingClientRect();
+    if (fab.style.left) place(r.left, r.top);
   });
 }

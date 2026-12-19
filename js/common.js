@@ -112,6 +112,30 @@ export function toggleWish(id) {
   return on;
 }
 
+export function flyToBag(src) {
+  const fab = document.getElementById('bagFab') || document.getElementById('openCart');
+  if (!src || !fab || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = src.getBoundingClientRect();
+  const t = fab.getBoundingClientRect();
+  const size = Math.min(r.width, r.height, 90);
+  const el = document.createElement('div');
+  el.className = 'fly';
+  if (src.tagName === 'IMG') el.style.backgroundImage = `url("${src.currentSrc || src.src}")`;
+  el.style.cssText += `;left:${r.left + r.width / 2 - size / 2}px;top:${r.top + r.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
+  document.body.appendChild(el);
+  const dx = t.left + t.width / 2 - (r.left + r.width / 2);
+  const dy = t.top + t.height / 2 - (r.top + r.height / 2);
+  const an = el.animate(
+    [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.35 - 60}px) scale(.7)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.1)`, opacity: 0.4 }],
+    { duration: 650, easing: 'cubic-bezier(.5,.1,.3,1)' }
+  );
+  an.onfinish = () => {
+    el.remove();
+    fab.classList.add('bump');
+    setTimeout(() => fab.classList.remove('bump'), 400);
+  };
+}
+
 export function addProduct(id, qty = 1) {
   const p = catalog.byId(id);
   if (!p || !inStock(p)) return false;
@@ -271,11 +295,12 @@ function drawerHtml() {
 
 function helpPopHtml() {
   const rows = [];
-  if (CONFIG.hotline) rows.push(`<a href="tel:${esc(CONFIG.hotline)}">${icon('phone', 20)}<span><strong>Call us</strong><em>${esc(bn(CONFIG.hotline))}</em></span></a>`);
-  if (CONFIG.whatsapp) rows.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>Direct message</em></span></a>`);
-  if (CONFIG.messenger) rows.push(`<a href="${esc(CONFIG.messenger)}" target="_blank" rel="noopener">${icon('chat', 20)}<span><strong>Messenger</strong><em>Message our page</em></span></a>`);
-  if (CONFIG.email) rows.push(`<a href="mailto:${esc(CONFIG.email)}">${icon('mail', 20)}<span><strong>Email</strong><em>${esc(CONFIG.email)}</em></span></a>`);
-  rows.push(`<a href="help.html#message">${icon('chat', 20)}<span><strong>Live chat</strong><em>Send us a message, we reply soon</em></span></a>`);
+  const wa = String(CONFIG.whatsapp || '').replace(/\D/g, '');
+  rows.push(
+    wa
+      ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" class="hp-wa">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>Chat with us directly</em></span></a>`
+      : `<div class="hp-soon hp-wa" aria-disabled="true">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>Number will be added soon</em></span><b>Soon</b></div>`
+  );
   rows.push(`<div class="hp-soon" aria-disabled="true">${icon('sparkles', 20)}<span><strong>AI agent</strong><em>Voice and chat help is coming soon</em></span><b>Soon</b></div>`);
   rows.push(`<a href="help.html#faq">${icon('help', 20)}<span><strong>FAQ</strong><em>Delivery, exchange, payment</em></span></a>`);
   return `<div class="help-pop hide" id="helpPop" role="dialog" aria-label="Help"><div class="help-pop-head"><strong>How can we help?</strong><button class="iconbtn plain" type="button" data-help-close aria-label="Close">${icon('x', 18)}</button></div>${rows.join('')}</div>
@@ -371,14 +396,16 @@ export function mountChrome({ page = '' } = {}) {
     if (st) {
       const id = st.dataset.inc || st.dataset.dec;
       const cur = qtyOf(id);
-      setQty(id, st.dataset.inc ? cur + 1 : cur - 1, catalog.byId(id)?.stock);
+      setQty(id, st.dataset.inc ? cur + 1 : cur - 1);
       return;
     }
     if (e.target.closest('[data-lang-toggle]')) return setLang(getLang() === 'bn' ? 'en' : 'bn');
     const lg = e.target.closest('[data-lang-pick]');
     if (lg) return setLang(lg.dataset.langPick);
     const a = e.target.closest('[data-add]');
-    if (a) addProduct(a.dataset.add);
+    if (a) {
+      if (addProduct(a.dataset.add)) flyToBag(a.closest('.card, article, li')?.querySelector('img') || a);
+    }
   });
 
   window.addEventListener('kk:cart', paintCounts);
