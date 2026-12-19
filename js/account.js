@@ -37,6 +37,20 @@ const showErr = (id, msg) => {
   el.classList.toggle('hide', !msg);
 };
 
+const labels = new WeakMap();
+function busy(btn, text) {
+  labels.set(btn, btn.innerHTML);
+  btn.disabled = true;
+  btn.classList.add('busy');
+  btn.innerHTML = `<span class="spin sm"></span><span>${text}</span>`;
+}
+function idle(btn) {
+  if (labels.has(btn)) btn.innerHTML = labels.get(btn);
+  labels.delete(btn);
+  btn.disabled = false;
+  btn.classList.remove('busy');
+}
+
 function authTab(which) {
   const login = which === 'login';
   $('#tabLogin').setAttribute('aria-selected', login);
@@ -60,14 +74,14 @@ $('#loginForm').addEventListener('submit', async (e) => {
   const pass = $('#lgPass').value;
   if (!email || !pass) return showErr('#lgErr', 'ইমেইল আর পাসওয়ার্ড দিন।');
   const btn = $('#lgBtn');
-  btn.disabled = true;
+  busy(btn, 'Logging in…');
   try {
     await db.loginUser(email, pass);
     $('#lgPass').value = '';
+    setTimeout(() => idle(btn), 4000);
   } catch (err) {
     showErr('#lgErr', err.message);
-  } finally {
-    btn.disabled = false;
+    idle(btn);
   }
 });
 
@@ -81,22 +95,26 @@ $('#regForm').addEventListener('submit', async (e) => {
   if (!name || !email) return showErr('#rgErr', 'নাম আর ইমেইল দিন।');
   if (!isValidPhone(phone)) return showErr('#rgErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
   const btn = $('#rgBtn');
-  btn.disabled = true;
+  busy(btn, 'Creating account…');
   try {
     await db.registerUser({ name, email, password: pass, phone });
     $('#rgPass').value = '';
+    setTimeout(() => idle(btn), 4000);
   } catch (err) {
     showErr('#rgErr', err.message);
-  } finally {
-    btn.disabled = false;
+    idle(btn);
   }
 });
 
 $('#googleBtn').addEventListener('click', async () => {
   showErr('#lgErr', '');
+  const gb = $('#googleBtn');
+  busy(gb, 'Opening Google…');
   try {
     await db.googleLogin();
+    setTimeout(() => idle(gb), 4000);
   } catch (err) {
+    idle(gb);
     authTab('login');
     showErr('#lgErr', err.message);
   }

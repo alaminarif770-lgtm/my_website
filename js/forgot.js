@@ -35,6 +35,7 @@ $('#fgForm').addEventListener('submit', async (e) => {
   if (!/^\S+@\S+\.\S+$/.test(email)) return show('#fgErr', 'Please enter a valid email address.');
   const btn = $('#fgBtn');
   btn.disabled = true;
+  btn.innerHTML = '<span class="spin sm"></span><span>Sending…</span>';
   try {
     await db.resetPassword(email);
     show('#fgOk', 'Reset link sent. Please check your inbox and spam folder.');
@@ -42,6 +43,7 @@ $('#fgForm').addEventListener('submit', async (e) => {
     show('#fgErr', err.message);
   } finally {
     btn.disabled = false;
+    btn.textContent = 'Send reset link';
   }
 });
 hideBoot();
