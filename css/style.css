@@ -5385,3 +5385,4 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
 .tx-r { display: grid; justify-items: end; gap: 4px; }
 .pay-cards p { margin: 0; } .pay-cards b { font-size: 12px; color: var(--mute); } .pay-cards b.ok { color: #1f9d63; } .pay-cards .soon { opacity: .75; }
 .card-form + .card-form { margin-top: 12px; }
+.err-code { margin: 0; padding: 2px 10px; border-radius: 8px; background: #f1eefb; color: var(--mute); font: 12px/1.6 ui-monospace, monospace; }

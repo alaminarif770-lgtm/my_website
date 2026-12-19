@@ -27,7 +27,7 @@ let cancelAsk = null;
 let loaded = false;
 let newPhoto = '';
 let editAddr = null;
-const errorState = (t, d) => `<div class="err-state"><div class="err-ico">${icon('wifi', 34)}</div><strong>${t}</strong><p class="meta">${d}</p><button class="btn" type="button" data-retry>Try again</button></div>`;
+const errorState = (t, d) => `<div class="err-state"><div class="err-ico">${icon('wifi', 34)}</div><strong>${t}</strong><p class="meta">${d}</p>${typeof loadFailed === 'string' ? `<p class="err-code">${esc(loadFailed)}</p>` : ''}<button class="btn" type="button" data-retry>Try again</button></div>`;
 const spinner = (t) => `<div class="spin-wrap" role="status" aria-label="${t}"><span class="spin"></span></div>`;
 
 /* ---------- লগইন / নতুন অ্যাকাউন্ট ---------- */
@@ -118,12 +118,15 @@ async function loadData() {
   loadFailed = false;
   try {
     catalog.list = db.cachedProducts().filter((p) => p.active !== false);
-    const [products, list] = await Promise.all([db.getProducts(), db.getMyOrders(u.uid)]);
-    catalog.list = products.filter((p) => p.active !== false);
-    orders = list;
+    db.getProducts()
+      .then((products) => {
+        catalog.list = products.filter((p) => p.active !== false);
+      })
+      .catch(() => {});
+    orders = await db.getMyOrders(u.uid);
   } catch (err) {
     console.error(err);
-    loadFailed = true;
+    loadFailed = String(err.code || err.message || 'error');
   }
   loaded = true;
 }
@@ -369,6 +372,24 @@ function render() {
   hydrate();
 }
 
+/* tabs are real history entries, so the phone's Back button goes one step back inside the account */
+function go(next) {
+  if (next === tab) return;
+  if (next === 'home' && history.state?.kk) return history.back();
+  tab = next;
+  editAddr = null;
+  cancelAsk = null;
+  history.pushState({ kk: 1 }, '', '#' + tab);
+  render();
+  scrollTo({ top: 0 });
+}
+window.addEventListener('popstate', () => {
+  const h = location.hash.slice(1);
+  tab = TABS.some(([k]) => k === h) ? h : 'home';
+  editAddr = null;
+  render();
+});
+
 /* ---------- ক্লিক ---------- */
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button');
@@ -379,10 +400,7 @@ document.addEventListener('click', async (e) => {
     await loadData();
     render();
   } else if (t.dataset.tab) {
-    tab = t.dataset.tab;
-    editAddr = null;
-    history.replaceState(null, '', '#' + tab);
-    render();
+    go(t.dataset.tab);
   } else if (t.dataset.ord) {
     expanded.has(t.dataset.ord) ? expanded.delete(t.dataset.ord) : expanded.add(t.dataset.ord);
     cancelAsk = null;
