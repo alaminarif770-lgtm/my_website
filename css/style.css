@@ -5594,3 +5594,18 @@ a.st, button.st { text-align: left; font: inherit; color: inherit; width: 100%; 
 .ord-items a { color: var(--brand); font-weight: 600; text-decoration: none; }
 .acct-page { padding-top: 10px !important; }
 .acct-page { padding-top: 0 !important; } .acct-page .me-bar, .acct-page .me-card { margin-top: 0 !important; }
+
+/* v17: premium square fields, no glow */
+input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:focus, textarea:focus-visible,
+.searchbar input:focus, .searchbar input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--navy) !important;
+}
+input, select, textarea { transition: border-color .15s; }
+.searchbar input, .searchbar input:focus { border: 1px solid #cfcbe3; border-right: 0; border-radius: 0 !important; background: #fff; }
+.searchbar button { border-radius: 0 !important; background: var(--navy); border: 1px solid var(--navy); }
+.searchbar button:active { background: var(--brand); }
+.searchwrap .searchbar { padding: 14px; }
+.sw-head button { border-radius: 0 !important; width: 36px; height: 36px; }
+.searchwrap { box-shadow: 0 6px 18px -10px rgba(20,12,60,.35) !important; }
