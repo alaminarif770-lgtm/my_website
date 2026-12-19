@@ -1,6 +1,26 @@
 // English UI text -> Bengali (used when the visitor switches to Bengali).
 // New screens are written in English; add their Bengali here as "English|Bengali".
 const S = `
+Edit|এডিট
+Edit address|ঠিকানা এডিট করুন
+Update address|ঠিকানা আপডেট করুন
+Cancel|বাতিল
+Loading|লোড হচ্ছে
+Email and password|ইমেইল ও পাসওয়ার্ড
+Email|ইমেইল
+Current password (to confirm)|বর্তমান পাসওয়ার্ড (নিশ্চিত করতে)
+Update email|ইমেইল আপডেট করুন
+Forgot password?|পাসওয়ার্ড ভুলে গেছেন?
+Email updated|ইমেইল আপডেট হয়েছে
+This is already your email.|এটাই আপনার বর্তমান ইমেইল।
+Enter your current password to confirm.|নিশ্চিত করতে বর্তমান পাসওয়ার্ড দিন।
+Forgot your password?|পাসওয়ার্ড ভুলে গেছেন?
+Enter the email you signed up with. We will send you a link to set a new password.|সাইনআপের ইমেইলটি দিন। নতুন পাসওয়ার্ড সেট করার লিংক পাঠিয়ে দেব।
+Send reset link|রিসেট লিংক পাঠান
+Back to login|লগইনে ফিরে যান
+Please enter a valid email address.|সঠিক ইমেইল ঠিকানা দিন।
+Reset link sent. Please check your inbox and spam folder.|রিসেট লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।
+Forgot password|পাসওয়ার্ড ভুলে গেছেন
 Shopping Cart|শপিং কার্ট
 Open shopping cart|শপিং কার্ট খুলুন
 {n} Items|{n} আইটেম

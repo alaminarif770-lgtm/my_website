@@ -321,6 +321,34 @@ export async function resetPassword(email) {
   }
 }
 
+export async function changeEmail(newEmail, password) {
+  newEmail = String(newEmail).trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(newEmail)) throw new Error('সঠিক ইমেইল দিন।');
+  if (isDemo) {
+    const s = demoSession();
+    const users = LS.get('kk_users', {});
+    const rec = s && users[s.email];
+    if (!rec || rec.hash !== (await sha(password))) throw new Error('পাসওয়ার্ড মেলেনি।');
+    if (users[newEmail]) throw new Error('এই ইমেইল আগেই ব্যবহার হচ্ছে।');
+    delete users[s.email];
+    users[newEmail] = { ...rec, email: newEmail };
+    LS.set('kk_users', users);
+    LS.set('kk_session', { ...s, email: newEmail });
+    notifyUsers();
+    return;
+  }
+  const { fs, au, db, auth } = await fb();
+  const u = auth.currentUser;
+  if (!u) throw new Error('আগে লগইন করুন।');
+  try {
+    await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(u.email, password));
+    await au.updateEmail(u, newEmail);
+    await fs.setDoc(fs.doc(db, 'users', u.uid), { email: newEmail }, { merge: true });
+  } catch (e) {
+    throw authError(e);
+  }
+}
+
 export async function logoutUser() {
   if (isDemo) {
     try {

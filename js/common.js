@@ -75,24 +75,12 @@ export function hydrate(root = document) {
   });
 }
 
-/* ---------- রঙের থিম ---------- */
-export const THEMES = { violet: 'বেগুনি', blue: 'নীল', red: 'লাল', green: 'সবুজ' };
-export const THEME_COLOR = { violet: '#5b3fd9', blue: '#1747d1', red: '#d62839', green: '#0b8f5e' };
-export function setTheme(t) {
-  if (!THEMES[t]) return;
-  document.documentElement.dataset.theme = t;
-  const mt = document.querySelector('meta[name="theme-color"]');
-  if (mt) mt.content = THEME_COLOR[t];
-  try {
-    localStorage.setItem('kk_theme', t);
-  } catch {
-    /* ignore */
-  }
-  $$('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themePick === t));
-}
-{
-  const q = new URLSearchParams(location.search).get('theme');
-  if (q) setTheme(q);
+/* ---------- রং: শুধু বেগুনি ব্র্যান্ড রং ---------- */
+document.documentElement.dataset.theme = 'violet';
+try {
+  localStorage.removeItem('kk_theme');
+} catch {
+  /* ignore */
 }
 
 /* ---------- উইশলিস্ট ---------- */
@@ -277,12 +265,6 @@ function drawerHtml() {
           <button type="button" data-lang-pick="en" aria-pressed="${getLang() === 'en'}">English</button>
           <button type="button" data-lang-pick="bn" aria-pressed="${getLang() === 'bn'}">বাংলা</button>
         </div>
-        <h2 class="drawer-h">সাইটের রং</h2>
-        <div class="swatches">
-          ${Object.entries(THEMES)
-            .map(([k, v]) => `<button type="button" class="sw sw-${k}" data-theme-pick="${k}" aria-pressed="${(document.documentElement.dataset.theme || 'violet') === k}" aria-label="${v} colour"><span></span>${v}</button>`)
-            .join('')}
-        </div>
       </nav>
     </aside>`;
 }
@@ -397,8 +379,6 @@ export function mountChrome({ page = '' } = {}) {
     if (lg) return setLang(lg.dataset.langPick);
     const a = e.target.closest('[data-add]');
     if (a) addProduct(a.dataset.add);
-    const th = e.target.closest('[data-theme-pick]');
-    if (th) setTheme(th.dataset.themePick);
   });
 
   window.addEventListener('kk:cart', paintCounts);

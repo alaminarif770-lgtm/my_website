@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#5b3fd9">
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <script>try{if(localStorage.getItem("kk_lang")==="bn")document.documentElement.lang="bn"}catch(e){}</script>
-  <script>try{var t=localStorage.getItem('kk_theme');document.documentElement.dataset.theme=t||"violet";var _m={violet:"#5b3fd9",blue:"#1747d1",red:"#d62839",green:"#0b8f5e"},_e=document.querySelector('meta[name=theme-color]');if(_e)_e.content=_m[t||"violet"]||"#5b3fd9"}catch(e){}</script>
+  <script>document.documentElement.dataset.theme="violet"</script>
   <style>
     #boot{position:fixed;inset:0;z-index:999;display:grid;place-items:center;align-content:center;gap:22px;background:#f4f6fb;transition:opacity .3s}
     #boot.out{opacity:0;pointer-events:none}
@@ -63,7 +63,7 @@
           <span class="err hide" id="lgErr" role="alert"></span>
           <span class="ok hide" id="lgOk" role="status"></span>
           <button class="btn" type="submit" id="lgBtn">লগইন করুন</button>
-          <button class="linkbtn" type="button" id="forgotBtn">পাসওয়ার্ড ভুলে গেছেন?</button>
+          <a class="linkbtn" href="forgot.html" id="forgotLink">পাসওয়ার্ড ভুলে গেছেন?</a>
         </form>
 
         <form class="form hide" id="regForm" novalidate>

@@ -21,6 +21,8 @@ let expanded = new Set();
 let cancelAsk = null;
 let loaded = false;
 let newPhoto = '';
+let editAddr = null;
+const spinner = (t) => `<div class="spin-wrap" role="status" aria-label="${t}"><span class="spin"></span></div>`;
 
 /* ---------- লগইন / নতুন অ্যাকাউন্ট ---------- */
 const showErr = (id, msg) => {
@@ -81,23 +83,6 @@ $('#regForm').addEventListener('submit', async (e) => {
     showErr('#rgErr', err.message);
   } finally {
     btn.disabled = false;
-  }
-});
-
-$('#forgotBtn').addEventListener('click', async () => {
-  showErr('#lgErr', '');
-  const email = $('#lgEmail').value.trim();
-  if (!email) {
-    $('#lgEmail').focus();
-    return showErr('#lgErr', 'আগে ইমেইলটা লিখুন, তারপর এই বোতাম চাপুন।');
-  }
-  try {
-    await db.resetPassword(email);
-    const ok = $('#lgOk');
-    ok.textContent = 'পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে। স্প্যাম ফোল্ডারও দেখুন।';
-    ok.classList.remove('hide');
-  } catch (err) {
-    showErr('#lgErr', err.message);
   }
 });
 
@@ -209,13 +194,15 @@ function orderHtml(o) {
 
 function panelHtml() {
   if (tab === 'orders') {
-    if (!loaded) return '<p class="meta">অর্ডার আসছে…</p>';
+    if (!loaded) return spinner('Loading');
     return orders.length
       ? `<ul class="ord-list">${orders.map(orderHtml).join('')}</ul>`
       : empty(icon('package', 38), 'এখনো কোনো অর্ডার নেই', 'লগইন অবস্থায় দেওয়া অর্ডারগুলো এখানে দেখা যাবে।', '<a class="btn" href="index.html">কেনাকাটা শুরু করুন</a>');
   }
   if (tab === 'addresses') {
     const addrs = state.profile.addresses || [];
+    const ed = editAddr && addrs.find((x) => x.id === editAddr);
+    const v = (k, d = '') => esc(ed ? ed[k] || '' : d);
     return `
       <div class="addr-grid">
         ${addrs
@@ -223,31 +210,31 @@ function panelHtml() {
             (a) => `<article class="addr">
               <strong>${esc(a.label || 'ঠিকানা')}</strong>
               <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}${a.postOffice ? ', ডাকঘর: ' + esc(a.postOffice) : ''}<br>${esc([a.thana && 'থানা: ' + a.thana, a.upazila, a.district].filter(Boolean).join(', '))}<br><span class="meta">${areaOf(a.district) === 'dhaka' || a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
-              <button class="btn danger small" type="button" data-deladdr="${esc(a.id)}">মুছুন</button>
+              <div class="addr-act"><button class="btn ghost small" type="button" data-editaddr="${esc(a.id)}">Edit</button><button class="btn danger small" type="button" data-deladdr="${esc(a.id)}">মুছুন</button></div>
             </article>`
           )
           .join('')}
         ${addrs.length ? '' : '<p class="meta">এখনো কোনো ঠিকানা সেভ করা নেই।</p>'}
       </div>
       <form class="form card-form" id="addrForm" novalidate>
-        <h2 class="mini-h">নতুন ঠিকানা যোগ করুন</h2>
+        <h2 class="mini-h">${ed ? 'Edit address' : 'নতুন ঠিকানা যোগ করুন'}</h2>
         <div class="two">
-          <div class="field"><label for="adLabel">নাম দিন (যেমন বাসা, অফিস)</label><input id="adLabel" placeholder="বাসা"></div>
-          <div class="field"><label for="adName">যিনি গ্রহণ করবেন</label><input id="adName" value="${esc(state.profile.name || state.user.name || '')}"></div>
+          <div class="field"><label for="adLabel">নাম দিন (যেমন বাসা, অফিস)</label><input id="adLabel" placeholder="বাসা" value="${v('label')}"></div>
+          <div class="field"><label for="adName">যিনি গ্রহণ করবেন</label><input id="adName" value="${v('name', state.profile.name || state.user.name || '')}"></div>
         </div>
-        <div class="field"><label for="adPhone">মোবাইল নম্বর</label><input id="adPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(state.profile.phone || '')}"></div>
+        <div class="field"><label for="adPhone">মোবাইল নম্বর</label><input id="adPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${v('phone', state.profile.phone || '')}"></div>
         <div class="two">
-          <div class="field"><label for="adDistrict">জেলা</label><select id="adDistrict">${districtOptions()}</select></div>
-          <div class="field"><label for="adUpazila">উপজেলা</label><input id="adUpazila"></div>
+          <div class="field"><label for="adDistrict">জেলা</label><select id="adDistrict">${districtOptions(ed ? ed.district : '')}</select></div>
+          <div class="field"><label for="adUpazila">উপজেলা</label><input id="adUpazila" value="${v('upazila')}"></div>
         </div>
         <div class="two">
-          <div class="field"><label for="adThana">থানা</label><input id="adThana"></div>
-          <div class="field"><label for="adPost">পোস্ট অফিস (ডাকঘর)</label><input id="adPost"></div>
+          <div class="field"><label for="adThana">থানা</label><input id="adThana" value="${v('thana')}"></div>
+          <div class="field"><label for="adPost">পোস্ট অফিস (ডাকঘর)</label><input id="adPost" value="${v('postOffice')}"></div>
         </div>
-        <div class="field"><label for="adAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="adAddr" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা"></textarea></div>
+        <div class="field"><label for="adAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="adAddr" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা">${v('address')}</textarea></div>
         <p class="meta" id="adFee">ডেলিভারি: ক্যাশ অন ডেলিভারি। ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</p>
         <span class="err hide" id="adErr" role="alert"></span>
-        <button class="btn" type="submit">ঠিকানা সেভ করুন</button>
+        <div class="form-act"><button class="btn" type="submit">${ed ? 'Update address' : 'ঠিকানা সেভ করুন'}</button>${ed ? '<button class="btn ghost" type="button" data-canceledit>Cancel</button>' : ''}</div>
       </form>`;
   }
   // profile
@@ -274,9 +261,15 @@ function panelHtml() {
         </div>
         <div class="field"><label for="pfAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="pfAddr">${esc(state.profile.address || '')}</textarea></div>
       </fieldset>
-      <div class="field"><label for="pfMail">ইমেইল</label><input id="pfMail" value="${esc(state.user.email)}" readonly></div>
       <span class="err hide" id="pfErr" role="alert"></span>
       <button class="btn" type="submit">সেভ করুন</button>
+    </form>
+    <form class="form card-form" id="mailForm" novalidate>
+      <h2 class="mini-h">Email and password</h2>
+      <div class="field"><label for="pfMail">Email</label><input id="pfMail" type="email" inputmode="email" value="${esc(state.user.email)}"></div>
+      <div class="field"><label for="pfMailPass">Current password (to confirm)</label><input id="pfMailPass" type="password" autocomplete="current-password"></div>
+      <span class="err hide" id="mlErr" role="alert"></span>
+      <div class="form-act"><button class="btn" type="submit">Update email</button><a class="btn ghost" href="forgot.html?email=${encodeURIComponent(state.user.email)}">Forgot password?</a></div>
     </form>`;
 }
 
@@ -303,6 +296,7 @@ document.addEventListener('click', async (e) => {
   if (!t) return;
   if (t.dataset.tab) {
     tab = t.dataset.tab;
+    editAddr = null;
     history.replaceState(null, '', '#' + tab);
     render();
   } else if (t.dataset.ord) {
@@ -328,6 +322,13 @@ document.addEventListener('click', async (e) => {
   } else if (t.dataset.invoice) {
     const o = orders.find((x) => x.orderId === t.dataset.invoice);
     if (o) downloadInvoice(o);
+  } else if (t.dataset.editaddr) {
+    editAddr = t.dataset.editaddr;
+    render();
+    $('#addrForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (t.hasAttribute('data-canceledit')) {
+    editAddr = null;
+    render();
   } else if (t.dataset.deladdr) {
     const addrs = (state.profile.addresses || []).filter((a) => a.id !== t.dataset.deladdr);
     state.profile.addresses = addrs;
@@ -346,8 +347,8 @@ document.addEventListener('submit', async (e) => {
     if (!dist || !$('#adUpazila').value.trim() || !$('#adThana').value.trim() || !address) return showErr('#adErr', 'জেলা, উপজেলা, থানা আর ঠিকানা দিন।');
     if (phone && !isValidPhone(phone)) return showErr('#adErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
     const addrs = [...(state.profile.addresses || [])];
-    addrs.push({
-      id: 'a' + Date.now().toString(36),
+    const rec = {
+      id: editAddr || 'a' + Date.now().toString(36),
       label: $('#adLabel').value.trim() || 'ঠিকানা ' + num(addrs.length + 1),
       name: $('#adName').value.trim(),
       phone: phone ? normalizePhone(phone) : '',
@@ -357,7 +358,11 @@ document.addEventListener('submit', async (e) => {
       postOffice: $('#adPost').value.trim(),
       address,
       area: areaOf(dist)
-    });
+    };
+    const at = addrs.findIndex((x) => x.id === editAddr);
+    if (at >= 0) addrs[at] = rec;
+    else addrs.push(rec);
+    editAddr = null;
     state.profile.addresses = addrs;
     try {
       await db.saveProfile(state.user.uid, { addresses: addrs });
@@ -366,6 +371,19 @@ document.addEventListener('submit', async (e) => {
       toast('সেভ হয়নি। আবার চেষ্টা করুন।');
     }
     render();
+  }
+  if (e.target.id === 'mailForm') {
+    e.preventDefault();
+    const em = $('#pfMail').value.trim();
+    if (em.toLowerCase() === state.user.email.toLowerCase()) return showErr('#mlErr', 'This is already your email.');
+    if (!$('#pfMailPass').value) return showErr('#mlErr', 'Enter your current password to confirm.');
+    try {
+      await db.changeEmail(em, $('#pfMailPass').value);
+      showErr('#mlErr', '');
+      toast('Email updated');
+    } catch (err) {
+      showErr('#mlErr', err.message);
+    }
   }
   if (e.target.id === 'profForm') {
     e.preventDefault();
