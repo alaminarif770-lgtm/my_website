@@ -5420,3 +5420,22 @@ body:has(.drawer.open), body.drawer-open { overflow: hidden; }
 .sec-head h1 { margin: 0; font-size: 18px; font-weight: 700; text-align: left; flex: 1; }
 .sec-head .iconbtn { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: #fff; display: grid; place-items: center; padding: 0; }
 .sec-head .iconbtn .ic { width: 20px; height: 20px; }
+
+/* v10: section bar and transactions */
+#panel { min-height: 0; }
+.spin-wrap { min-height: 200px; }
+.sec-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 0 14px; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(60,40,160,.06); }
+.sec-head button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--ink); }
+.sec-head button:active { background: var(--sky); }
+.sec-head h1 { margin: 0; font-size: 16px; font-weight: 700; text-align: center; flex: none; }
+.tx-list li { align-items: flex-start; }
+.tx-list .mi { margin-top: 2px; }
+.tx-m { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.tx-m strong { font-size: 14px; letter-spacing: .2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-m em { overflow: hidden; text-overflow: ellipsis; }
+.tx-r { text-align: right; justify-items: end; }
+.tx-r strong { font-size: 15px; }
+.tx-st { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #eef0f6; color: var(--mute); }
+.tx-st.new { background: #fff4d6; color: #8a5a00; }
+.tx-st.delivered { background: #dcf5e7; color: #12794a; }
+.tx-st.cancelled { background: #fde4e7; color: #b3222f; }

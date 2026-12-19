@@ -371,6 +371,26 @@ export async function getProfile(userId) {
   return snap.exists() ? snap.data() : {};
 }
 
+// live updates of the signed-in user's document (cart, wishlist) so two devices stay in step
+export function watchProfile(userId, cb) {
+  if (isDemo) return () => {};
+  let off = () => {};
+  let dead = false;
+  fb()
+    .then(({ fs, db }) => {
+      if (dead) return;
+      off = fs.onSnapshot(fs.doc(db, 'users', userId), { includeMetadataChanges: false }, (snap) => {
+        if (snap.metadata.hasPendingWrites) return;
+        cb(snap.exists() ? snap.data() : {});
+      }, () => {});
+    })
+    .catch(() => {});
+  return () => {
+    dead = true;
+    off();
+  };
+}
+
 export async function saveProfile(userId, data) {
   if (isDemo) {
     LS.set('kk_profile_' + userId, { ...LS.get('kk_profile_' + userId, {}), ...data });

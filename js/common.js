@@ -161,18 +161,37 @@ async function handleUser(u) {
       state.profile = state.profile || {};
     }
     saveHint(u, state.profile);
-    const remote = Array.isArray(state.profile.wishlist) ? state.profile.wishlist : [];
-    const merged = [...new Set([...remote, ...getWish()])];
-    setWish(merged);
-    if (merged.length !== remote.length) db.saveProfile(u.uid, { wishlist: merged }).catch(() => {});
-    // the cart lives in the account too: merge what was saved with what this device has
-    const rc = state.profile.cart && typeof state.profile.cart === 'object' ? state.profile.cart : {};
-    const lc = loadCart();
-    const mc = { ...rc };
-    Object.entries(lc).forEach(([id, q]) => (mc[id] = Math.max(Number(mc[id]) || 0, q)));
-    cartReady = true;
-    if (JSON.stringify(mc) !== JSON.stringify(lc)) saveCart(mc);
-    else pushCart();
+    // first login on this device: bring the guest cart/wishlist in once. After that the account is the source of truth.
+    const fresh = localStorage.getItem('kk_synced') !== u.uid;
+    const remoteW = Array.isArray(state.profile.wishlist) ? state.profile.wishlist : [];
+    const remoteC = cartFrom(state.profile);
+    if (fresh) {
+      const mw = [...new Set([...remoteW, ...getWish()])];
+      const mc = { ...remoteC };
+      Object.entries(loadCart()).forEach(([id, q]) => (mc[id] = Math.max(Number(mc[id]) || 0, q)));
+      setWish(mw);
+      saveCart(mc);
+      try {
+        localStorage.setItem('kk_synced', u.uid);
+      } catch {
+        /* ignore */
+      }
+      cartReady = true;
+      pushCart();
+      db.saveProfile(u.uid, { wishlist: mw }).catch(() => {});
+    } else {
+      setWish(remoteW);
+      saveCart(remoteC);
+      cartReady = true;
+    }
+    stopWatch();
+    stopWatch = db.watchProfile(u.uid, (data) => {
+      if (cartTimer) return; // we still have a local change on its way
+      const rw = Array.isArray(data.wishlist) ? data.wishlist : [];
+      if (JSON.stringify(rw) !== JSON.stringify(getWish())) setWish(rw);
+      const rc = cartFrom(data);
+      if (JSON.stringify(rc) !== JSON.stringify(loadCart())) saveCart(rc);
+    });
   } else {
     state.user = null;
     state.profile = {};
@@ -192,15 +211,27 @@ export async function signOut() {
   }
   setWish([]);
   cartReady = false;
+  stopWatch();
+  try {
+    localStorage.removeItem('kk_synced');
+  } catch {
+    /* ignore */
+  }
   saveCart({});
 }
 
 let cartReady = false;
-let cartTimer;
+let cartTimer = 0;
+let stopWatch = () => {};
+// the cart is stored as a list so that removing an item really removes it (map fields would be merged)
+const cartFrom = (p) => Object.fromEntries((Array.isArray(p.cartItems) ? p.cartItems : []).filter((x) => x && x.id && x.q > 0).map((x) => [x.id, Number(x.q)]));
 function pushCart() {
   if (!state.user || !cartReady) return;
   clearTimeout(cartTimer);
-  cartTimer = setTimeout(() => db.saveProfile(state.user.uid, { cart: loadCart() }).catch(() => {}), 500);
+  cartTimer = setTimeout(() => {
+    cartTimer = 0;
+    db.saveProfile(state.user.uid, { cartItems: Object.entries(loadCart()).map(([id, q]) => ({ id, q })) }).catch(() => {});
+  }, 400);
 }
 window.addEventListener('kk:cart', pushCart);
 

@@ -313,10 +313,13 @@ function transactionsHtml() {
   if (loadFailed) return errorState('We could not load your transactions', 'Check your internet connection and try again.');
   if (!orders.length) return empty(icon('cash', 38), 'No transactions yet', 'Payments for your orders will be listed here.', '<a class="btn" href="index.html">Start shopping</a>');
   const stateOf = (o) => (o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
+  const short = (id) => (String(id).length > 12 ? '#' + String(id).slice(-8).toUpperCase() : String(id));
   return `<ul class="tx-list">${orders
     .map((o) => {
       const [lab, cls] = stateOf(o);
-      return `<li><span class="mi">${icon(o.payment === 'online' ? 'shield' : 'cash', 18)}</span><div><strong>${esc(o.orderId)}</strong><em>${formatDate(o.createdAt)} · ${o.payment === 'online' ? esc(o.payMethod || 'Online') + (o.trxId ? ' · ' + esc(o.trxId) : '') : 'Cash on Delivery'}</em></div><div class="tx-r"><strong>${money(o.total)}</strong><span class="badge ${cls}">${lab}</span></div></li>`;
+      const how = o.payment === 'online' ? esc(o.payMethod || 'Online') + (o.trxId ? ' · ' + esc(o.trxId) : '') : 'Cash on Delivery';
+      const when = formatDate(o.createdAt);
+      return `<li><span class="mi">${icon(o.payment === 'online' ? 'shield' : 'cash', 18)}</span><div class="tx-m"><strong>${esc(short(o.orderId))}</strong><em>${how}</em>${when ? `<em>${when}</em>` : ''}</div><div class="tx-r"><strong>${money(o.total || 0)}</strong><span class="tx-st ${cls}">${lab}</span></div></li>`;
     })
     .join('')}</ul>`;
 }
@@ -386,7 +389,7 @@ function render() {
   document.title = u ? 'আমার অ্যাকাউন্ট' : 'লগইন';
   if (!u) return;
   const cur = TABS.find(([k]) => k === tab);
-  const back = tab === 'home' ? '' : `<div class="sec-head"><button class="iconbtn plain" type="button" data-tab="${tab === 'edit' ? 'home' : 'home'}" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1></div>`;
+  const back = tab === 'home' ? '' : `<div class="sec-head"><button type="button" data-tab="home" aria-label="Back">${icon('left', 22)}</button><h1>${cur ? cur[1] : ''}</h1><span></span></div>`;
   $('#panel').innerHTML = back + panelHtml();
   hydrate();
 }

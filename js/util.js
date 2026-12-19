@@ -14,8 +14,12 @@ export const bn = (s) => (getLang() === 'bn' ? String(s).replace(/\d/g, (d) => '
 export const BADGES = { new: 'নতুন', best: 'বেস্টসেলার', trend: 'ট্রেন্ডিং' };
 export const money = (n) => CONFIG.currency + num(n);
 
-export const formatDate = (ts) =>
-  new Date(ts).toLocaleString(getLang() === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+export const formatDate = (ts) => {
+  if (ts && typeof ts === 'object') ts = ts.toMillis ? ts.toMillis() : (ts.seconds || 0) * 1000;
+  const d = new Date(Number(ts) || ts);
+  if (!ts || isNaN(d)) return '';
+  return d.toLocaleString(getLang() === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+};
 
 export const STATUS = {
   new: 'নতুন',
