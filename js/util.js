@@ -1,6 +1,6 @@
-import { tr } from './i18n.js?v=20261220093146';
-import { CONFIG } from './config.js?v=20261220093146';
-import { getLang } from './lang.js?v=20261220093146';
+import { tr } from './i18n.js?v=20261220094000';
+import { CONFIG } from './config.js?v=20261220094000';
+import { getLang } from './lang.js?v=20261220094000';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

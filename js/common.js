@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261220093146';
-import * as db from './db.js?v=20261220093146';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220093146';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220093146';
-import { mountBag } from './bag.js?v=20261220093146';
-import { getLang, setLang } from './lang.js?v=20261220093146';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220093146';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261220093146';
-import { icon, catIcon } from './icons.js?v=20261220093146';
+import { CONFIG } from './config.js?v=20261220094000';
+import * as db from './db.js?v=20261220094000';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220094000';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220094000';
+import { mountBag } from './bag.js?v=20261220094000';
+import { getLang, setLang } from './lang.js?v=20261220094000';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220094000';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220094000';
+import { icon, catIcon } from './icons.js?v=20261220094000';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -199,12 +199,18 @@ async function handleUser(u) {
       db.saveProfile(u.uid, { wishlist: mw }).catch(() => {});
     } else {
       setWish(remoteW);
-      saveCart(remoteC);
-      cartReady = true;
+      if (cartDirty()) {
+        // a change made just before leaving the last page never reached the server (e.g. "Buy now"): keep it
+        cartReady = true;
+        pushCart();
+      } else {
+        saveCart(remoteC);
+        cartReady = true;
+      }
     }
     stopWatch();
     stopWatch = db.watchProfile(u.uid, (data) => {
-      if (cartTimer) return; // we still have a local change on its way
+      if (cartTimer || cartDirty()) return; // we still have a local change on its way
       const rw = Array.isArray(data.wishlist) ? data.wishlist : [];
       if (JSON.stringify(rw) !== JSON.stringify(getWish())) setWish(rw);
       const rc = cartFrom(data);
@@ -230,6 +236,7 @@ export async function signOut() {
   setWish([]);
   cartReady = false;
   stopWatch();
+  setDirty(false);
   try {
     localStorage.removeItem('kk_synced');
   } catch {
@@ -243,13 +250,30 @@ let cartTimer = 0;
 let stopWatch = () => {};
 // the cart is stored as a list so that removing an item really removes it (map fields would be merged)
 const cartFrom = (p) => Object.fromEntries((Array.isArray(p.cartItems) ? p.cartItems : []).filter((x) => x && x.id && x.q > 0).map((x) => [x.id, Number(x.q)]));
+const DIRTY = 'kk_cart_dirty';
+const cartDirty = () => {
+  try {
+    return localStorage.getItem(DIRTY) === '1';
+  } catch {
+    return false;
+  }
+};
+const setDirty = (on) => {
+  try {
+    if (on) localStorage.setItem(DIRTY, '1');
+    else localStorage.removeItem(DIRTY);
+  } catch {
+    /* ignore */
+  }
+};
 function pushCart() {
   if (!state.user || !cartReady) return;
   clearTimeout(cartTimer);
+  setDirty(true); // stays set until the server has the cart, so leaving the page quickly cannot lose it
   cartTimer = setTimeout(() => {
     cartTimer = 0;
-    db.saveProfile(state.user.uid, { cartItems: Object.entries(loadCart()).map(([id, q]) => ({ id, q })) }).catch(() => {});
-  }, 400);
+    db.saveProfile(state.user.uid, { cartItems: Object.entries(loadCart()).map(([id, q]) => ({ id, q })) }).then(() => setDirty(false)).catch(() => {});
+  }, 150);
 }
 window.addEventListener('kk:cart', pushCart);
 
