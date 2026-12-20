@@ -5619,8 +5619,8 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
 ::view-transition-new(root) { animation: vtIn .32s var(--ease) both; }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; transform: translateY(6px); } }
-main { animation: pageIn .4s var(--ease) both; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main { animation: pageIn .35s var(--ease) backwards; } /* opacity only: a transform here would trap position:fixed children (full-screen viewer) */
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
 img { transition: opacity .45s var(--ease), filter .45s var(--ease); }
 img.ld { opacity: 0; filter: blur(8px); }
 .card, .cat-tile, .deal { transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
