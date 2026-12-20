@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261220091834';
-import * as db from '../js/db.js?v=20261220091834';
+import { CONFIG } from '../js/config.js?v=20261220092740';
+import * as db from '../js/db.js?v=20261220092740';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,6 +13,28 @@ const when = (ts) => {
 const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
 const STATUS = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
+
+
+const IC = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>', orders: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  box: '<path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>', tag: '<path d="M12.6 2.6 3 12.2a2 2 0 0 0 0 2.8l6 6a2 2 0 0 0 2.8 0l9.6-9.6V3h-8.4Z"/><circle cx="16.5" cy="7.5" r="1.2"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6"/>', gift: '<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8a3 3 0 1 1 3-3c0 1.7-3 3-3 3Zm0 0a3 3 0 1 0-3-3c0 1.7 3 3 3 3Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
+  shop: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
+};
+const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+const paintIcons = (r = document) => r.querySelectorAll('[data-i]:not([data-d])').forEach((e) => { e.innerHTML = ico(e.dataset.i); e.dataset.d = '1'; e.style.display = 'inline-flex'; });
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+const spark = (vals, color, w = 300, h = 90, fill = true) => {
+  const max = Math.max(1, ...vals), n = vals.length;
+  const pts = vals.map((v, i) => [n === 1 ? w / 2 : (i / (n - 1)) * w, h - 6 - (v / max) * (h - 16)]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const gid = 'g' + Math.random().toString(36).slice(2, 7);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity=".02"/></linearGradient></defs>${fill ? `<path d="${line} L${w} ${h} L0 ${h} Z" fill="url(#${gid})"/>` : ''}<path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+};
+const ago = (ts) => { const m = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hrs ago' : Math.round(m / 1440) + ' days ago'; };
 
 const S = { products: [], orders: [], users: [], coupons: [], messages: [], settings: {}, errors: {}, loaded: false };
 
@@ -109,85 +131,119 @@ async function loadAll() {
 }
 
 /* ---------- router ---------- */
-const TABS = [
-  ['dashboard', 'Dashboard'], ['orders', 'Orders'], ['products', 'Products'], ['categories', 'Categories'],
-  ['customers', 'Customers'], ['coupons', 'Coupons'], ['messages', 'Messages'], ['settings', 'Settings']
+const NAV = [
+  ['Navigation', [['dashboard', 'Dashboard', 'home']]],
+  ['Shop', [['orders', 'Orders', 'orders'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift']]],
+  ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail']]],
+  ['System', [['settings', 'Settings', 'cog']]]
 ];
+const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const cur = () => (location.hash.slice(1).split('/')[0] || 'dashboard');
 function route() {
-  if (!TABS.some(([k]) => k === cur())) location.hash = '#dashboard';
+  if (!TITLES[cur()]) location.hash = '#dashboard';
+  closeMenu();
   render();
 }
 addEventListener('hashchange', () => { closeSheet(); route(); scrollTo(0, 0); });
 
 const newOrders = () => S.orders.filter((o) => o.status === 'new').length;
 const unreadMsgs = () => S.messages.filter((m) => !m.read).length;
+const toVerify = () => S.orders.filter((o) => o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled').length;
 
-function paintTabs() {
+function paintShell() {
   const badge = { orders: newOrders(), messages: unreadMsgs() };
-  $('#tabs').innerHTML = TABS.map(([k, l]) => `<a href="#${k}"${cur() === k ? ' aria-current="page"' : ''}>${l}${badge[k] ? `<span class="dot">${badge[k]}</span>` : ''}</a>`).join('');
+  $('#tabs').innerHTML = NAV.map(([g, l]) => `<span class="grp">${g}</span>${l.map(([k, t, i]) => `<a class="nav" href="#${k}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span>${t}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
+  $('#pgTitle').textContent = TITLES[cur()];
+  $('#pgCrumb').innerHTML = `<a href="#dashboard">Home</a> / ${TITLES[cur()]}`;
+  const em = (S.user && S.user.email) || (db.isDemo ? 'demo' : 'admin');
+  $('#meBtn').textContent = (em[0] || 'A').toUpperCase();
+  $('#mePop').innerHTML = `<div class="ph">Signed in as<br><b>${esc(em)}</b></div><a href="../" target="_blank" rel="noopener">View shop</a><button class="pi" type="button" data-act="logout">Sign out</button>`;
+  const alerts = newOrders() + toVerify() + unreadMsgs();
+  $('#ping').hidden = !alerts;
+  $('#bellPop').innerHTML = `<div class="ph">Needs your attention</div>
+    <a href="#orders" data-filter="new">New orders <b class="n">${newOrders()}</b></a><a href="#orders" data-filter="pay">Payments to verify <b class="n">${toVerify()}</b></a><a href="#messages">Unread messages <b class="n">${unreadMsgs()}</b></a>`;
+  paintIcons();
 }
+const closeMenu = () => { $('#side').classList.remove('open'); $('#scrim').hidden = true; };
 
 function render() {
   if ($('#appView').hidden) return;
-  paintTabs();
+  paintShell();
   const v = $('#view');
   const k = cur();
-  const errs = Object.entries(S.errors).filter(([e]) => ({ dashboard: 1 }[k] || e === k || (k === 'categories' && e === 'products') || (k === 'customers' && (e === 'users' || e === 'orders'))));
+  const errs = Object.entries(S.errors).filter(([e]) => k === 'dashboard' || e === k || (k === 'categories' && e === 'products') || (k === 'customers' && (e === 'users' || e === 'orders')));
   const errHtml = errs.length ? `<div class="banner bad"><b>Could not load: ${errs.map(([e, c]) => `${e} (${esc(c)})`).join(', ')}.</b> If this says permission-denied, check the Firestore rules and sign in with the admin email. <button class="btn sm" data-act="reload" style="margin-left:8px">Retry</button></div>` : '';
-  const warn = !db.isDemo && !CONFIG.adminEmail ? '<div class="banner"><b>Security:</b> <code>adminEmail</code> is empty in js/config.js, so any signed-in customer can open this panel. Set it, and secure the Firestore rules (firestore.rules.secure).</div>' : '';
-  if (!S.loaded) { v.innerHTML = '<div class="skel"></div>'.repeat(5); return; }
+  const warn = !db.isDemo && !CONFIG.adminEmail ? '<div class="banner"><b>Security:</b> <code>adminEmail</code> is empty in js/config.js, so any signed-in customer can open this panel. Set it, and publish the secure Firestore rules.</div>' : '';
+  if (!S.loaded) { v.innerHTML = '<div class="skel"></div>'.repeat(4); return; }
   v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, settings }[k] || dashboard)();
+  paintIcons(v);
 }
 
 /* ======================= DASHBOARD ======================= */
 function dashboard() {
   const live = S.orders.filter((o) => o.status !== 'cancelled');
-  const revenue = live.reduce((t, o) => t + (Number(o.total) || 0), 0);
-  const today = dayKey(Date.now());
-  const todayN = S.orders.filter((o) => o.createdAt && dayKey(o.createdAt) === today).length;
-  const pendingPay = S.orders.filter((o) => o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled');
-  const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5); return { key: dayKey(d), label: d.toLocaleDateString('en-GB', { weekday: 'short' }), n: 0 }; });
-  S.orders.forEach((o) => { const d = days.find((x) => o.createdAt && x.key === dayKey(o.createdAt)); if (d) d.n++; });
-  const max = Math.max(1, ...days.map((d) => d.n));
+  const sum = (l) => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+  const revenue = sum(live);
+  const DAYS = 14;
+  const keys = [...Array(DAYS)].map((_, i) => dayKey(Date.now() - (DAYS - 1 - i) * 864e5));
+  const perDayN = keys.map((k) => S.orders.filter((o) => o.createdAt && dayKey(o.createdAt) === k).length);
+  const perDayR = keys.map((k) => sum(live.filter((o) => o.createdAt && dayKey(o.createdAt) === k)));
+  const since = (d) => sum(live.filter((o) => Number(o.createdAt) >= Date.now() - d * 864e5));
+  const today = perDayR[DAYS - 1];
+  const running = S.orders.filter((o) => ['confirmed', 'shipped'].includes(o.status)).length;
+  const delivered = S.orders.filter((o) => o.status === 'delivered').length;
+  const cancelled = S.orders.filter((o) => o.status === 'cancelled').length;
+  const online = S.orders.filter((o) => o.payment === 'online').length;
+  const aov = live.length ? Math.round(revenue / live.length) : 0;
+  const cancelRate = S.orders.length ? Math.round((cancelled / S.orders.length) * 100) : 0;
+  const onlineShare = S.orders.length ? Math.round((online / S.orders.length) * 100) : 0;
   const sold = {};
   live.forEach((o) => (o.items || []).forEach((i) => { sold[i.name] = (sold[i.name] || 0) + (Number(i.qty) || 0); }));
   const top = Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const recent = S.orders.slice(0, 5);
-  return `<div class="head"><h1>Dashboard</h1><button class="btn sm" data-act="reload">Refresh</button></div>
-  <div class="grid">
-    <a class="kpi k2" href="#orders" data-filter="new"><b>${newOrders()}</b><span>New orders to confirm</span></a>
-    <div class="kpi"><b>${todayN}</b><span>Orders today</span></div>
-    <div class="kpi k3"><b>${money(revenue)}</b><span>Sales (excl. cancelled)</span></div>
-    <a class="kpi k4" href="#orders" data-filter="pay"><b>${pendingPay.length}</b><span>Payments to verify</span></a>
-    <a class="kpi k5" href="#products"><b>${S.products.length}</b><span>Products</span></a>
-    <a class="kpi" href="#customers"><b>${customerList().length}</b><span>Customers</span></a>
-    <a class="kpi k2" href="#messages"><b>${unreadMsgs()}</b><span>Unread messages</span></a>
+  const topMax = Math.max(1, ...top.map((t) => t[1]));
+  const feed = [
+    ...S.orders.slice(0, 6).map((o) => ({ t: o.createdAt, c: o.status === 'cancelled' ? 'var(--c-red)' : 'var(--c-blue)', h: `${o.status === 'cancelled' ? 'Cancelled' : 'New'} order ${o.orderId}`, s: `${o.name} · ${money(o.total)}`, act: `data-act="order" data-id="${esc(o.orderId)}"` })),
+    ...S.messages.slice(0, 4).map((m) => ({ t: m.createdAt, c: 'var(--c-orange)', h: 'Message from ' + m.name, s: String(m.text || '').slice(0, 50), act: `data-act="msg" data-id="${esc(m.id)}"` }))
+  ].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 6);
+  const rows = S.orders.slice(0, 6);
+  return `
+  <div class="dg top">
+    <section class="big blue"><div class="bt"><b class="num">${num(S.orders.length)}</b><span class="lbl">Orders</span><p>All orders placed in your shop, last 14 days below.</p></div><div class="ch-svg">${spark(perDayN, '#4680ff')}</div>
+      <div class="strip"><div><b>${newOrders()}</b><span>New</span></div><div><b>${running}</b><span>Running</span></div><div><b>${delivered}</b><span>Delivered</span></div></div></section>
+    <section class="big green"><div class="bt"><b class="num">${money(revenue)}</b><span class="lbl">Sales</span><p>Money from orders that are not cancelled.</p></div><div class="ch-svg">${spark(perDayR, '#3aa76d')}</div>
+      <div class="strip"><div><b>${money(today)}</b><span>Today</span></div><div><b>${money(since(7))}</b><span>7 days</span></div><div><b>${money(since(30))}</b><span>30 days</span></div></div></section>
+    <div class="sm4">
+      <a class="sc o" href="#products"><div class="st"><div><b>${num(S.products.length)}</b><span class="l">Products</span></div><span class="ic" data-i="box"></span></div><div class="ft"><span>Manage</span><span>→</span></div></a>
+      <a class="sc b" href="#customers"><div class="st"><div><b>${num(customerList().length)}</b><span class="l">Customers</span></div><span class="ic" data-i="users"></span></div><div class="ft"><span>View all</span><span>→</span></div></a>
+      <a class="sc r" href="#orders" data-filter="pay"><div class="st"><div><b>${toVerify()}</b><span class="l">Payments to verify</span></div><span class="ic" data-i="cash"></span></div><div class="ft"><span>Check TrxID</span><span>→</span></div></a>
+      <a class="sc g" href="#messages"><div class="st"><div><b>${unreadMsgs()}</b><span class="l">Unread messages</span></div><span class="ic" data-i="mail"></span></div><div class="ft"><span>Open inbox</span><span>→</span></div></a>
+    </div>
   </div>
-  <div class="two">
-    <section class="card"><h2>Orders, last 7 days</h2><div class="bars">${days.map((d) => `<div><b>${d.n}</b><i style="height:${Math.round((d.n / max) * 80)}%"></i>${d.label}</div>`).join('')}</div></section>
-    <section class="card"><h2>Best sellers</h2>${top.length ? `<table class="tbl">${top.map(([n, q]) => `<tr><td>${esc(n)}</td><td>${q} sold</td></tr>`).join('')}</table>` : '<p class="muted">Sales will show here after the first order.</p>'}</section>
+  <div class="dg mid">
+    <section class="card p"><h2>Recent orders <a class="btn sm" href="#orders">All orders</a></h2>${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Order</th><th>Date</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${rows.map((o) => `<tr data-act="order" data-id="${esc(o.orderId)}"><td><div class="who"><span class="av">${esc(initials(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.phone)}</small></div></div></td><td data-l="Order">${esc(o.orderId)}</td><td class="hm" data-l="Date">${esc(when(o.createdAt))}</td><td class="r" data-l="Total"><b>${money(o.total)}</b></td><td><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No orders yet</b>New orders from the shop appear here.</div>'}</section>
+    <section class="card p"><h2>Latest updates</h2>${feed.length ? `<ul class="tl">${feed.map((f) => `<li style="--dot:${f.c}"><span class="tm">${ago(f.t)}</span><div ${f.act} style="cursor:pointer"><b>${esc(f.h)}</b><small>${esc(f.s)}</small></div></li>`).join('')}</ul>` : '<div class="empty"><b>Quiet for now</b>Orders and messages show up here.</div>'}</section>
   </div>
-  <section class="card"><h2>Latest orders</h2>${recent.length ? `<ul class="list">${recent.map(orderRow).join('')}</ul>` : '<p class="muted">No orders yet.</p>'}</section>`;
+  <div class="dg low">
+    <div class="mini"><div><b>${money(aov)}</b><span>Average order value</span></div>${spark(perDayR, '#4680ff', 110, 44)}</div>
+    <div class="mini"><div><b>${cancelRate}%</b><span>Cancelled orders</span></div>${spark(perDayN, '#ff5370', 110, 44)}</div>
+    <div class="mini"><div><b>${onlineShare}%</b><span>Paid online (bKash, Nagad…)</span></div>${spark(perDayN, '#3aa76d', 110, 44)}</div>
+  </div>
+  <section class="card p"><h2>Best sellers</h2>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><span>${q} sold</span><div class="tr"><i style="width:${Math.round((q / topMax) * 100)}%"></i></div></div>`).join('') : '<div class="empty"><b>No sales yet</b>Best sellers show here after the first order.</div>'}</section>`;
 }
 
 /* ======================= ORDERS ======================= */
 let ordFilter = 'all';
 let ordQuery = '';
-function orderRow(o) {
-  const onl = o.payment === 'online';
-  return `<li class="item" data-act="order" data-id="${esc(o.orderId)}">
-    <div class="grow"><strong>${esc(o.orderId)} · ${esc(o.name)}</strong><span class="muted">${esc(when(o.createdAt))} · ${(o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0)} item(s)</span></div>
-    <div class="end"><strong>${money(o.total)}</strong><br><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span>${onl ? ` <span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : ''}</div></li>`;
-}
+const payPill = (o) => (o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
+const itemsN = (o) => (o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0);
 function orders() {
   const q = ordQuery.toLowerCase();
   let list = S.orders.filter((o) => (ordFilter === 'all' ? true : ordFilter === 'pay' ? o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled' : o.status === ordFilter));
   if (q) list = list.filter((o) => [o.orderId, o.name, o.phone, o.email, o.trxId].some((x) => String(x || '').toLowerCase().includes(q)));
   const opt = [['all', 'All orders'], ...Object.entries(STATUS), ['pay', 'Payments to verify']];
-  return `<div class="head"><h1>Orders <span class="muted">(${S.orders.length})</span></h1><button class="btn sm" data-act="reload">Refresh</button></div>
+  return `<section class="card p"><h2>Orders <span class="muted">${list.length} of ${S.orders.length}</span><button class="btn sm" data-act="reload">Refresh</button></h2>
   <div class="tools"><input id="ordQ" type="search" placeholder="Search order ID, name, phone, TrxID" value="${esc(ordQuery)}"><select id="ordF">${opt.map(([k, l]) => `<option value="${k}"${ordFilter === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-  ${list.length ? `<ul class="list">${list.map(orderRow).join('')}</ul>` : '<div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div>'}`;
+  ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Order</th><th>Date</th><th>Items</th><th>Payment</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${list.map((o) => `<tr data-act="order" data-id="${esc(o.orderId)}"><td><div class="who"><span class="av">${esc(initials(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.phone)}</small></div></div></td><td data-l="Order">${esc(o.orderId)}</td><td class="hm" data-l="Date">${esc(when(o.createdAt))}</td><td class="hm" data-l="Items">${itemsN(o)}</td><td class="hm" data-l="Payment">${payPill(o)}</td><td class="r" data-l="Total"><b>${money(o.total)}</b></td><td><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div>'}</section>`;
 }
 function orderSheet(id) {
   const o = S.orders.find((x) => x.orderId === id);
@@ -219,10 +275,10 @@ let prodQuery = '';
 function products() {
   const q = prodQuery.toLowerCase();
   const list = S.products.filter((p) => !q || [p.name, p.category].some((x) => String(x || '').toLowerCase().includes(q)));
-  return `<div class="head"><h1>Products <span class="muted">(${S.products.length})</span></h1><button class="btn primary" data-act="newprod">+ Add product</button></div>
+  return `<section class="card p"><h2>Products <span class="muted">${list.length} of ${S.products.length}</span><button class="btn primary sm" data-act="newprod">+ Add product</button></h2>
   <div class="tools"><input id="prodQ" type="search" placeholder="Search products or category" value="${esc(prodQuery)}"></div>
-  ${list.length ? `<ul class="list">${list.map((p) => `<li class="item" data-act="editprod" data-id="${esc(p.id)}"><img class="thumb" src="${esc((p.images && p.images[0]) || p.image || '')}" alt="" loading="lazy"><div class="grow"><strong>${esc(p.name)}</strong><span class="muted">${esc(p.category || 'No category')} · ${money(p.price)}${p.oldPrice ? ` <s>${money(p.oldPrice)}</s>` : ''}</span></div><div class="end"><span class="pill ${p.active === false ? 'off' : 'on'}">${p.active === false ? 'Hidden' : 'Live'}</span></div></li>`).join('')}</ul>`
-    : `<div class="empty"><b>${S.products.length ? 'No match' : 'No products yet'}</b>${S.products.length ? 'Try another word.' : 'Add your first product, or load sample products to see how the shop looks.'}${S.products.length ? '' : '<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="newprod">+ Add product</button><button class="btn" data-act="seed">Load sample products</button></div>'}</div>`}`;
+  ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Product</th><th>Category</th><th class="r">Price</th><th>Status</th></tr></thead><tbody>${list.map((p) => `<tr data-act="editprod" data-id="${esc(p.id)}"><td><div class="who"><img class="av" src="${esc((p.images && p.images[0]) || p.image || '')}" alt="" loading="lazy"><div><b>${esc(p.name)}</b><small>${esc(p.badge ? {best:'Best seller',trend:'Trending',new:'New'}[p.badge] || '' : '')}</small></div></div></td><td class="hm" data-l="Category">${esc(p.category || '-')}</td><td class="r" data-l="Price"><b>${money(p.price)}</b>${p.oldPrice ? ` <s class="muted">${money(p.oldPrice)}</s>` : ''}</td><td><span class="pill ${p.active === false ? 'off' : 'on'}">${p.active === false ? 'Hidden' : 'Live'}</span></td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty"><b>${S.products.length ? 'No match' : 'No products yet'}</b>${S.products.length ? 'Try another word.' : 'Add your first product, or load sample products to see how the shop looks.'}${S.products.length ? '' : '<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="newprod">+ Add product</button><button class="btn" data-act="seed">Load sample products</button></div>'}</div>`}</section>`;
 }
 let formImages = [];
 function imgsHtml() {
@@ -256,9 +312,8 @@ function categories() {
   const map = {};
   S.products.forEach((p) => { const c = p.category || ''; map[c] = (map[c] || 0) + 1; });
   const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
-  return `<div class="head"><h1>Categories</h1></div>
-  <p class="muted" style="margin-bottom:12px">Categories come from your products. Rename one here and every product in it moves too. To make a new category, type its name in a product.</p>
-  ${rows.length ? `<ul class="list">${rows.map(([c, n]) => `<li class="item" data-act="renamecat" data-c="${esc(c)}"><div class="grow"><strong>${esc(c || 'No category')}</strong><span class="muted">${n} product(s)</span></div><div class="end"><span class="pill">Rename</span></div></li>`).join('')}</ul>` : '<div class="empty"><b>No categories yet</b>Add products with a category and they appear here.</div>'}`;
+  return `<section class="card p"><h2>Categories</h2><div class="tools"><span class="muted">Categories come from your products. Rename one and every product in it moves too. To make a new one, type its name inside a product.</span></div>
+  ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Category</th><th>Products</th><th class="r"></th></tr></thead><tbody>${rows.map(([c, n]) => `<tr data-act="renamecat" data-c="${esc(c)}"><td><b>${esc(c || 'No category')}</b></td><td data-l="Products">${n}</td><td class="r"><span class="pill">Rename</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No categories yet</b>Add products with a category and they appear here.</div>'}</section>`;
 }
 
 /* ======================= CUSTOMERS ======================= */
@@ -282,17 +337,19 @@ function customerList() {
 let custQuery = '';
 function customers() {
   const q = custQuery.toLowerCase();
-  const list = customerList().filter((c) => !q || [c.name, c.email, c.phone].some((x) => String(x).toLowerCase().includes(q)));
-  return `<div class="head"><h1>Customers <span class="muted">(${customerList().length})</span></h1></div>
+  const all = customerList();
+  const list = all.filter((c) => !q || [c.name, c.email, c.phone].some((x) => String(x).toLowerCase().includes(q)));
+  return `<section class="card p"><h2>Customers <span class="muted">${list.length} of ${all.length}</span></h2>
   <div class="tools"><input id="custQ" type="search" placeholder="Search name, phone or email" value="${esc(custQuery)}"></div>
-  ${list.length ? `<ul class="list">${list.map((c) => `<li class="item" style="cursor:default"><div class="grow"><strong>${esc(c.name || 'Unnamed')}</strong><span class="muted">${esc(c.phone)}${c.email ? ' · ' + esc(c.email) : ''}</span></div><div class="end"><strong>${money(c.spent)}</strong><br><span class="muted">${c.orders} order(s)${c.member ? ' · account' : ' · guest'}</span></div></li>`).join('')}</ul>` : '<div class="empty"><b>No customers yet</b>People who register or order appear here.</div>'}`;
+  ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th class="r">Spent</th><th>Type</th></tr></thead><tbody>${list.map((c) => `<tr><td><div class="who"><span class="av">${esc(initials(c.name))}</span><div><b>${esc(c.name || 'Unnamed')}</b><small>${esc(c.email)}</small></div></div></td><td data-l="Phone"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></td><td class="hm" data-l="Orders">${c.orders}</td><td class="r" data-l="Spent"><b>${money(c.spent)}</b></td><td><span class="pill ${c.member ? 'on' : ''}">${c.member ? 'Account' : 'Guest'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No customers yet</b>People who register or order appear here.</div>'}</section>`;
 }
 
 /* ======================= COUPONS ======================= */
 function coupons() {
-  return `<div class="head"><h1>Coupons</h1><button class="btn primary" data-act="newcoupon">+ New coupon</button></div>
-  ${S.coupons.length ? `<ul class="list">${S.coupons.map((c) => `<li class="item" data-act="editcoupon" data-code="${esc(c.code)}"><div class="grow"><strong>${esc(c.code)}</strong><span class="muted">${c.type === 'flat' ? money(c.value) + ' off' : c.value + '% off'} · min order ${money(c.min)}${c.note ? ' · ' + esc(c.note) : ''}</span></div><div class="end"><span class="pill ${c.active === false ? 'off' : 'on'}">${c.active === false ? 'Off' : 'Active'}</span></div></li>`).join('')}</ul>` : '<div class="empty"><b>No coupons</b>Create a code your customers can use at checkout.</div>'}`;
+  return `<section class="card p"><h2>Coupons <button class="btn primary sm" data-act="newcoupon">+ New coupon</button></h2>
+  ${S.coupons.length ? `<div class="tw"><table class="rt"><thead><tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Note</th><th>Status</th></tr></thead><tbody>${S.coupons.map((c) => `<tr data-act="editcoupon" data-code="${esc(c.code)}"><td><b>${esc(c.code)}</b></td><td data-l="Discount">${c.type === 'flat' ? money(c.value) + ' off' : c.value + '% off'}</td><td class="hm" data-l="Minimum">${money(c.min)}</td><td class="hm">${esc(c.note || '')}</td><td><span class="pill ${c.active === false ? 'off' : 'on'}">${c.active === false ? 'Off' : 'Active'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No coupons</b>Create a code your customers can use at checkout.</div>'}</section>`;
 }
+
 function couponSheet(code) {
   const c = S.coupons.find((x) => x.code === code) || { type: 'percent', active: true };
   openSheet(code ? 'Edit coupon' : 'New coupon', `<form id="couponForm" data-old="${esc(code || '')}">
@@ -307,8 +364,8 @@ function couponSheet(code) {
 
 /* ======================= MESSAGES ======================= */
 function messages() {
-  return `<div class="head"><h1>Messages <span class="muted">(${S.messages.length})</span></h1></div>
-  ${S.messages.length ? `<ul class="list">${S.messages.map((m) => `<li class="item" data-act="msg" data-id="${esc(m.id)}"><div class="grow"><strong>${m.read ? '' : '● '}${esc(m.name)} · ${esc(m.phone)}</strong><span class="muted">${esc(String(m.text || '').slice(0, 80))}</span></div><div class="end muted">${esc(when(m.createdAt))}</div></li>`).join('')}</ul>` : '<div class="empty"><b>No messages</b>Messages from the Help page show up here.</div>'}`;
+  return `<section class="card p"><h2>Messages <span class="muted">${S.messages.length}</span></h2>
+  ${S.messages.length ? `<div class="tw"><table class="rt"><thead><tr><th>From</th><th>Message</th><th>Received</th></tr></thead><tbody>${S.messages.map((m) => `<tr data-act="msg" data-id="${esc(m.id)}"><td><div class="who"><span class="av">${esc(initials(m.name))}</span><div><b>${m.read ? '' : '● '}${esc(m.name)}</b><small>${esc(m.phone)}</small></div></div></td><td data-l="Message">${esc(String(m.text || '').slice(0, 90))}</td><td class="hm">${esc(when(m.createdAt))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No messages</b>Messages from the Help page show up here.</div>'}</section>`;
 }
 function msgSheet(id) {
   const m = S.messages.find((x) => x.id === id);
@@ -316,7 +373,7 @@ function msgSheet(id) {
   const wa = String(m.phone || '').replace(/^0/, '880');
   openSheet('Message', `<div class="card"><dl class="kv"><dt>From</dt><dd>${esc(m.name)}</dd><dt>Phone</dt><dd><a href="tel:${esc(m.phone)}">${esc(m.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></dd><dt>Sent</dt><dd>${esc(when(m.createdAt))}</dd></dl><p style="margin-top:12px;white-space:pre-wrap">${esc(m.text)}</p></div>
   <div class="actions"><button class="btn" data-act="msgread" data-id="${esc(m.id)}">${m.read ? 'Mark unread' : 'Mark as read'}</button><button class="btn danger" data-act="delmsg" data-id="${esc(m.id)}">Delete</button></div>`);
-  if (!m.read) { m.read = true; db.updateMessage(m.id, { read: true }).catch(() => {}); paintTabs(); }
+  if (!m.read) { m.read = true; db.updateMessage(m.id, { read: true }).catch(() => {}); paintShell(); }
 }
 
 /* ======================= SETTINGS ======================= */
@@ -329,25 +386,24 @@ function settings() {
   const notices = Array.isArray(st.notices) && st.notices.length ? st.notices : CONFIG.notices;
   const dh = st.deliveryDhaka ?? CONFIG.delivery.dhaka;
   const dout = st.deliveryOutside ?? CONFIG.delivery.outside;
-  return `<div class="head"><h1>Settings</h1></div>
-  <form id="setForm">
-    <section class="card"><h2>Contact details (shown in the footer and Help)</h2>
+  return `  <form id="setForm"><div class="set-grid">
+    <section class="card p"><h2>Contact details (shown in the footer and Help)</h2>
       <label class="fld"><span>Shop address</span><input name="address" value="${val('address')}" placeholder="House 12, Road 3, Dhanmondi, Dhaka"></label>
       <div class="row2"><label class="fld"><span>Hotline</span><input name="hotline" value="${val('hotline')}" placeholder="01XXXXXXXXX"></label>
       <label class="fld"><span>WhatsApp number</span><input name="whatsapp" value="${val('whatsapp')}" placeholder="8801XXXXXXXXX"></label></div>
       <label class="fld"><span>Email</span><input name="email" type="email" value="${val('email')}"></label></section>
-    <section class="card"><h2>Social media links</h2><small class="muted">Only the filled ones show as icons in the footer.</small><div style="height:10px"></div>
+    <section class="card p"><h2>Social media links</h2><small class="muted">Only the filled ones show as icons in the footer.</small><div style="height:10px"></div>
       ${['facebook', 'instagram', 'youtube', 'tiktok'].map((k) => `<label class="fld"><span>${k[0].toUpperCase() + k.slice(1)}</span><input name="${k}" type="url" value="${soc(k)}" placeholder="https://"></label>`).join('')}</section>
-    <section class="card"><h2>Delivery charge (Tk)</h2><div class="row2"><label class="fld"><span>Inside Dhaka</span><input name="deliveryDhaka" type="number" min="0" value="${esc(dh)}"></label><label class="fld"><span>Outside Dhaka</span><input name="deliveryOutside" type="number" min="0" value="${esc(dout)}"></label></div></section>
-    <section class="card"><h2>Online payment</h2>
+    <section class="card p"><h2>Delivery charge (Tk)</h2><div class="row2"><label class="fld"><span>Inside Dhaka</span><input name="deliveryDhaka" type="number" min="0" value="${esc(dh)}"></label><label class="fld"><span>Outside Dhaka</span><input name="deliveryOutside" type="number" min="0" value="${esc(dout)}"></label></div></section>
+    <section class="card p"><h2>Online payment</h2>
       <div class="toggle"><div><b>Accept bKash / Nagad / Rocket</b><small>Customers send money, then enter the TrxID. You confirm it in Orders.</small></div><button type="button" class="sw" id="payOnline" role="switch" aria-checked="${online}"></button></div>
       <div id="pmRows">${meths.map((m) => pmRow(m)).join('')}</div>
       <button type="button" class="btn sm" data-act="addpm">+ Add method</button></section>
-    <section class="card"><h2>Notice bar on the home page</h2><label class="fld"><span>One message per line</span><textarea name="notices" style="min-height:110px">${esc(notices.join('\n'))}</textarea></label></section>
-    <section class="card"><h2>Product page</h2><div class="toggle"><div><b>Show how many people saved a product</b><small>"12 people have saved this to their wishlist" on the product page.</small></div><button type="button" class="sw" id="showWish" role="switch" aria-checked="${st.showWishCount !== false}"></button></div></section>
-    <button class="btn primary block" type="submit" id="saveSet">Save settings</button>
+    <section class="card p"><h2>Notice bar on the home page</h2><label class="fld"><span>One message per line</span><textarea name="notices" style="min-height:110px">${esc(notices.join('\n'))}</textarea></label></section>
+    <section class="card p"><h2>Product page</h2><div class="toggle"><div><b>Show how many people saved a product</b><small>"12 people have saved this to their wishlist" on the product page.</small></div><button type="button" class="sw" id="showWish" role="switch" aria-checked="${st.showWishCount !== false}"></button></div></section>
+    </div><button class="btn primary block" type="submit" id="saveSet" style="margin-top:4px">Save settings</button>
   </form>
-  <section class="card" style="margin-top:14px"><h2>Security checklist</h2><p class="muted">Admin email check: ${CONFIG.adminEmail ? '<b>on</b> (' + esc(CONFIG.adminEmail) + ')' : '<b>off</b>. Set <code>adminEmail</code> in js/config.js.'}<br>Firestore rules: publish <code>firestore.rules.secure</code> (with your admin email) before real customers use the shop.</p></section>`;
+  <section class="card p" style="margin-top:16px"><h2>Security checklist</h2><p class="muted">Admin email check: ${CONFIG.adminEmail ? '<b>on</b> (' + esc(CONFIG.adminEmail) + ')' : '<b>off</b>. Set <code>adminEmail</code> in js/config.js.'}<br>Firestore rules: publish <code>firestore.rules.secure</code> (with your admin email) before real customers use the shop.</p></section>`;
 }
 const pmRow = (m = {}) => `<div class="pm"><input data-pm="name" placeholder="Name" value="${esc(m.name || '')}"><input data-pm="number" placeholder="Number" value="${esc(m.number || '')}"><input data-pm="color" type="color" value="${esc(m.color || '#5b3fd9')}"></div>`;
 
@@ -376,17 +432,34 @@ async function saveSettings(form, btn) {
 /* ======================= EVENTS ======================= */
 const flip = (el) => el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true');
 
+$('#menuBtn').addEventListener('click', () => { $('#side').classList.add('open'); $('#scrim').hidden = false; });
+$('#scrim').addEventListener('click', closeMenu);
+const togglePop = (btn, pop) => btn.addEventListener('click', (e) => { e.stopPropagation(); const open = pop.hidden; document.querySelectorAll('.pop').forEach((p) => (p.hidden = true)); pop.hidden = !open; });
+togglePop($('#bellBtn'), $('#bellPop'));
+togglePop($('#meBtn'), $('#mePop'));
+$('#gSearch').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('#gQ').value.trim();
+  if (!q) return;
+  if (/^(kk|\d)/i.test(q) || /^[a-z0-9]{8,}$/i.test(q)) { ordQuery = q; ordFilter = 'all'; location.hash = '#orders'; } else { prodQuery = q; location.hash = '#products'; }
+  render();
+  $('#gQ').blur();
+});
+
 document.addEventListener('click', async (e) => {
+  if (!e.target.closest('.pop-wrap')) document.querySelectorAll('.pop').forEach((p) => (p.hidden = true));
+  else if (e.target.closest('.pop a, .pop .pi')) document.querySelectorAll('.pop').forEach((p) => (p.hidden = true));
   const sw = e.target.closest('.sw');
   if (sw) return flip(sw);
   if (e.target.closest('[data-close]')) return closeSheet();
   const kp = e.target.closest('[data-filter]');
-  if (kp) { ordFilter = kp.dataset.filter; return; }
+  if (kp) { ordFilter = kp.dataset.filter; ordQuery = ''; render(); return; }
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const { act, id } = el.dataset;
   try {
-    if (act === 'reload') { await loadAll(); toast('Refreshed'); }
+    if (act === 'logout') db.logout();
+    else if (act === 'reload') { await loadAll(); toast('Refreshed'); }
     else if (act === 'order') orderSheet(id);
     else if (act === 'status') {
       busy(el, true);
@@ -453,7 +526,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261220091834');
+    const { shrinkImage } = await import('../js/util.js?v=20261220092740');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }

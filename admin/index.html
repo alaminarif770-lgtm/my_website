@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261220091834">
+  <link rel="stylesheet" href="admin.css?v=20261220092740">
 </head>
 <body>
   <main class="login" id="loginView">
@@ -25,25 +25,35 @@
     </form>
   </main>
 
-  <div id="appView" hidden>
-    <header class="top">
-      <div class="top-in">
-        <a class="brand" href="#dashboard"><span class="mark">K</span><strong>Admin</strong></a>
-        <span class="demo-tag" id="demoTag" hidden>Demo mode</span>
-        <div class="top-r">
-          <a class="btn ghost sm" href="../" target="_blank" rel="noopener">View shop</a>
-          <button class="btn ghost sm" id="logoutBtn" type="button">Sign out</button>
-        </div>
+  <div id="appView" class="shell" hidden>
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="side" id="side" aria-label="Main navigation">
+      <a class="side-brand" href="#dashboard"><span class="mark">K</span><span><strong>Kenakata</strong><small>Admin panel</small></span></a>
+      <nav class="side-nav" id="tabs"></nav>
+      <div class="side-foot">
+        <a class="side-link" href="../" target="_blank" rel="noopener"><span data-i="shop"></span>View shop</a>
+        <button class="side-link" id="logoutBtn" type="button"><span data-i="out"></span>Sign out</button>
       </div>
-      <nav class="tabs" id="tabs" aria-label="Sections"></nav>
-    </header>
-    <main class="view" id="view" aria-live="polite"></main>
+    </aside>
+    <div class="main">
+      <header class="bar">
+        <button class="ib menu" id="menuBtn" type="button" aria-label="Open menu"><span data-i="menu"></span></button>
+        <form class="gsearch" id="gSearch" role="search"><span data-i="search"></span><input id="gQ" type="search" placeholder="Search orders, phone, products…" autocomplete="off"></form>
+        <span class="demo-tag" id="demoTag" hidden>Demo mode</span>
+        <div class="bar-r">
+          <div class="pop-wrap"><button class="ib" id="bellBtn" type="button" aria-label="Notifications"><span data-i="bell"></span><i class="ping" id="ping" hidden></i></button><div class="pop" id="bellPop" hidden></div></div>
+          <div class="pop-wrap"><button class="avatar" id="meBtn" type="button" aria-label="Account"></button><div class="pop" id="mePop" hidden></div></div>
+        </div>
+      </header>
+      <section class="band"><h1 id="pgTitle">Dashboard</h1><p class="crumb" id="pgCrumb"></p></section>
+      <main class="view" id="view" aria-live="polite"></main>
+    </div>
   </div>
 
   <div class="sheet-back" id="sheetBack" hidden></div>
   <aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></aside>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=20261220091834"></script>
+  <script type="module" src="app.js?v=20261220092740"></script>
 </body>
 </html>
