@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261220085327';
-import { SEED, starterProducts } from './catalog.js?v=20261220085327';
-import { loadFeeds } from './feeds.js?v=20261220085327';
+import { CONFIG } from './config.js?v=20261220091834';
+import { SEED, starterProducts } from './catalog.js?v=20261220091834';
+import { loadFeeds } from './feeds.js?v=20261220091834';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -393,7 +393,18 @@ export function watchProfile(userId, cb) {
 
 /* ---------- site settings (admin controlled) and public wishlist counts ---------- */
 export const DEFAULT_SETTINGS = { showWishCount: true };
+// Values saved from the admin panel replace the defaults in config.js (delivery, payment numbers, notices, contact).
+export function applySettings(st) {
+  if (!st) return;
+  if (st.deliveryDhaka !== undefined && st.deliveryDhaka !== '') CONFIG.delivery = { ...CONFIG.delivery, dhaka: Number(st.deliveryDhaka) || 0 };
+  if (st.deliveryOutside !== undefined && st.deliveryOutside !== '') CONFIG.delivery = { ...CONFIG.delivery, outside: Number(st.deliveryOutside) || 0 };
+  if (Array.isArray(st.notices) && st.notices.some(Boolean)) CONFIG.notices = st.notices;
+  if (typeof st.payOnline === 'boolean') CONFIG.payment = { ...CONFIG.payment, online: st.payOnline };
+  if (Array.isArray(st.payMethods) && st.payMethods.length) CONFIG.payment = { ...CONFIG.payment, methods: st.payMethods };
+  ['hotline', 'email', 'whatsapp', 'address'].forEach((k) => { if (st[k]) CONFIG[k] = st[k]; });
+}
 export const cachedSettings = () => ({ ...DEFAULT_SETTINGS, ...LS.get('kk_settings', {}) });
+try { applySettings(LS.get('kk_settings', {})); } catch { /* ignore */ }
 export const cachedWishCounts = () => LS.get('kk_wc', {});
 
 export async function getSettings() {
@@ -402,6 +413,7 @@ export async function getSettings() {
   const snap = await fs.getDoc(fs.doc(db, 'settings', 'site'));
   const s = { ...DEFAULT_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
   LS.set('kk_settings', s);
+  applySettings(s);
   return s;
 }
 export async function saveSettings(patch) {
@@ -513,4 +525,100 @@ export async function sendMessage(msg) {
   }
   const { fs, db } = await fb();
   await fs.addDoc(fs.collection(db, 'messages'), data);
+}
+
+
+/* ======================================================================
+   Admin helpers (used by /admin/)
+   ====================================================================== */
+export const adminEmailOk = (email) => !CONFIG.adminEmail || String(email || '').toLowerCase() === String(CONFIG.adminEmail).toLowerCase();
+
+export async function getAllSettings() {
+  if (isDemo) return cachedSettings();
+  const { fs, db } = await fb();
+  const snap = await fs.getDoc(fs.doc(db, 'settings', 'site'));
+  const st = { ...DEFAULT_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
+  LS.set('kk_settings', st);
+  return st;
+}
+
+export async function updateOrder(orderId, patch) {
+  if (isDemo) {
+    const list = LS.get('kk_orders', []);
+    const o = list.find((x) => x.orderId === orderId);
+    if (o) Object.assign(o, patch);
+    LS.set('kk_orders', list);
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.updateDoc(fs.doc(db, 'orders', orderId), patch);
+}
+
+export async function deleteOrder(orderId) {
+  if (isDemo) {
+    LS.set('kk_orders', LS.get('kk_orders', []).filter((x) => x.orderId !== orderId));
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.deleteDoc(fs.doc(db, 'orders', orderId));
+}
+
+export async function getUsers() {
+  if (isDemo) return Object.values(LS.get('kk_users', {})).map((u) => ({ uid: u.uid || u.id, name: u.name, email: u.email, phone: u.phone }));
+  const { fs, db } = await fb();
+  const snap = await fs.getDocs(fs.collection(db, 'users'));
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+}
+
+export async function adminGetCoupons() {
+  if (isDemo) return LS.get('kk_coupons_admin', null) || DEMO_COUPONS;
+  const { fs, db } = await fb();
+  const snap = await fs.getDocs(fs.collection(db, 'coupons'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export async function saveCoupon(c) {
+  const code = String(c.code || '').trim().toUpperCase();
+  const data = { code, type: c.type === 'flat' ? 'flat' : 'percent', value: Number(c.value) || 0, min: Number(c.min) || 0, active: c.active !== false, note: c.note || '' };
+  if (isDemo) {
+    const list = (LS.get('kk_coupons_admin', null) || DEMO_COUPONS).filter((x) => x.code !== code);
+    list.unshift(data);
+    LS.set('kk_coupons_admin', list);
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.setDoc(fs.doc(db, 'coupons', code), data);
+}
+export async function deleteCoupon(code) {
+  if (isDemo) {
+    LS.set('kk_coupons_admin', (LS.get('kk_coupons_admin', null) || DEMO_COUPONS).filter((x) => x.code !== code));
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.deleteDoc(fs.doc(db, 'coupons', code));
+}
+
+export async function getMessages() {
+  if (isDemo) return LS.get('kk_messages', []).map((m) => ({ id: String(m.createdAt), ...m }));
+  const { fs, db } = await fb();
+  const snap = await fs.getDocs(fs.collection(db, 'messages'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+export async function updateMessage(id, patch) {
+  if (isDemo) {
+    const list = LS.get('kk_messages', []);
+    const i = list.findIndex((m) => String(m.createdAt) === id);
+    if (i >= 0) Object.assign(list[i], patch);
+    LS.set('kk_messages', list);
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.updateDoc(fs.doc(db, 'messages', id), patch);
+}
+export async function deleteMessage(id) {
+  if (isDemo) {
+    LS.set('kk_messages', LS.get('kk_messages', []).filter((m) => String(m.createdAt) !== id));
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.deleteDoc(fs.doc(db, 'messages', id));
 }

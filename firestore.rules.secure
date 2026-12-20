@@ -18,6 +18,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Site settings (contact, delivery, payment numbers): everyone reads, only admin writes
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Public wishlist counters
+    match /wishCounts/{id} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int;
+    }
+
     // কুপন: সবাই পড়তে পারবে (চেকআউটে মেলানোর জন্য), বদলাতে পারবে শুধু অ্যাডমিন
     match /coupons/{id} {
       allow read: if true;

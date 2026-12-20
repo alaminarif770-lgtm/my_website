@@ -20,5 +20,14 @@ for f in glob.glob('*.html'):
 for f in glob.glob('js/*.js'):
     s = open(f).read(); n = stamp_js(s)
     if n != s: open(f, 'w').write(n)
+# admin/ folder: its own files and the shared ../js modules
+for f in glob.glob('admin/*.html'):
+    s = open(f).read()
+    n = re.sub(r'((?:src|href)="(?:admin\.css|app\.js))(?:\?v=\w+)?"', rf'\1?v={V}"', s)
+    if n != s: open(f, 'w').write(n)
+for f in glob.glob('admin/*.js'):
+    s = open(f).read()
+    n = re.sub(r"((?:from|import\()\s*['\"]\.\./js/[^'\"?]+\.js)(?:\?v=\w+)?(['\"])", rf'\1?v={V}\2', s)
+    if n != s: open(f, 'w').write(n)
 json.dump({'v': V}, open('version.json', 'w'))
 print('version', V)

@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261220085327';
-import * as db from './db.js?v=20261220085327';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220085327';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220085327';
-import { mountBag } from './bag.js?v=20261220085327';
-import { getLang, setLang } from './lang.js?v=20261220085327';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220085327';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261220085327';
-import { icon, catIcon } from './icons.js?v=20261220085327';
+import { CONFIG } from './config.js?v=20261220091834';
+import * as db from './db.js?v=20261220091834';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220091834';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220091834';
+import { mountBag } from './bag.js?v=20261220091834';
+import { getLang, setLang } from './lang.js?v=20261220091834';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220091834';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220091834';
+import { icon, catIcon } from './icons.js?v=20261220091834';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -470,7 +470,7 @@ export function mountChrome({ page = '' } = {}) {
         </div>
       </div>
       <div class="wrap foot-pay"><span>We accept</span><b>Cash on Delivery</b>${(CONFIG.payment?.online ? CONFIG.payment.methods : []).map((m) => `<b style="--mc:${m.color}">${esc(m.name)}</b>`).join('')}</div>
-      <div class="wrap foot-bottom"><span>© ${new Date().getFullYear()} ${esc(CONFIG.siteName)}. All rights reserved.</span><a href="admin.html">Admin</a></div>
+      <div class="wrap foot-bottom"><span>© ${new Date().getFullYear()} ${esc(CONFIG.siteName)}. All rights reserved.</span><a href="admin/">Admin</a></div>
     </footer>
     <button class="to-top" id="toTop" type="button" aria-label="উপরে যান">${icon('up', 22)}</button>
     ${helpPopHtml()}

@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261220085327';
-import { CONFIG } from './config.js?v=20261220085327';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220085327';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220085327';
-import { icon } from './icons.js?v=20261220085327';
-import { areaOf, districtOptions } from './bd.js?v=20261220085327';
-import { getLang } from './lang.js?v=20261220085327';
+import * as db from './db.js?v=20261220091834';
+import { CONFIG } from './config.js?v=20261220091834';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261220091834';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261220091834';
+import { icon } from './icons.js?v=20261220091834';
+import { areaOf, districtOptions } from './bd.js?v=20261220091834';
+import { getLang } from './lang.js?v=20261220091834';
 
 mountChrome({ page: 'account' });
 

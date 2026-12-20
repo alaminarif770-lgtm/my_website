@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1d1840">
+  <title>Admin | Kenakata</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=20261220091834">
+</head>
+<body>
+  <main class="login" id="loginView">
+    <form class="login-card" id="loginForm">
+      <div class="login-brand"><span class="mark">K</span><div><strong>Kenakata</strong><small>Admin panel</small></div></div>
+      <p class="muted" id="loginHint"></p>
+      <label class="fld" id="emailField"><span>Email</span><input id="lEmail" type="email" autocomplete="username" placeholder="admin@example.com"></label>
+      <label class="fld"><span>Password</span><input id="lPass" type="password" autocomplete="current-password" required placeholder="Password"></label>
+      <p class="err" id="loginErr" hidden></p>
+      <button class="btn primary block" type="submit" id="loginBtn">Sign in</button>
+      <a class="muted center" href="../">Back to shop</a>
+    </form>
+  </main>
+
+  <div id="appView" hidden>
+    <header class="top">
+      <div class="top-in">
+        <a class="brand" href="#dashboard"><span class="mark">K</span><strong>Admin</strong></a>
+        <span class="demo-tag" id="demoTag" hidden>Demo mode</span>
+        <div class="top-r">
+          <a class="btn ghost sm" href="../" target="_blank" rel="noopener">View shop</a>
+          <button class="btn ghost sm" id="logoutBtn" type="button">Sign out</button>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    </header>
+    <main class="view" id="view" aria-live="polite"></main>
+  </div>
+
+  <div class="sheet-back" id="sheetBack" hidden></div>
+  <aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></aside>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module" src="app.js?v=20261220091834"></script>
+</body>
+</html>
