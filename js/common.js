@@ -1,14 +1,14 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
 import './i18n.js';
-import { CONFIG } from './config.js?v=20261220041442';
-import * as db from './db.js?v=20261220041442';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220041442';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220041442';
-import { mountBag } from './bag.js?v=20261220041442';
-import { getLang, setLang } from './lang.js?v=20261220041442';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220041442';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261220041442';
-import { icon, catIcon } from './icons.js?v=20261220041442';
+import { CONFIG } from './config.js?v=20261220085327';
+import * as db from './db.js?v=20261220085327';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261220085327';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261220085327';
+import { mountBag } from './bag.js?v=20261220085327';
+import { getLang, setLang } from './lang.js?v=20261220085327';
+import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261220085327';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261220085327';
+import { icon, catIcon } from './icons.js?v=20261220085327';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -287,10 +287,31 @@ export function paintWc() {
     el.querySelector('b').textContent = long ? `${n} ${n === 1 ? 'person has' : 'people have'} saved this to their wishlist` : `${n} saved`;
   });
 }
+
+/* contact details and social links: settings saved from the admin panel win over config.js */
+export function siteInfo() {
+  const st = db.cachedSettings();
+  const pick = (k) => String(st[k] ?? CONFIG[k] ?? '').trim();
+  return {
+    address: pick('address'), hotline: pick('hotline'), email: pick('email'), whatsapp: pick('whatsapp'),
+    social: Object.fromEntries(['facebook', 'instagram', 'youtube', 'tiktok'].map((k) => [k, String(st[k] ?? CONFIG.social?.[k] ?? '').trim()]))
+  };
+}
+function paintFooterInfo() {
+  const c = document.getElementById('footContact'), so = document.getElementById('footSocial');
+  if (!c || !so) return;
+  const i = siteInfo();
+  c.innerHTML = `${i.address ? `<li>${icon('pin', 18)}<span>${esc(i.address)}</span></li>` : ''}
+    ${i.hotline ? `<li>${icon('phone', 18)}<a href="tel:${esc(i.hotline)}">${esc(i.hotline)}</a></li>` : ''}
+    ${i.email ? `<li>${icon('mail', 18)}<a href="mailto:${esc(i.email)}">${esc(i.email)}</a></li>` : ''}
+    ${i.whatsapp ? `<li>${icon('chat', 18)}<a href="https://wa.me/${esc(i.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}`;
+  so.innerHTML = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']].filter(([k]) => i.social[k]).map(([k, n]) => `<a href="${esc(i.social[k])}" target="_blank" rel="noopener" aria-label="${n}">${icon(k, 20)}</a>`).join('');
+}
 async function refreshMeta() {
   try {
     await Promise.all([db.getSettings(), db.getWishCounts()]);
     paintWc();
+    paintFooterInfo();
   } catch {
     /* offline: keep cached values */
   }
@@ -377,7 +398,7 @@ function drawerHtml() {
 
 function helpPopHtml() {
   const rows = [];
-  const wa = String(CONFIG.whatsapp || '').replace(/\D/g, '');
+  const wa = String(siteInfo().whatsapp || '').replace(/\D/g, '');
   rows.push(
     wa
       ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" class="hp-wa">${icon('chat', 20)}<span><strong>WhatsApp</strong><em>Chat with us directly</em></span></a>`
@@ -432,13 +453,8 @@ export function mountChrome({ page = '' } = {}) {
         <div class="foot-brand">
           <a class="logo light" href="index.html">${LOGO_MARK}<span>${esc(CONFIG.siteName)}</span></a>
           <p>Quality products, delivered to your door. Order online and pay when it arrives.</p>
-          <ul class="foot-contact">
-            ${CONFIG.address ? `<li>${icon('pin', 18)}<span>${esc(CONFIG.address)}</span></li>` : ''}
-            ${CONFIG.hotline ? `<li>${icon('phone', 18)}<a href="tel:${esc(CONFIG.hotline)}">${esc(CONFIG.hotline)}</a></li>` : ''}
-            ${CONFIG.email ? `<li>${icon('mail', 18)}<a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a></li>` : ''}
-            ${CONFIG.whatsapp ? `<li>${icon('chat', 18)}<a href="https://wa.me/${esc(String(CONFIG.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
-          </ul>
-          <div class="foot-social">${[['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']].filter(([k]) => CONFIG.social?.[k]).map(([k, n]) => `<a href="${esc(CONFIG.social[k])}" target="_blank" rel="noopener" aria-label="${n}">${icon(k, 20)}</a>`).join('')}</div>
+          <ul class="foot-contact" id="footContact"></ul>
+          <div class="foot-social" id="footSocial"></div>
         </div>
         <div>
           <h3>Company</h3>
@@ -505,6 +521,7 @@ export function mountChrome({ page = '' } = {}) {
   window.addEventListener('kk:cart', bump);
   window.addEventListener('kk:catalog', syncCards);
   window.addEventListener('kk:catalog', paintWc);
+  paintFooterInfo();
   refreshMeta();
   window.addEventListener('kk:wish', paintCounts);
   window.addEventListener('storage', paintCounts);

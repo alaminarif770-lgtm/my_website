@@ -1,8 +1,8 @@
-import { CONFIG } from './config.js?v=20261220041442';
-import { $, num } from './util.js?v=20261220041442';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, getWish, isWished, toggleWish } from './common.js?v=20261220041442';
-import { cardHtml } from './ui.js?v=20261220041442';
-import { icon } from './icons.js?v=20261220041442';
+import { CONFIG } from './config.js?v=20261220085327';
+import { $, num } from './util.js?v=20261220085327';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, getWish, isWished, toggleWish } from './common.js?v=20261220085327';
+import { cardHtml } from './ui.js?v=20261220085327';
+import { icon } from './icons.js?v=20261220085327';
 
 mountChrome({ page: 'wishlist' });
 document.title = 'উইশলিস্ট | ' + CONFIG.siteName;
