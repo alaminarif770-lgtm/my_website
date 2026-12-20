@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261220144522';
-import * as db from '../js/db.js?v=20261220144522';
+import { CONFIG } from '../js/config.js?v=20261220151539';
+import * as db from '../js/db.js?v=20261220151539';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +22,7 @@ const IC = {
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6"/>', gift: '<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8a3 3 0 1 1 3-3c0 1.7-3 3-3 3Zm0 0a3 3 0 1 0-3-3c0 1.7 3 3 3 3Z"/>',
   mail: '<rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
   shop: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-  cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
+  plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0V8Z"/><path d="M12 18v4"/>', cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const paintIcons = (r = document) => r.querySelectorAll('[data-i]:not([data-d])').forEach((e) => { e.innerHTML = ico(e.dataset.i); e.dataset.d = '1'; e.style.display = 'inline-flex'; });
@@ -92,10 +92,12 @@ $('#loginForm').addEventListener('submit', async (e) => {
 $('#logoutBtn').addEventListener('click', () => db.logout());
 
 db.onAuth(async (user) => {
+  $('#splash').hidden = true;
   if (user && !db.isDemo && !db.adminEmailOk(user.email)) {
     $('#loginErr').textContent = 'This account is not allowed to use the admin panel.';
     $('#loginErr').hidden = false;
     await db.logout();
+    $('#loginView').hidden = false;
     return;
   }
   $('#loginView').hidden = !!user;
@@ -135,9 +137,18 @@ const NAV = [
   ['Navigation', [['dashboard', 'Dashboard', 'home']]],
   ['Shop', [['orders', 'Orders', 'orders'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift']]],
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail']]],
-  ['System', [['settings', 'Settings', 'cog']]]
+  ['System', [['payments', 'Payments', 'cash'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
+const SUBS = {
+  dashboard: 'Here is how your shop is doing.', orders: 'Confirm, ship and track every order.', products: 'Add, edit and hide what you sell.', categories: 'Group your products so customers find them.',
+  coupons: 'Discount codes for your customers.', customers: 'People who ordered or created an account.', messages: 'Questions sent from the Help page.',
+  payments: 'How customers pay you.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
+};
+const ACTIONS = {
+  dashboard: '<a class="btn" href="../" target="_blank" rel="noopener">View shop</a>', orders: '<button class="btn" data-act="reload">Refresh</button>', products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
+  coupons: '<button class="btn primary" data-act="newcoupon">+ New coupon</button>', integrations: '<button class="btn primary" data-act="newhook">+ Add connection</button>', customers: '<button class="btn" data-act="reload">Refresh</button>', messages: '<button class="btn" data-act="reload">Refresh</button>'
+};
 const cur = () => (location.hash.slice(1).split('/')[0] || 'dashboard');
 function route() {
   if (!TITLES[cur()]) location.hash = '#dashboard';
@@ -148,15 +159,18 @@ addEventListener('hashchange', () => { closeSheet(); route(); scrollTo(0, 0); })
 
 const newOrders = () => S.orders.filter((o) => o.status === 'new').length;
 const unreadMsgs = () => S.messages.filter((m) => !m.read).length;
-const toVerify = () => S.orders.filter((o) => o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled').length;
+const toVerify = () => S.orders.filter((o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && o.status !== 'cancelled').length;
 
 function paintShell() {
   const badge = { orders: newOrders(), messages: unreadMsgs() };
   $('#tabs').innerHTML = NAV.map(([g, l]) => `<span class="grp">${g}</span>${l.map(([k, t, i]) => `<a class="nav" href="#${k}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span>${t}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
   $('#pgTitle').textContent = TITLES[cur()];
-  $('#pgCrumb').innerHTML = `<a href="#dashboard">Home</a> / ${TITLES[cur()]}`;
+  $('#pgCrumb').textContent = cur() === 'dashboard' ? `Welcome back. ${SUBS.dashboard}` : SUBS[cur()];
+  $('#pgActions').innerHTML = ACTIONS[cur()] || '';
   const em = (S.user && S.user.email) || (db.isDemo ? 'demo' : 'admin');
   $('#meBtn').textContent = (em[0] || 'A').toUpperCase();
+  $('#sideAv').textContent = (em[0] || 'A').toUpperCase();
+  $('#sideName').textContent = em.split('@')[0];
   $('#mePop').innerHTML = `<div class="ph">Signed in as<br><b>${esc(em)}</b></div><a href="../" target="_blank" rel="noopener">View shop</a><button class="pi" type="button" data-act="logout">Sign out</button>`;
   const alerts = newOrders() + toVerify() + unreadMsgs();
   $('#ping').hidden = !alerts;
@@ -175,7 +189,7 @@ function render() {
   const errHtml = errs.length ? `<div class="banner bad"><b>Could not load: ${errs.map(([e, c]) => `${e} (${esc(c)})`).join(', ')}.</b> If this says permission-denied, check the Firestore rules and sign in with the admin email. <button class="btn sm" data-act="reload" style="margin-left:8px">Retry</button></div>` : '';
   const warn = !db.isDemo && !CONFIG.adminEmail ? '<div class="banner"><b>Security:</b> <code>adminEmail</code> is empty in js/config.js, so any signed-in customer can open this panel. Set it, and publish the secure Firestore rules.</div>' : '';
   if (!S.loaded) { v.innerHTML = '<div class="skel"></div>'.repeat(4); return; }
-  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, settings }[k] || dashboard)();
+  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, payments, integrations, settings }[k] || dashboard)();
   paintIcons(v);
 }
 
@@ -206,7 +220,18 @@ function dashboard() {
     ...S.messages.slice(0, 4).map((m) => ({ t: m.createdAt, c: 'var(--c-orange)', h: 'Message from ' + m.name, s: String(m.text || '').slice(0, 50), act: `data-act="msg" data-id="${esc(m.id)}"` }))
   ].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 6);
   const rows = S.orders.slice(0, 6);
-  return `
+  const st = S.settings || {};
+  const meths = Array.isArray(st.payMethods) && st.payMethods.length ? st.payMethods : CONFIG.payment.methods;
+  const steps = [
+    ['Add your products', S.products.length > 0, '#products'],
+    ['Add your shop address and phone', !!((st.address || CONFIG.address) && (st.hotline || CONFIG.hotline)), '#settings'],
+    ['Set your real bKash or Nagad number', meths.some((m) => m.number && !FAKE.test(m.number)), '#payments'],
+    ['Set delivery charges', st.deliveryDhaka !== undefined, '#settings'],
+    ['Add your social media links', ['facebook', 'instagram', 'youtube', 'tiktok'].some((k) => st[k] || CONFIG.social?.[k]), '#settings']
+  ];
+  const done = steps.filter((x) => x[1]).length;
+  const guide = done === steps.length ? '' : `<section class="card guide"><h2>Get your shop ready <span class="muted">${done} of ${steps.length} done</span></h2><div class="gbar"><i style="width:${Math.round((done / steps.length) * 100)}%"></i></div><ul class="steps">${steps.map(([t, ok, h]) => `<li class="${ok ? 'ok' : ''}"><a href="${h}"><span class="tick">${ok ? '✓' : ''}</span>${t}<span class="go">${ok ? 'Done' : 'Set up →'}</span></a></li>`).join('')}</ul></section>`;
+  return `${guide}
   <div class="dg top">
     <section class="big blue"><div class="bt"><b class="num">${num(S.orders.length)}</b><span class="lbl">Orders</span><p>All orders placed in your shop, last 14 days below.</p></div><div class="ch-svg">${spark(perDayN, '#4680ff')}</div>
       <div class="strip"><div><b>${newOrders()}</b><span>New</span></div><div><b>${running}</b><span>Running</span></div><div><b>${delivered}</b><span>Delivered</span></div></div></section>
@@ -234,14 +259,14 @@ function dashboard() {
 /* ======================= ORDERS ======================= */
 let ordFilter = 'all';
 let ordQuery = '';
-const payPill = (o) => (o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
+const payPill = (o) => (o.payment === 'gateway' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Gateway')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Awaiting'}</span>` : o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
 const itemsN = (o) => (o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0);
 function orders() {
   const q = ordQuery.toLowerCase();
   let list = S.orders.filter((o) => (ordFilter === 'all' ? true : ordFilter === 'pay' ? o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled' : o.status === ordFilter));
   if (q) list = list.filter((o) => [o.orderId, o.name, o.phone, o.email, o.trxId].some((x) => String(x || '').toLowerCase().includes(q)));
   const opt = [['all', 'All orders'], ...Object.entries(STATUS), ['pay', 'Payments to verify']];
-  return `<section class="card p"><h2>Orders <span class="muted">${list.length} of ${S.orders.length}</span><button class="btn sm" data-act="reload">Refresh</button></h2>
+  return `<section class="card p"><h2>Orders <span class="muted">${list.length} of ${S.orders.length}</span></h2>
   <div class="tools"><input id="ordQ" type="search" placeholder="Search order ID, name, phone, TrxID" value="${esc(ordQuery)}"><select id="ordF">${opt.map(([k, l]) => `<option value="${k}"${ordFilter === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
   ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Order</th><th>Date</th><th>Items</th><th>Payment</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${list.map((o) => `<tr data-act="order" data-id="${esc(o.orderId)}"><td><div class="who"><span class="av">${esc(initials(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.phone)}</small></div></div></td><td data-l="Order">${esc(o.orderId)}</td><td class="hm" data-l="Date">${esc(when(o.createdAt))}</td><td class="hm" data-l="Items">${itemsN(o)}</td><td class="hm" data-l="Payment">${payPill(o)}</td><td class="r" data-l="Total"><b>${money(o.total)}</b></td><td><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div>'}</section>`;
 }
@@ -257,7 +282,7 @@ function orderSheet(id) {
         ${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">Mark as ${STATUS[next]}</button>` : ''}
         ${o.status !== 'cancelled' && o.status !== 'delivered' ? `<button class="btn danger" data-act="status" data-id="${esc(o.orderId)}" data-s="cancelled">Cancel order</button>` : ''}
         ${o.status === 'cancelled' ? `<button class="btn" data-act="status" data-id="${esc(o.orderId)}" data-s="new">Reopen</button>` : ''}
-        ${o.payment === 'online' && o.paymentStatus !== 'paid' ? `<button class="btn" data-act="paid" data-id="${esc(o.orderId)}">Payment received</button>` : ''}
+        ${(o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus !== 'paid' ? `<button class="btn" data-act="paid" data-id="${esc(o.orderId)}">Payment received</button>` : ''}
       </div></div>
     <div class="card"><h2>Customer</h2><dl class="kv">
       <dt>Name</dt><dd>${esc(o.name)}</dd><dt>Phone</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></dd>
@@ -275,7 +300,7 @@ let prodQuery = '';
 function products() {
   const q = prodQuery.toLowerCase();
   const list = S.products.filter((p) => !q || [p.name, p.category].some((x) => String(x || '').toLowerCase().includes(q)));
-  return `<section class="card p"><h2>Products <span class="muted">${list.length} of ${S.products.length}</span><button class="btn primary sm" data-act="newprod">+ Add product</button></h2>
+  return `<section class="card p"><h2>Products <span class="muted">${list.length} of ${S.products.length}</span></h2>
   <div class="tools"><input id="prodQ" type="search" placeholder="Search products or category" value="${esc(prodQuery)}"></div>
   ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Product</th><th>Category</th><th class="r">Price</th><th>Status</th></tr></thead><tbody>${list.map((p) => `<tr data-act="editprod" data-id="${esc(p.id)}"><td><div class="who"><img class="av" src="${esc((p.images && p.images[0]) || p.image || '')}" alt="" loading="lazy"><div><b>${esc(p.name)}</b><small>${esc(p.badge ? {best:'Best seller',trend:'Trending',new:'New'}[p.badge] || '' : '')}</small></div></div></td><td class="hm" data-l="Category">${esc(p.category || '-')}</td><td class="r" data-l="Price"><b>${money(p.price)}</b>${p.oldPrice ? ` <s class="muted">${money(p.oldPrice)}</s>` : ''}</td><td><span class="pill ${p.active === false ? 'off' : 'on'}">${p.active === false ? 'Hidden' : 'Live'}</span></td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty"><b>${S.products.length ? 'No match' : 'No products yet'}</b>${S.products.length ? 'Try another word.' : 'Add your first product, or load sample products to see how the shop looks.'}${S.products.length ? '' : '<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="newprod">+ Add product</button><button class="btn" data-act="seed">Load sample products</button></div>'}</div>`}</section>`;
@@ -346,7 +371,7 @@ function customers() {
 
 /* ======================= COUPONS ======================= */
 function coupons() {
-  return `<section class="card p"><h2>Coupons <button class="btn primary sm" data-act="newcoupon">+ New coupon</button></h2>
+  return `<section class="card p"><h2>Coupons </h2>
   ${S.coupons.length ? `<div class="tw"><table class="rt"><thead><tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Note</th><th>Status</th></tr></thead><tbody>${S.coupons.map((c) => `<tr data-act="editcoupon" data-code="${esc(c.code)}"><td><b>${esc(c.code)}</b></td><td data-l="Discount">${c.type === 'flat' ? money(c.value) + ' off' : c.value + '% off'}</td><td class="hm" data-l="Minimum">${money(c.min)}</td><td class="hm">${esc(c.note || '')}</td><td><span class="pill ${c.active === false ? 'off' : 'on'}">${c.active === false ? 'Off' : 'Active'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No coupons</b>Create a code your customers can use at checkout.</div>'}</section>`;
 }
 
@@ -381,8 +406,6 @@ function settings() {
   const st = S.settings || {};
   const val = (k, fb = '') => esc(st[k] ?? CONFIG[k] ?? fb);
   const soc = (k) => esc(st[k] ?? CONFIG.social?.[k] ?? '');
-  const meths = Array.isArray(st.payMethods) && st.payMethods.length ? st.payMethods : CONFIG.payment.methods;
-  const online = typeof st.payOnline === 'boolean' ? st.payOnline : CONFIG.payment.online;
   const notices = Array.isArray(st.notices) && st.notices.length ? st.notices : CONFIG.notices;
   const dh = st.deliveryDhaka ?? CONFIG.delivery.dhaka;
   const dout = st.deliveryOutside ?? CONFIG.delivery.outside;
@@ -395,31 +418,73 @@ function settings() {
     <section class="card p"><h2>Social media links</h2><small class="muted">Only the filled ones show as icons in the footer.</small><div style="height:10px"></div>
       ${['facebook', 'instagram', 'youtube', 'tiktok'].map((k) => `<label class="fld"><span>${k[0].toUpperCase() + k.slice(1)}</span><input name="${k}" type="url" value="${soc(k)}" placeholder="https://"></label>`).join('')}</section>
     <section class="card p"><h2>Delivery charge (Tk)</h2><div class="row2"><label class="fld"><span>Inside Dhaka</span><input name="deliveryDhaka" type="number" min="0" value="${esc(dh)}"></label><label class="fld"><span>Outside Dhaka</span><input name="deliveryOutside" type="number" min="0" value="${esc(dout)}"></label></div></section>
-    <section class="card p"><h2>Online payment</h2>
-      <div class="toggle"><div><b>Accept bKash / Nagad / Rocket</b><small>Customers send money, then enter the TrxID. You confirm it in Orders.</small></div><button type="button" class="sw" id="payOnline" role="switch" aria-checked="${online}"></button></div>
-      <div id="pmRows">${meths.map((m) => pmRow(m)).join('')}</div>
-      <button type="button" class="btn sm" data-act="addpm">+ Add method</button></section>
     <section class="card p"><h2>Notice bar on the home page</h2><label class="fld"><span>One message per line</span><textarea name="notices" style="min-height:110px">${esc(notices.join('\n'))}</textarea></label></section>
     <section class="card p"><h2>Product page</h2><div class="toggle"><div><b>Show how many people saved a product</b><small>"12 people have saved this to their wishlist" on the product page.</small></div><button type="button" class="sw" id="showWish" role="switch" aria-checked="${st.showWishCount !== false}"></button></div></section>
     </div><button class="btn primary block" type="submit" id="saveSet" style="margin-top:4px">Save settings</button>
   </form>
   <section class="card p" style="margin-top:16px"><h2>Security checklist</h2><p class="muted">Admin email check: ${CONFIG.adminEmail ? '<b>on</b> (' + esc(CONFIG.adminEmail) + ')' : '<b>off</b>. Set <code>adminEmail</code> in js/config.js.'}<br>Firestore rules: publish <code>firestore.rules.secure</code> (with your admin email) before real customers use the shop.</p></section>`;
 }
+
+const FAKE = /^(0170000|0180000|0190000)/;
+function payments() {
+  const st = S.settings || {};
+  const meths = Array.isArray(st.payMethods) && st.payMethods.length ? st.payMethods : CONFIG.payment.methods;
+  const online = typeof st.payOnline === 'boolean' ? st.payOnline : CONFIG.payment.online;
+  const gw = st.gateway || CONFIG.payment.gateway || {};
+  const prov = gw.provider || 'sslcommerz';
+  return `<form id="payForm"><div class="set-grid">
+    <section class="card p"><h2>Pay by mobile banking (manual)</h2>
+      <div class="toggle"><div><b>Accept bKash, Nagad and Rocket</b><small>The customer sends money to your number, then types the TrxID. You check it in Orders and tap "Payment received".</small></div><button type="button" class="sw" id="payOnline" role="switch" aria-checked="${online}"></button></div>
+      <div id="pmRows">${meths.map((m) => pmRow(m)).join('')}</div>
+      <button type="button" class="btn sm" data-act="addpm">+ Add method</button>
+      ${meths.some((m) => FAKE.test(m.number || '')) ? '<div class="banner" style="margin:14px 0 0;box-shadow:none">These look like sample numbers. Replace them with your real bKash, Nagad and Rocket numbers.</div>' : ''}</section>
+    <section class="card p"><h2>Payment gateway (automatic)</h2>
+      <div class="toggle"><div><b>Let customers pay on a secure payment page</b><small>Needs a small server of yours that talks to the provider. Your secret keys stay on that server, never here.</small></div><button type="button" class="sw" id="gwOn" role="switch" aria-checked="${!!gw.enabled}"></button></div>
+      <label class="fld"><span>Provider</span><select id="gwProv">${[['sslcommerz', 'SSLCommerz'], ['bkash', 'bKash (tokenized)'], ['nagad', 'Nagad'], ['aamarpay', 'aamarPay'], ['stripe', 'Stripe'], ['custom', 'Other / custom']].map(([k, l]) => `<option value="${k}"${prov === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="fld"><span>Button text at checkout</span><input id="gwLabel" maxlength="40" value="${esc(gw.label || 'Card or mobile banking')}"></label>
+      <div class="row2"><label class="fld"><span>Mode</span><select id="gwMode"><option value="sandbox"${gw.mode !== 'live' ? ' selected' : ''}>Test (sandbox)</option><option value="live"${gw.mode === 'live' ? ' selected' : ''}>Live</option></select></label>
+      <label class="fld"><span>Store ID or public key</span><input id="gwKey" value="${esc(gw.publicKey || '')}" placeholder="Public value only"></label></div>
+      <label class="fld"><span>Your payment server address</span><input id="gwUrl" type="url" value="${esc(gw.url || '')}" placeholder="https://pay.yourshop.workers.dev/start"><small>When a customer chooses this option, the shop sends the order here and expects a payment page address back. See docs/PAYMENT_GATEWAY.md.</small></label></section>
+    </div><button class="btn primary block" type="submit" id="savePay" style="margin-top:4px">Save payment settings</button></form>`;
+}
+
+const EVENTS = [['order.created', 'A new order is placed'], ['order.status', 'An order status changes'], ['message.created', 'A customer sends a message']];
+function integrations() {
+  const list = S.settings.integrations || [];
+  return `<section class="card"><h2>Connected websites and APIs <span class="muted">${list.length}</span></h2>
+  <div class="tools"><span class="muted">Each connection receives a small JSON message when something happens in your shop (for example to update a spreadsheet, send an SMS or tell a courier service). Do not put secret passwords here: these addresses are saved in public shop settings.</span></div>
+  ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Name</th><th>Address</th><th>Sends when</th><th>Status</th></tr></thead><tbody>${list.map((h, i) => `<tr data-act="edithook" data-i="${i}"><td><b>${esc(h.name)}</b></td><td class="hm" data-l="Address">${esc(h.url.replace(/^https?:\/\//, '').slice(0, 42))}</td><td data-l="Events">${(h.events || []).map((e) => `<span class="pill">${esc(e)}</span>`).join(' ') || '-'}</td><td><span class="pill ${h.enabled === false ? 'off' : 'on'}">${h.enabled === false ? 'Off' : 'Active'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>Nothing connected yet</b>Add a connection to send your orders to another website or tool.<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="newhook">+ Add connection</button></div></div>'}</section>`;
+}
+function hookSheet(i) {
+  const h = i === '' ? { enabled: true, events: ['order.created'] } : S.settings.integrations[Number(i)];
+  openSheet(i === '' ? 'New connection' : 'Edit connection', `<form id="hookForm" data-i="${i}">
+    <label class="fld"><span>Name</span><input name="name" required maxlength="40" value="${esc(h.name || '')}" placeholder="e.g. Orders to Google Sheet"></label>
+    <label class="fld"><span>Address that receives the data (URL)</span><input name="url" type="url" required value="${esc(h.url || '')}" placeholder="https://"></label>
+    <div class="fld"><span>Send a message when</span>${EVENTS.map(([k, l]) => `<label class="toggle" style="padding:6px 0"><span>${l}</span><input type="checkbox" name="ev" value="${k}"${(h.events || []).includes(k) ? ' checked' : ''}></label>`).join('')}</div>
+    <div class="row2"><label class="fld"><span>Header name (optional)</span><input name="headerName" value="${esc(h.headerName || '')}" placeholder="X-Api-Key"></label><label class="fld"><span>Header value (optional)</span><input name="headerValue" value="${esc(h.headerValue || '')}"></label></div>
+    <small class="muted" style="display:block;margin:-6px 0 14px">With a header, the other site must allow requests from this shop (CORS). Without one the message is sent but its answer cannot be read.</small>
+    <div class="toggle"><div><b>Active</b></div><button type="button" class="sw" id="hookOn" role="switch" aria-checked="${h.enabled !== false}"></button></div>
+    <div class="actions"><button class="btn primary" type="submit">Save connection</button><button class="btn" type="button" data-act="testhook">Send a test</button>${i !== '' ? '<button class="btn danger" type="button" data-act="delhook">Delete</button>' : ''}</div></form>`);
+}
+
 const pmRow = (m = {}) => `<div class="pm"><input data-pm="name" placeholder="Name" value="${esc(m.name || '')}"><input data-pm="number" placeholder="Number" value="${esc(m.number || '')}"><input data-pm="color" type="color" value="${esc(m.color || '#5b3fd9')}"></div>`;
 
 async function saveSettings(form, btn) {
   const f = new FormData(form);
   const patch = {};
-  ['address', 'hotline', 'whatsapp', 'email', 'facebook', 'instagram', 'youtube', 'tiktok'].forEach((k) => (patch[k] = String(f.get(k) || '').trim()));
-  patch.deliveryDhaka = Number(f.get('deliveryDhaka')) || 0;
-  patch.deliveryOutside = Number(f.get('deliveryOutside')) || 0;
-  patch.notices = String(f.get('notices') || '').split('\n').map((x) => x.trim()).filter(Boolean);
-  patch.payOnline = $('#payOnline').getAttribute('aria-checked') === 'true';
-  patch.showWishCount = $('#showWish').getAttribute('aria-checked') === 'true';
-  patch.payMethods = [...document.querySelectorAll('#pmRows .pm')].map((r, i) => {
-    const name = r.querySelector('[data-pm=name]').value.trim();
-    return { id: (name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'm' + i), name, number: r.querySelector('[data-pm=number]').value.trim(), color: r.querySelector('[data-pm=color]').value };
-  }).filter((m) => m.name && m.number);
+  ['address', 'hotline', 'whatsapp', 'email', 'facebook', 'instagram', 'youtube', 'tiktok'].forEach((k) => { if (f.has(k)) patch[k] = String(f.get(k) || '').trim(); });
+  if (f.has('deliveryDhaka')) { patch.deliveryDhaka = Number(f.get('deliveryDhaka')) || 0; patch.deliveryOutside = Number(f.get('deliveryOutside')) || 0; }
+  if (f.has('notices')) patch.notices = String(f.get('notices') || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  if ($('#showWish')) patch.showWishCount = $('#showWish').getAttribute('aria-checked') === 'true';
+  if ($('#payOnline')) {
+    patch.payOnline = $('#payOnline').getAttribute('aria-checked') === 'true';
+    patch.payMethods = [...document.querySelectorAll('#pmRows .pm')].map((r, i) => {
+      const name = r.querySelector('[data-pm=name]').value.trim();
+      return { id: (name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'm' + i), name, number: r.querySelector('[data-pm=number]').value.trim(), color: r.querySelector('[data-pm=color]').value };
+    }).filter((m) => m.name && m.number);
+    patch.gateway = { enabled: $('#gwOn').getAttribute('aria-checked') === 'true', provider: $('#gwProv').value, label: $('#gwLabel').value.trim(), mode: $('#gwMode').value, publicKey: $('#gwKey').value.trim(), url: $('#gwUrl').value.trim() };
+    if (patch.gateway.enabled && !/^https:\/\//.test(patch.gateway.url)) { toast('Enter your payment server address (it must start with https://)', true); return; }
+  }
   busy(btn, true);
   try {
     await db.saveSettings(patch);
@@ -464,6 +529,7 @@ document.addEventListener('click', async (e) => {
     else if (act === 'status') {
       busy(el, true);
       await db.updateOrder(id, { status: el.dataset.s });
+      db.fireHooks('order.status', { orderId: id, status: el.dataset.s });
       S.orders.find((o) => o.orderId === id).status = el.dataset.s;
       toast('Order updated'); closeSheet(); render();
     } else if (act === 'paid') {
@@ -508,6 +574,24 @@ document.addEventListener('click', async (e) => {
       await db.deleteMessage(id);
       S.messages = S.messages.filter((m) => m.id !== id);
       toast('Message deleted'); closeSheet(); render();
+    } else if (act === 'newhook') hookSheet('');
+    else if (act === 'edithook') hookSheet(el.dataset.i);
+    else if (act === 'delhook') {
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to delete'; return; }
+      const list = (S.settings.integrations || []).filter((_, k) => k !== Number($('#hookForm').dataset.i));
+      await db.saveSettings({ integrations: list });
+      S.settings.integrations = list;
+      toast('Connection deleted'); closeSheet(); render();
+    } else if (act === 'testhook') {
+      const f = new FormData($('#hookForm'));
+      const h = { url: String(f.get('url')).trim(), headerName: String(f.get('headerName') || '').trim(), headerValue: String(f.get('headerValue') || '').trim() };
+      if (!/^https?:\/\//.test(h.url)) { toast('Enter the address first', true); return; }
+      busy(el, true);
+      try {
+        const r = await db.sendHook(h, 'test', { message: 'Test message from your shop admin', orderId: 'KK000000' });
+        toast(r.status ? 'Sent. They answered ' + r.status : 'Sent. (The other site cannot be read, so check that it received it.)');
+      } catch { toast('Could not reach that address (blocked or wrong)', true); }
+      busy(el, false);
     } else if (act === 'addpm') $('#pmRows').insertAdjacentHTML('beforeend', pmRow());
   } catch (ex) {
     busy(el, false);
@@ -526,7 +610,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261220144522');
+    const { shrinkImage } = await import('../js/util.js?v=20261220151539');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }
@@ -569,7 +653,18 @@ document.addEventListener('submit', async (e) => {
       for (const p of S.products.filter((x) => (x.category || '') === old)) await db.saveProduct({ id: p.id, category: nu });
       await refreshProducts();
       toast('Category renamed'); closeSheet(); render();
-    } else if (form.id === 'setForm') await saveSettings(form, btn);
+    } else if (form.id === 'setForm' || form.id === 'payForm') await saveSettings(form, btn);
+    else if (form.id === 'hookForm') {
+      const f = new FormData(form);
+      const h = { name: String(f.get('name')).trim(), url: String(f.get('url')).trim(), events: f.getAll('ev'), headerName: String(f.get('headerName') || '').trim(), headerValue: String(f.get('headerValue') || '').trim(), enabled: $('#hookOn').getAttribute('aria-checked') === 'true' };
+      if (!h.events.length) { toast('Choose when to send a message', true); return; }
+      const list = [...(S.settings.integrations || [])];
+      if (form.dataset.i === '') list.push(h); else list[Number(form.dataset.i)] = h;
+      busy(btn, true);
+      await db.saveSettings({ integrations: list });
+      S.settings.integrations = list;
+      toast('Connection saved'); closeSheet(); render();
+    }
   } catch (ex) {
     busy(btn, false);
     toast('Failed (' + errCode(ex) + ')', true);

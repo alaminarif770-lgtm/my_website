@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261220144522';
-import { SEED, starterProducts } from './catalog.js?v=20261220144522';
-import { loadFeeds } from './feeds.js?v=20261220144522';
+import { CONFIG } from './config.js?v=20261220151539';
+import { SEED, starterProducts } from './catalog.js?v=20261220151539';
+import { loadFeeds } from './feeds.js?v=20261220151539';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -132,15 +132,40 @@ export async function deleteProduct(id) {
 }
 
 /* ---------- অর্ডার ---------- */
+
+/* ---------- webhooks: tell other websites or APIs about shop events (set up in /admin/ > Integrations) ---------- */
+export async function sendHook(h, event, data) {
+  const body = JSON.stringify({ event, shop: CONFIG.siteName || 'Kenakata', time: new Date().toISOString(), data });
+  const withHeader = !!(h.headerName && h.headerValue);
+  const res = await fetch(h.url, {
+    method: 'POST',
+    mode: withHeader ? 'cors' : 'no-cors', // no-cors cannot read the answer but never needs the other site to allow us
+    keepalive: true,
+    headers: withHeader ? { 'Content-Type': 'application/json', [h.headerName]: h.headerValue } : { 'Content-Type': 'text/plain' },
+    body
+  });
+  return withHeader ? { ok: res.ok, status: res.status } : { ok: true, status: 0 };
+}
+export function fireHooks(event, data) {
+  try {
+    const list = (cachedSettings().integrations || []).filter((h) => h && h.enabled !== false && h.url && (h.events || []).includes(event));
+    list.forEach((h) => sendHook(h, event, data).catch(() => {}));
+  } catch {
+    /* hooks must never break an order */
+  }
+}
+
 export async function placeOrder(order) {
   if (isDemo) {
     const list = LS.get('kk_orders', []);
     list.unshift(order);
     LS.set('kk_orders', list);
+    fireHooks('order.created', order);
     return;
   }
   const { fs, db } = await fb();
   await fs.setDoc(fs.doc(db, 'orders', order.orderId), order);
+  fireHooks('order.created', order);
 }
 
 export async function getOrders() {
@@ -401,6 +426,7 @@ export function applySettings(st) {
   if (Array.isArray(st.notices) && st.notices.some(Boolean)) CONFIG.notices = st.notices;
   if (typeof st.payOnline === 'boolean') CONFIG.payment = { ...CONFIG.payment, online: st.payOnline };
   if (Array.isArray(st.payMethods) && st.payMethods.length) CONFIG.payment = { ...CONFIG.payment, methods: st.payMethods };
+  if (st.gateway && typeof st.gateway === 'object') CONFIG.payment = { ...CONFIG.payment, gateway: st.gateway };
   ['hotline', 'email', 'whatsapp', 'address'].forEach((k) => { if (st[k]) CONFIG[k] = st[k]; });
 }
 export const cachedSettings = () => ({ ...DEFAULT_SETTINGS, ...LS.get('kk_settings', {}) });
@@ -521,10 +547,12 @@ export async function sendMessage(msg) {
     const list = LS.get('kk_messages', []);
     list.unshift(data);
     LS.set('kk_messages', list);
+    fireHooks('message.created', data);
     return;
   }
   const { fs, db } = await fb();
   await fs.addDoc(fs.collection(db, 'messages'), data);
+  fireHooks('message.created', data);
 }
 
 

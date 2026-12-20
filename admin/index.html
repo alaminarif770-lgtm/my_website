@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261220144522">
+  <link rel="stylesheet" href="admin.css?v=20261220151539">
 </head>
 <body>
-  <main class="login" id="loginView">
+  <div class="splash" id="splash"><span class="mark">K</span><i class="spin lg"></i></div>
+  <main class="login" id="loginView" hidden>
     <form class="login-card" id="loginForm">
       <div class="login-brand"><span class="mark">K</span><div><strong>Kenakata</strong><small>Admin panel</small></div></div>
       <p class="muted" id="loginHint"></p>
@@ -31,6 +32,7 @@
       <a class="side-brand" href="#dashboard"><span class="mark">K</span><span><strong>Kenakata</strong><small>Admin panel</small></span></a>
       <nav class="side-nav" id="tabs"></nav>
       <div class="side-foot">
+        <div class="side-user"><span class="avatar" id="sideAv">A</span><span><b id="sideName">Admin</b><small>Store owner</small></span></div>
         <a class="side-link" href="../" target="_blank" rel="noopener"><span data-i="shop"></span>View shop</a>
         <button class="side-link" id="logoutBtn" type="button"><span data-i="out"></span>Sign out</button>
       </div>
@@ -45,7 +47,7 @@
           <div class="pop-wrap"><button class="avatar" id="meBtn" type="button" aria-label="Account"></button><div class="pop" id="mePop" hidden></div></div>
         </div>
       </header>
-      <section class="band"><h1 id="pgTitle">Dashboard</h1><p class="crumb" id="pgCrumb"></p></section>
+      <section class="band"><div><h1 id="pgTitle">Dashboard</h1><p class="crumb" id="pgCrumb"></p></div><div class="band-r" id="pgActions"></div></section>
       <main class="view" id="view" aria-live="polite"></main>
     </div>
   </div>
@@ -54,6 +56,6 @@
   <aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></aside>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=20261220144522"></script>
+  <script type="module" src="app.js?v=20261220151539"></script>
 </body>
 </html>

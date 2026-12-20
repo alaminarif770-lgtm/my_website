@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261220144522';
-import * as db from './db.js?v=20261220144522';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261220144522';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261220144522';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261220144522';
-import { productUrl } from './ui.js?v=20261220144522';
-import { icon } from './icons.js?v=20261220144522';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261220144522';
+import { CONFIG } from './config.js?v=20261220151539';
+import * as db from './db.js?v=20261220151539';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261220151539';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261220151539';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261220151539';
+import { productUrl } from './ui.js?v=20261220151539';
+import { icon } from './icons.js?v=20261220151539';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261220151539';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;
@@ -106,6 +106,7 @@ function shell() {
           <fieldset class="pay-methods"><legend>Payment method</legend>
             <label class="pm on"><input type="radio" name="pay" value="cod" checked>${icon('cash', 20)}<span><strong>Cash on Delivery</strong><em>Pay when you receive the item</em></span></label>
             ${CONFIG.payment?.online ? `<label class="pm"><input type="radio" name="pay" value="online">${icon('shield', 20)}<span><strong>Online payment</strong><em>bKash, Nagad or Rocket</em></span></label>` : ''}
+            ${gwOn() ? `<label class="pm"><input type="radio" name="pay" value="gateway">${icon('shield', 20)}<span><strong>${esc(CONFIG.payment.gateway.label || 'Card or mobile banking')}</strong><em>Pay securely on the payment page</em></span></label>` : ''}
           </fieldset>
           <div class="online-box hide" id="onlineBox">
             <div class="om-tabs" id="omTabs">${(CONFIG.payment?.methods || []).map((m, i) => `<button type="button" data-om="${m.id}" aria-pressed="${i === 0}" style="--mc:${m.color}">${m.name}</button>`).join('')}</div>
@@ -253,6 +254,7 @@ function prefill() {
   }
 }
 
+const gwOn = () => !!(CONFIG.payment?.gateway?.enabled && CONFIG.payment.gateway.url);
 /* ---------- online payment (test mode: manual TrxID check) ---------- */
 let payId = (CONFIG.payment?.methods || [])[0]?.id;
 const payMode = () => document.querySelector('input[name="pay"]:checked')?.value || 'cod';
@@ -352,6 +354,9 @@ async function submitOrder(e) {
     order.trxId = trx;
     order.payFrom = normalizePhone(snd);
     order.paymentStatus = 'pending';
+  } else if (payMode() === 'gateway') {
+    order.payMethod = CONFIG.payment.gateway.label || 'Online gateway';
+    order.paymentStatus = 'awaiting';
   } else order.paymentStatus = 'cod';
 
   const btn = $('#placeBtn');
@@ -388,6 +393,24 @@ async function submitOrder(e) {
   saveCart(cart);
   coupon = null;
   setCouponCode('');
+  if (order.payment === 'gateway') {
+    // the payment server (see docs/PAYMENT_GATEWAY.md) answers with the page where the customer pays
+    try {
+      const r = await fetch(CONFIG.payment.gateway.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.orderId, total: order.total, name: order.name, phone: order.phone, email: order.email || '', mode: CONFIG.payment.gateway.mode || 'sandbox', returnUrl: new URL('cart.html', location.href).href })
+      });
+      const j = await r.json();
+      if (j && j.redirectUrl) {
+        location.href = j.redirectUrl;
+        return;
+      }
+    } catch {
+      /* fall through to the order-received page */
+    }
+    toast('The payment page could not open. Your order is saved and we will contact you.');
+  }
   shell();
   scrollTo({ top: 0 });
 }
