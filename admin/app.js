@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261220092740';
-import * as db from '../js/db.js?v=20261220092740';
+import { CONFIG } from '../js/config.js?v=20261220093146';
+import * as db from '../js/db.js?v=20261220093146';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,7 +122,7 @@ async function loadAll() {
   S.errors = {};
   await Promise.all(
     Object.entries(jobs).map(async ([k, p]) => {
-      try { S[k] = await p; } catch (e) { S.errors[k] = errCode(e); console.warn(k, e); }
+      try { S[k] = await Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]); } catch (e) { S.errors[k] = errCode(e); console.warn(k, e); }
     })
   );
   S.products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -526,7 +526,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261220092740');
+    const { shrinkImage } = await import('../js/util.js?v=20261220093146');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }

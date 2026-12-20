@@ -44,7 +44,7 @@ export const CONFIG = {
   },
 
   // Only this email may use /admin/. Leave empty to let any signed-in Firebase user in (not safe for a real shop).
-  adminEmail: '',
+  adminEmail: '1573@admin.com',
 
   // ডেমো মোডে অ্যাডমিন পাসওয়ার্ড (শুধু Firebase সংযুক্ত না থাকলে কাজ করে)
   demoAdminPassword: 'admin123',
