@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261221070621';
-import * as db from '../js/db.js?v=20261221070621';
+import { CONFIG } from '../js/config.js?v=20261221151157';
+import * as db from '../js/db.js?v=20261221151157';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -129,6 +129,7 @@ async function loadAll() {
     purchases: db.colList('purchases'),
     keys: db.isDemo ? Promise.resolve(JSON.parse(localStorage.getItem('kk_keys') || '{}')) : db.colList('private').then((l) => (l.find((x) => x.id === 'keys') || {}))
   };
+  X.load.forEach(([k, fn]) => { jobs[k] = fn(); });
   S.errors = {};
   await Promise.all(
     Object.entries(jobs).map(async ([k, p]) => {
@@ -143,21 +144,22 @@ async function loadAll() {
 /* ---------- router ---------- */
 const NAV = [
   ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
-  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift']]],
+  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail']]],
-  ['Money', [['transactions', 'Transactions', 'receipt'], ['payments', 'Payment setup', 'cash']]],
+  ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
   ['Stock', [['inventory', 'Inventory', 'wh']]],
   ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  finance: 'Real profit after buying price, courier and expenses.', abandoned: 'People who typed a phone number but did not order.', trash: 'Deleted orders stay here for 30 days.',
   analytics: 'Sales, profit and growth for any period.', calls: 'Take orders over the phone and follow up.', transactions: 'Every payment, verified and reconciled.', inventory: 'Stock, suppliers, warehouses and purchases.',
   dashboard: 'Here is how your shop is doing.', orders: 'Confirm, ship and track every order.', products: 'Add, edit and hide what you sell.', categories: 'Group your products so customers find them.',
   coupons: 'Discount codes for your customers.', customers: 'People who ordered or created an account.', messages: 'Questions sent from the Help page.',
   payments: 'How customers pay you.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
 };
 const ACTIONS = {
-  get calls() { return X.actions.calls || ''; }, get analytics() { return X.actions.analytics || ''; }, get transactions() { return X.actions.transactions || ''; }, get inventory() { return X.actions.inventory || ''; },
+  get finance() { return X.actions.finance || ''; }, get calls() { return X.actions.calls || ''; }, get analytics() { return X.actions.analytics || ''; }, get transactions() { return X.actions.transactions || ''; }, get inventory() { return X.actions.inventory || ''; },
   dashboard: '<a class="btn" href="../" target="_blank" rel="noopener">View shop</a>', orders: '<button class="btn" data-act="reload">Refresh</button>', products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
   coupons: '<button class="btn primary" data-act="newcoupon">+ New coupon</button>', integrations: '<button class="btn primary" data-act="newhook">+ Add connection</button>', customers: '<button class="btn" data-act="reload">Refresh</button>', messages: '<button class="btn" data-act="reload">Refresh</button>'
 };
@@ -201,7 +203,7 @@ function render() {
   const errHtml = errs.length ? `<div class="banner bad"><b>Could not load: ${errs.map(([e, c]) => `${e} (${esc(c)})`).join(', ')}.</b> If this says permission-denied, check the Firestore rules and sign in with the admin email. <button class="btn sm" data-act="reload" style="margin-left:8px">Retry</button></div>` : '';
   const warn = !db.isDemo && !CONFIG.adminEmail ? '<div class="banner"><b>Security:</b> <code>adminEmail</code> is empty in js/config.js, so any signed-in customer can open this panel. Set it, and publish the secure Firestore rules.</div>' : '';
   if (!S.loaded) { v.innerHTML = '<div class="skel"></div>'.repeat(4); return; }
-  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, payments, integrations, settings, ...X.views }[k] || dashboard)() + (X.extra[k] ? X.extra[k]() : '');
+  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, payments, integrations, settings, ...X.views }[k] || dashboard)() + Object.entries(X.extra).filter(([n]) => n === k || n.startsWith(k + '_')).map(([, f]) => f()).join('');
   paintIcons(v);
 }
 
@@ -559,6 +561,7 @@ document.addEventListener('click', async (e) => {
       toast('Payment marked as received'); orderSheet(id); render();
     } else if (act === 'delorder') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to delete for good'; return; }
+      if (X.beforeDelete) await X.beforeDelete(S.orders.find((o) => o.orderId === id));
       await db.deleteOrder(id);
       S.orders = S.orders.filter((o) => o.orderId !== id);
       toast('Order deleted'); closeSheet(); render();
@@ -630,7 +633,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261221070621');
+    const { shrinkImage } = await import('../js/util.js?v=20261221151157');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }
@@ -702,9 +705,11 @@ async function refreshProducts() {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261221070621').then((m) => m.init(ctx));
-import('./calls.js?v=20261221070621').then((m) => m.init(ctx));
-import('./crm.js?v=20261221070621').then((m) => m.init(ctx));
-import('./transactions.js?v=20261221070621').then((m) => m.init(ctx));
-import('./inventory.js?v=20261221070621').then((m) => m.init(ctx));
-import('./courier.js?v=20261221070621').then((m) => m.init(ctx));
+import('./analytics.js?v=20261221151157').then((m) => m.init(ctx));
+import('./calls.js?v=20261221151157').then((m) => m.init(ctx));
+import('./crm.js?v=20261221151157').then((m) => m.init(ctx));
+import('./transactions.js?v=20261221151157').then((m) => m.init(ctx));
+import('./inventory.js?v=20261221151157').then((m) => m.init(ctx));
+import('./courier.js?v=20261221151157').then((m) => m.init(ctx));
+import('./ops.js?v=20261221151157').then((m) => m.init(ctx));
+import('./hub.js?v=20261221151157').then((m) => m.init(ctx));

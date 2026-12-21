@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261221070621';
-import * as db from './db.js?v=20261221070621';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261221070621';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261221070621';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261221070621';
-import { productUrl } from './ui.js?v=20261221070621';
-import { icon } from './icons.js?v=20261221070621';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261221070621';
+import { CONFIG } from './config.js?v=20261221151157';
+import * as db from './db.js?v=20261221151157';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261221151157';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261221151157';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261221151157';
+import { productUrl } from './ui.js?v=20261221151157';
+import { icon } from './icons.js?v=20261221151157';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261221151157';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;
@@ -285,6 +285,22 @@ document.addEventListener('click', (e) => {
 window.addEventListener('kk:totals', paintPay);
 
 /* ---------- অর্ডার পাঠানো ---------- */
+let leadTimer;
+function saveLead() {
+  clearTimeout(leadTimer);
+  leadTimer = setTimeout(() => {
+    try {
+      const f = $('#checkout');
+      if (!f || !isValidPhone(f.phone.value)) return;
+      const ls = lines();
+      if (!ls.length) return;
+      const phone = normalizePhone(f.phone.value);
+      db.colSave('abandoned', phone, { phone, name: f.name.value.trim().slice(0, 100), items: ls.map((l) => ({ id: l.p.id, name: l.p.name, price: Number(l.p.price), qty: l.qty })), total: subtotal(), updatedAt: Date.now() }).catch(() => {});
+    } catch { /* never block checkout */ }
+  }, 800);
+}
+document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#checkout') && ['phone', 'name'].includes(e.target.name)) saveLead(); });
+
 async function submitOrder(e) {
   e.preventDefault();
   if (placing) return;
@@ -360,11 +376,17 @@ async function submitOrder(e) {
   } else order.paymentStatus = 'cod';
 
   const btn = $('#placeBtn');
+  const blocked = (db.cachedSettings().blocked || []).map(normalizePhone);
+  if (blocked.includes(order.phone)) {
+    toast('Sorry, we cannot take this order online. Please call us.');
+    return;
+  }
   placing = true;
   btn.disabled = true;
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
+    try { (await import('./track.js?v=20261221151157')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

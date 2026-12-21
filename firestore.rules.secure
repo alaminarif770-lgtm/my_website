@@ -81,9 +81,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Lost carts: customers may leave their phone, name and cart; only admin reads them
+    match /abandoned/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['phone', 'name', 'items', 'total', 'updatedAt'])
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 15;
+      allow read, delete: if isAdmin();
+    }
+
     // Admin-only records: call orders, customer notes, stock, suppliers, warehouses, purchases, private keys
     match /{coll}/{id} {
-      allow read, write: if isAdmin() && coll in ['calls', 'crm', 'stockLog', 'suppliers', 'warehouses', 'purchases', 'private'];
+      allow read, write: if isAdmin() && coll in ['calls', 'crm', 'stockLog', 'suppliers', 'warehouses', 'purchases', 'private', 'expenses', 'trash'];
     }
   }
 }

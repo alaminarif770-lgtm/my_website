@@ -29,7 +29,7 @@ function orderBox(o) {
 
 export function init(ctx) {
   c = ctx;
-  c.X.extra.integrations = card;
+  c.X.extra.integrations_courier = card;
   c.X.orderExtra.push(orderBox);
   c.X.forms.courierForm = async (form, btn) => {
     const f = Object.fromEntries(new FormData(form));

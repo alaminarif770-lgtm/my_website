@@ -78,6 +78,7 @@ function view() {
 export function init(ctx) {
   c = ctx;
   c.X.views.calls = view;
+  c.openCall = (pre) => { sheet(pre); lines = (pre.items || []).map((i) => ({ id: i.id, qty: i.qty })); if (!lines.length) lines = [{ id: '', qty: 1 }]; paint(); };
   c.X.actions.calls = '<button class="btn primary" data-act="cl-new">+ New call</button>';
   c.X.acts['cl-new'] = () => sheet();
   c.X.acts['cl-open'] = (el) => sheet(c.S.calls.find((x) => x.id === el.dataset.id));
