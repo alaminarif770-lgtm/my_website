@@ -305,3 +305,24 @@ input[type=checkbox] { width: 18px; min-height: 18px; accent-color: var(--brand)
 .empty { padding: 56px 16px; }
 .empty b { font-size: 16px; }
 .side-user .avatar { display: grid; place-items: center; }
+
+/* analytics, kpis, charts */
+.kps { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
+@media (min-width: 900px) { .kps { grid-template-columns: repeat(4, 1fr); } }
+.kp { background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.kp span { font-size: 12px; font-weight: 600; color: var(--mute); }
+.kp b { font-size: 22px; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.kp em { font-style: normal; font-size: 12.5px; font-weight: 700; } .kp em small { font-weight: 500; color: var(--mute); }
+.kp em.up { color: var(--ok); } .kp em.down { color: var(--bad); }
+.qrow { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
+@media (min-width: 900px) { .qrow { grid-template-columns: repeat(4, 1fr); } }
+.qs { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #f6f4fd; border-left: 3px solid var(--brand); font-size: 13px; } .qs span { color: var(--mute); }
+.chart { width: 100%; height: auto; display: block; }
+.chart .gl { stroke: var(--line); stroke-width: 1; } .chart .gt { fill: var(--mute); font-size: 10.5px; }
+.cb { padding: 8px 16px 16px; }
+.donut { display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: center; }
+.donut svg { width: 130px; height: 130px; } .donut .dn { font-size: 22px; font-weight: 700; fill: var(--ink); }
+.donut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.donut li { display: flex; align-items: center; gap: 8px; } .donut li i { width: 10px; height: 10px; flex: none; } .donut li b { margin-left: auto; }
+.dg.mid .card h2 .muted { font-size: 12px; font-weight: 500; }
+@media print { .side, .top, .tools, .scrim, #pgActions { display: none !important; } }

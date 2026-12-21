@@ -27,7 +27,7 @@ for f in glob.glob('admin/*.html'):
     if n != s: open(f, 'w').write(n)
 for f in glob.glob('admin/*.js'):
     s = open(f).read()
-    n = re.sub(r"((?:from|import\()\s*['\"]\.\./js/[^'\"?]+\.js)(?:\?v=\w+)?(['\"])", rf'\1?v={V}\2', s)
+    n = re.sub(r"((?:from|import\()\s*['\"]\.{1,2}/(?:js/)?[^'\"?]+\.js)(?:\?v=\w+)?(['\"])", rf'\1?v={V}\2', s)
     if n != s: open(f, 'w').write(n)
 json.dump({'v': V}, open('version.json', 'w'))
 print('version', V)

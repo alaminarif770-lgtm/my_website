@@ -1,11 +1,12 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261220151539';
-import { icon } from './icons.js?v=20261220151539';
-import { qtyOf } from './cart.js?v=20261220151539';
+import { esc, num, money, BADGES } from './util.js?v=20261221070621';
+import { icon } from './icons.js?v=20261221070621';
+import { qtyOf } from './cart.js?v=20261221070621';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
-export const inStock = () => true;
+// A product is sold out only when the admin turned on stock tracking for it and the count reached zero.
+export const inStock = (p) => !(p && p.trackStock && Number(p.stock) <= 0);
 export const hasOffer = (p) => Number(p.oldPrice) > Number(p.price);
 export const discountPct = (p) => (hasOffer(p) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
 

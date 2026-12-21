@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261220151539';
-import { SEED, starterProducts } from './catalog.js?v=20261220151539';
-import { loadFeeds } from './feeds.js?v=20261220151539';
+import { CONFIG } from './config.js?v=20261221070621';
+import { SEED, starterProducts } from './catalog.js?v=20261221070621';
+import { loadFeeds } from './feeds.js?v=20261221070621';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -649,4 +649,41 @@ export async function deleteMessage(id) {
   }
   const { fs, db } = await fb();
   await fs.deleteDoc(fs.doc(db, 'messages', id));
+}
+
+
+/* Generic admin collections (calls, notes, stock history, suppliers, warehouses, purchases ...) */
+export async function colList(name) {
+  if (isDemo) return LS.get('kk_col_' + name, []);
+  const { fs, db } = await fb();
+  const snap = await fs.getDocs(fs.collection(db, name));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export async function colSave(name, id, data) {
+  const clean = { ...data };
+  delete clean.id;
+  if (isDemo) {
+    const list = LS.get('kk_col_' + name, []);
+    const key = id || uid();
+    const i = list.findIndex((x) => x.id === key);
+    if (i >= 0) list[i] = { ...list[i], ...clean, id: key };
+    else list.unshift({ ...clean, id: key });
+    LS.set('kk_col_' + name, list);
+    return key;
+  }
+  const { fs, db } = await fb();
+  if (id) {
+    await fs.setDoc(fs.doc(db, name, id), clean, { merge: true });
+    return id;
+  }
+  const ref = await fs.addDoc(fs.collection(db, name), clean);
+  return ref.id;
+}
+export async function colDelete(name, id) {
+  if (isDemo) {
+    LS.set('kk_col_' + name, LS.get('kk_col_' + name, []).filter((x) => x.id !== id));
+    return;
+  }
+  const { fs, db } = await fb();
+  await fs.deleteDoc(fs.doc(db, name, id));
 }

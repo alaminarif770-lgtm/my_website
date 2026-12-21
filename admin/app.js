@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261220151539';
-import * as db from '../js/db.js?v=20261220151539';
+import { CONFIG } from '../js/config.js?v=20261221070621';
+import * as db from '../js/db.js?v=20261221070621';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +22,7 @@ const IC = {
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6"/>', gift: '<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8a3 3 0 1 1 3-3c0 1.7-3 3-3 3Zm0 0a3 3 0 1 0-3-3c0 1.7 3 3 3 3Z"/>',
   mail: '<rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
   shop: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-  plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0V8Z"/><path d="M12 18v4"/>', cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
+  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', wh: '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z"/><path d="M9 8h6M9 12h6"/>', truck: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0V8Z"/><path d="M12 18v4"/>', cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const paintIcons = (r = document) => r.querySelectorAll('[data-i]:not([data-d])').forEach((e) => { e.innerHTML = ico(e.dataset.i); e.dataset.d = '1'; e.style.display = 'inline-flex'; });
@@ -36,7 +36,8 @@ const spark = (vals, color, w = 300, h = 90, fill = true) => {
 };
 const ago = (ts) => { const m = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hrs ago' : Math.round(m / 1440) + ' days ago'; };
 
-const S = { products: [], orders: [], users: [], coupons: [], messages: [], settings: {}, errors: {}, loaded: false };
+const X = { extra: {}, orderExtra: [], views: {}, acts: {}, forms: {}, load: [], titles: {}, subs: {}, actions: {} };
+const S = { products: [], orders: [], calls: [], notes: [], stockLog: [], suppliers: [], warehouses: [], purchases: [], keys: {}, users: [], coupons: [], messages: [], settings: {}, errors: {}, loaded: false };
 
 /* ---------- small helpers ---------- */
 let toastTimer;
@@ -119,7 +120,14 @@ async function loadAll() {
     users: db.getUsers(),
     coupons: db.adminGetCoupons(),
     messages: db.getMessages(),
-    settings: db.getAllSettings()
+    settings: db.getAllSettings(),
+    calls: db.colList('calls'),
+    notes: db.colList('crm'),
+    stockLog: db.colList('stockLog'),
+    suppliers: db.colList('suppliers'),
+    warehouses: db.colList('warehouses'),
+    purchases: db.colList('purchases'),
+    keys: db.isDemo ? Promise.resolve(JSON.parse(localStorage.getItem('kk_keys') || '{}')) : db.colList('private').then((l) => (l.find((x) => x.id === 'keys') || {}))
   };
   S.errors = {};
   await Promise.all(
@@ -134,18 +142,22 @@ async function loadAll() {
 
 /* ---------- router ---------- */
 const NAV = [
-  ['Navigation', [['dashboard', 'Dashboard', 'home']]],
-  ['Shop', [['orders', 'Orders', 'orders'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift']]],
+  ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
+  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift']]],
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail']]],
-  ['System', [['payments', 'Payments', 'cash'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
+  ['Money', [['transactions', 'Transactions', 'receipt'], ['payments', 'Payment setup', 'cash']]],
+  ['Stock', [['inventory', 'Inventory', 'wh']]],
+  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  analytics: 'Sales, profit and growth for any period.', calls: 'Take orders over the phone and follow up.', transactions: 'Every payment, verified and reconciled.', inventory: 'Stock, suppliers, warehouses and purchases.',
   dashboard: 'Here is how your shop is doing.', orders: 'Confirm, ship and track every order.', products: 'Add, edit and hide what you sell.', categories: 'Group your products so customers find them.',
   coupons: 'Discount codes for your customers.', customers: 'People who ordered or created an account.', messages: 'Questions sent from the Help page.',
   payments: 'How customers pay you.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
 };
 const ACTIONS = {
+  get calls() { return X.actions.calls || ''; }, get analytics() { return X.actions.analytics || ''; }, get transactions() { return X.actions.transactions || ''; }, get inventory() { return X.actions.inventory || ''; },
   dashboard: '<a class="btn" href="../" target="_blank" rel="noopener">View shop</a>', orders: '<button class="btn" data-act="reload">Refresh</button>', products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
   coupons: '<button class="btn primary" data-act="newcoupon">+ New coupon</button>', integrations: '<button class="btn primary" data-act="newhook">+ Add connection</button>', customers: '<button class="btn" data-act="reload">Refresh</button>', messages: '<button class="btn" data-act="reload">Refresh</button>'
 };
@@ -189,7 +201,7 @@ function render() {
   const errHtml = errs.length ? `<div class="banner bad"><b>Could not load: ${errs.map(([e, c]) => `${e} (${esc(c)})`).join(', ')}.</b> If this says permission-denied, check the Firestore rules and sign in with the admin email. <button class="btn sm" data-act="reload" style="margin-left:8px">Retry</button></div>` : '';
   const warn = !db.isDemo && !CONFIG.adminEmail ? '<div class="banner"><b>Security:</b> <code>adminEmail</code> is empty in js/config.js, so any signed-in customer can open this panel. Set it, and publish the secure Firestore rules.</div>' : '';
   if (!S.loaded) { v.innerHTML = '<div class="skel"></div>'.repeat(4); return; }
-  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, payments, integrations, settings }[k] || dashboard)();
+  v.innerHTML = warn + errHtml + ({ dashboard, orders, products, categories, customers, coupons, messages, payments, integrations, settings, ...X.views }[k] || dashboard)() + (X.extra[k] ? X.extra[k]() : '');
   paintIcons(v);
 }
 
@@ -292,6 +304,7 @@ function orderSheet(id) {
       ${o.discount ? `<tr><td class="muted">Discount${o.coupon ? ' (' + esc(o.coupon) + ')' : ''}</td><td>− ${money(o.discount)}</td></tr>` : ''}
       <tr><td class="muted">Delivery</td><td>${money(o.delivery)}</td></tr><tr><td><b>Total</b></td><td><b>${money(o.total)}</b></td></tr></table></div>
     ${o.payment === 'online' ? `<div class="card"><h2>Payment</h2><dl class="kv"><dt>Method</dt><dd>${esc(o.payMethod || '')}</dd><dt>Sender</dt><dd>${esc(o.payFrom || '')}</dd><dt>TrxID</dt><dd><b>${esc(o.trxId || '')}</b></dd></dl></div>` : ''}
+ ${X.orderExtra.map((f) => f(o)).join('')}
     <button class="btn danger block" data-act="delorder" data-id="${esc(o.orderId)}">Delete this order</button>`);
 }
 
@@ -321,6 +334,10 @@ function productSheet(id) {
       <label class="fld"><span>Selling price (Tk)</span><input name="price" type="number" min="0" step="1" required value="${esc(p.price ?? '')}"></label>
       <label class="fld"><span>Old price (Tk, optional)</span><input name="oldPrice" type="number" min="0" step="1" value="${esc(p.oldPrice || '')}"></label>
     </div>
+    <div class="row2"><label class="fld"><span>Buying price (Tk, for profit)</span><input name="cost" type="number" min="0" step="1" value="${esc(p.cost || '')}"></label><label class="fld"><span>SKU (optional)</span><input name="sku" maxlength="40" value="${esc(p.sku || '')}"></label></div>
+    <div class="toggle"><div><b>Count stock for this product</b><small>Off means it is always available. On shows "Out of stock" in the shop at zero.</small></div><button type="button" class="sw" id="trackSw" role="switch" aria-checked="${!!p.trackStock}"></button></div>
+    <div id="stockBox" ${p.trackStock ? '' : 'hidden'}><div class="row2"><label class="fld"><span>In stock</span><input name="stock" type="number" step="1" value="${esc(p.stock ?? 0)}"></label><label class="fld"><span>Warn me below</span><input name="lowStock" type="number" min="0" value="${esc(p.lowStock ?? 5)}"></label></div>
+    <div class="row2"><label class="fld"><span>Supplier</span><input name="supplier" list="supList" value="${esc(p.supplier || '')}"><datalist id="supList">${S.suppliers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label><label class="fld"><span>Warehouse</span><input name="warehouse" list="whList" value="${esc(p.warehouse || '')}"><datalist id="whList">${S.warehouses.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label></div></div>
     <label class="fld"><span>Label on the card</span><select name="badge">${[['', 'None'], ['best', 'Best seller'], ['trend', 'Trending'], ['new', 'New']].map(([k, l]) => `<option value="${k}"${(p.badge || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="fld"><span>Photos (first one is the main photo)</span><div class="imgs" id="imgs">${imgsHtml()}</div>
       <div class="actions"><label class="btn sm" style="cursor:pointer">Upload from phone<input id="imgFile" type="file" accept="image/*" multiple hidden></label></div>
@@ -515,7 +532,7 @@ document.addEventListener('click', async (e) => {
   if (!e.target.closest('.pop-wrap')) document.querySelectorAll('.pop').forEach((p) => (p.hidden = true));
   else if (e.target.closest('.pop a, .pop .pi')) document.querySelectorAll('.pop').forEach((p) => (p.hidden = true));
   const sw = e.target.closest('.sw');
-  if (sw) return flip(sw);
+  if (sw) { flip(sw); if (sw.id === 'trackSw') $('#stockBox').hidden = sw.getAttribute('aria-checked') !== 'true'; return; }
   if (e.target.closest('[data-close]')) return closeSheet();
   const kp = e.target.closest('[data-filter]');
   if (kp) { ordFilter = kp.dataset.filter; ordQuery = ''; render(); return; }
@@ -523,6 +540,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const { act, id } = el.dataset;
   try {
+    if (X.acts[act]) { await X.acts[act](el, e); return; }
     if (act === 'logout') db.logout();
     else if (act === 'reload') { await loadAll(); toast('Refreshed'); }
     else if (act === 'order') orderSheet(id);
@@ -530,7 +548,9 @@ document.addEventListener('click', async (e) => {
       busy(el, true);
       await db.updateOrder(id, { status: el.dataset.s });
       db.fireHooks('order.status', { orderId: id, status: el.dataset.s });
-      S.orders.find((o) => o.orderId === id).status = el.dataset.s;
+      const oo = S.orders.find((o) => o.orderId === id), was = oo.status;
+      oo.status = el.dataset.s;
+      if (X.onStatus) await X.onStatus(oo, el.dataset.s, was);
       toast('Order updated'); closeSheet(); render();
     } else if (act === 'paid') {
       busy(el, true);
@@ -610,7 +630,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261220151539');
+    const { shrinkImage } = await import('../js/util.js?v=20261221070621');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }
@@ -625,6 +645,7 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = form.querySelector('[type=submit]');
   try {
+    if (X.forms[form.id]) { await X.forms[form.id](form, btn); return; }
     if (form.id === 'prodForm') {
       const f = new FormData(form);
       const extra = $('#imgUrls').value.split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x));
@@ -633,6 +654,8 @@ document.addEventListener('submit', async (e) => {
       const data = {
         name: String(f.get('name')).trim(), category: String(f.get('category')).trim(), price: Number(f.get('price')) || 0,
         oldPrice: Number(f.get('oldPrice')) || 0, badge: String(f.get('badge') || ''), description: String(f.get('description')).trim(),
+        cost: Number(f.get('cost')) || 0, sku: String(f.get('sku') || '').trim(), trackStock: $('#trackSw').getAttribute('aria-checked') === 'true',
+        ...($('#trackSw').getAttribute('aria-checked') === 'true' ? { stock: Math.trunc(Number(f.get('stock')) || 0), lowStock: Number(f.get('lowStock')) || 5, supplier: String(f.get('supplier') || '').trim(), warehouse: String(f.get('warehouse') || '').trim() } : {}),
         image: images[0] || '', images, active: $('#activeSw').getAttribute('aria-checked') === 'true'
       };
       if (!data.image) { toast('Add at least one photo', true); return; }
@@ -675,3 +698,13 @@ async function refreshProducts() {
   S.products = await db.getProducts(true);
   S.products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
+
+
+/* ---------- feature modules ---------- */
+const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
+import('./analytics.js?v=20261221070621').then((m) => m.init(ctx));
+import('./calls.js?v=20261221070621').then((m) => m.init(ctx));
+import('./crm.js?v=20261221070621').then((m) => m.init(ctx));
+import('./transactions.js?v=20261221070621').then((m) => m.init(ctx));
+import('./inventory.js?v=20261221070621').then((m) => m.init(ctx));
+import('./courier.js?v=20261221070621').then((m) => m.init(ctx));
