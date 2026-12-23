@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261221151157';
-import * as db from '../js/db.js?v=20261221151157';
+import { CONFIG } from '../js/config.js?v=20261223061221';
+import * as db from '../js/db.js?v=20261223061221';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,23 +92,6 @@ $('#loginForm').addEventListener('submit', async (e) => {
 });
 $('#logoutBtn').addEventListener('click', () => db.logout());
 
-db.onAuth(async (user) => {
-  $('#splash').hidden = true;
-  if (user && !db.isDemo && !db.adminEmailOk(user.email)) {
-    $('#loginErr').textContent = 'This account is not allowed to use the admin panel.';
-    $('#loginErr').hidden = false;
-    await db.logout();
-    $('#loginView').hidden = false;
-    return;
-  }
-  $('#loginView').hidden = !!user;
-  $('#appView').hidden = !user;
-  if (user) {
-    S.user = user;
-    route();
-    await loadAll();
-  }
-});
 
 /* ---------- data ---------- */
 async function loadAll() {
@@ -145,13 +128,14 @@ async function loadAll() {
 const NAV = [
   ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
   ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
-  ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail']]],
+  ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'mail'], ['searches', 'Search misses', 'search']]],
   ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
   ['Stock', [['inventory', 'Inventory', 'wh']]],
   ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  reviews: 'Approve, reply to or hide customer reviews.', searches: 'Words customers searched for and did not find.',
   finance: 'Real profit after buying price, courier and expenses.', abandoned: 'People who typed a phone number but did not order.', trash: 'Deleted orders stay here for 30 days.',
   analytics: 'Sales, profit and growth for any period.', calls: 'Take orders over the phone and follow up.', transactions: 'Every payment, verified and reconciled.', inventory: 'Stock, suppliers, warehouses and purchases.',
   dashboard: 'Here is how your shop is doing.', orders: 'Confirm, ship and track every order.', products: 'Add, edit and hide what you sell.', categories: 'Group your products so customers find them.',
@@ -401,6 +385,7 @@ function couponSheet(code) {
     <div class="row2"><label class="fld"><span>Type</span><select name="type"><option value="percent"${c.type !== 'flat' ? ' selected' : ''}>Percent off</option><option value="flat"${c.type === 'flat' ? ' selected' : ''}>Flat amount off</option></select></label>
     <label class="fld"><span>Value</span><input name="value" type="number" min="1" required value="${esc(c.value ?? '')}"></label></div>
     <label class="fld"><span>Minimum order (Tk)</span><input name="min" type="number" min="0" value="${esc(c.min ?? 0)}"></label>
+    <div class="row2"><label class="fld"><span>Highest discount (Tk, optional)</span><input name="maxDiscount" type="number" min="0" value="${esc(c.maxDiscount || '')}"></label><label class="fld"><span>Last day (optional)</span><input name="expires" type="date" value="${esc(c.expires || '')}"></label></div>
     <label class="fld"><span>Note (shown to you only)</span><input name="note" maxlength="80" value="${esc(c.note || '')}"></label>
     <div class="toggle"><div><b>Active</b></div><button type="button" class="sw" id="coupActive" role="switch" aria-checked="${c.active !== false}"></button></div>
     <div class="actions"><button class="btn primary" type="submit">Save coupon</button>${code ? '<button class="btn danger" type="button" data-act="delcoupon" data-code="' + esc(code) + '">Delete</button>' : ''}</div></form>`);
@@ -633,7 +618,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261221151157');
+    const { shrinkImage } = await import('../js/util.js?v=20261223061221');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }
@@ -703,13 +688,33 @@ async function refreshProducts() {
 }
 
 
+/* Auth starts last so every table above exists before the first render. */
+db.onAuth(async (user) => {
+  $('#splash').hidden = true;
+  if (user && !db.isDemo && !db.adminEmailOk(user.email)) {
+    $('#loginErr').textContent = 'This account is not allowed to use the admin panel.';
+    $('#loginErr').hidden = false;
+    await db.logout();
+    $('#loginView').hidden = false;
+    return;
+  }
+  $('#loginView').hidden = !!user;
+  $('#appView').hidden = !user;
+  if (user) {
+    S.user = user;
+    route();
+    await loadAll();
+  }
+});
+
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261221151157').then((m) => m.init(ctx));
-import('./calls.js?v=20261221151157').then((m) => m.init(ctx));
-import('./crm.js?v=20261221151157').then((m) => m.init(ctx));
-import('./transactions.js?v=20261221151157').then((m) => m.init(ctx));
-import('./inventory.js?v=20261221151157').then((m) => m.init(ctx));
-import('./courier.js?v=20261221151157').then((m) => m.init(ctx));
-import('./ops.js?v=20261221151157').then((m) => m.init(ctx));
-import('./hub.js?v=20261221151157').then((m) => m.init(ctx));
+import('./analytics.js?v=20261223061221').then((m) => m.init(ctx));
+import('./calls.js?v=20261223061221').then((m) => m.init(ctx));
+import('./crm.js?v=20261223061221').then((m) => m.init(ctx));
+import('./transactions.js?v=20261223061221').then((m) => m.init(ctx));
+import('./inventory.js?v=20261223061221').then((m) => m.init(ctx));
+import('./courier.js?v=20261223061221').then((m) => m.init(ctx));
+import('./ops.js?v=20261223061221').then((m) => m.init(ctx));
+import('./hub.js?v=20261223061221').then((m) => m.init(ctx));
+import('./extra.js?v=20261223061221').then((m) => m.init(ctx));

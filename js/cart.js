@@ -60,7 +60,9 @@ export function evalCoupon(coupons, code, subtotal) {
   if (!c) return { coupon: null, discount: 0, msg: '' };
   const found = (coupons || []).find((x) => String(x.code).toUpperCase() === c);
   if (!found) return { coupon: null, discount: 0, msg: 'This coupon code is not valid.', bad: true };
+  if (found.expires && Date.now() > new Date(found.expires + 'T23:59:59').getTime()) return { coupon: null, discount: 0, msg: 'This coupon has expired.', bad: true };
   if (subtotal < (found.min || 0)) return { coupon: found, discount: 0, msg: `This coupon needs a minimum order of Tk ${(found.min || 0).toLocaleString('en-US')}.`, bad: true };
   const d = found.type === 'percent' ? Math.round((subtotal * found.value) / 100) : Number(found.value);
-  return { coupon: found, discount: Math.min(d, subtotal), msg: found.note ? `Coupon applied: ${found.note}` : 'Coupon applied.' };
+  const capped = found.maxDiscount ? Math.min(d, Number(found.maxDiscount)) : d;
+  return { coupon: found, discount: Math.min(capped, subtotal), msg: found.note ? `Coupon applied: ${found.note}` : 'Coupon applied.' };
 }

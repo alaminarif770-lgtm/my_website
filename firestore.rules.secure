@@ -81,6 +81,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Reviews: anyone may send one (it starts hidden), the shop shows only approved ones
+    match /reviews/{id} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if request.resource.data.status == 'pending' && request.resource.data.keys().hasOnly(['productId', 'name', 'rating', 'text', 'status', 'at'])
+        && request.resource.data.text.size() <= 800;
+      allow update, delete: if isAdmin();
+    }
+
+    // Search misses: anyone may add a word, only admin reads
+    match /searchMiss/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['q', 'n', 'at']);
+      allow read, delete: if isAdmin();
+    }
+
     // Lost carts: customers may leave their phone, name and cart; only admin reads them
     match /abandoned/{id} {
       allow create, update: if request.resource.data.keys().hasOnly(['phone', 'name', 'items', 'total', 'updatedAt'])

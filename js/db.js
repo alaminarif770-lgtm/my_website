@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261221151157';
-import { SEED, starterProducts } from './catalog.js?v=20261221151157';
-import { loadFeeds } from './feeds.js?v=20261221151157';
+import { CONFIG } from './config.js?v=20261223061221';
+import { SEED, starterProducts } from './catalog.js?v=20261223061221';
+import { loadFeeds } from './feeds.js?v=20261223061221';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -608,7 +608,7 @@ export async function adminGetCoupons() {
 }
 export async function saveCoupon(c) {
   const code = String(c.code || '').trim().toUpperCase();
-  const data = { code, type: c.type === 'flat' ? 'flat' : 'percent', value: Number(c.value) || 0, min: Number(c.min) || 0, active: c.active !== false, note: c.note || '' };
+  const data = { code, type: c.type === 'flat' ? 'flat' : 'percent', value: Number(c.value) || 0, min: Number(c.min) || 0, maxDiscount: Number(c.maxDiscount) || 0, expires: String(c.expires || '').slice(0, 10), active: c.active !== false, note: c.note || '' };
   if (isDemo) {
     const list = (LS.get('kk_coupons_admin', null) || DEMO_COUPONS).filter((x) => x.code !== code);
     list.unshift(data);
@@ -688,4 +688,39 @@ export async function colDelete(name, id) {
   }
   const { fs, db } = await fb();
   await fs.deleteDoc(fs.doc(db, name, id));
+}
+
+/* Reviews (shown only after the admin approves) and search misses */
+export async function getReviews(productId) {
+  if (isDemo) return LS.get('kk_col_reviews', []).filter((r) => r.productId === productId && r.status === 'approved');
+  try {
+    const { fs, db } = await fb();
+    const snap = await fs.getDocs(fs.query(fs.collection(db, 'reviews'), fs.where('productId', '==', productId), fs.where('status', '==', 'approved')));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+  } catch {
+    return [];
+  }
+}
+export async function addReview(r) {
+  const rec = { productId: String(r.productId), name: String(r.name || '').slice(0, 60), rating: Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5))), text: String(r.text || '').slice(0, 800), status: 'pending', at: Date.now() };
+  if (isDemo) return colSave('reviews', '', rec);
+  const { fs, db } = await fb();
+  const ref = await fs.addDoc(fs.collection(db, 'reviews'), rec);
+  return ref.id;
+}
+export async function logMiss(q) {
+  const text = String(q || '').trim().toLowerCase().slice(0, 60);
+  if (text.length < 2) return;
+  const id = text.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 60);
+  try {
+    if (isDemo) {
+      const list = LS.get('kk_col_searchMiss', []);
+      const x = list.find((y) => y.id === id);
+      if (x) { x.n++; x.at = Date.now(); } else list.unshift({ id, q: text, n: 1, at: Date.now() });
+      LS.set('kk_col_searchMiss', list);
+      return;
+    }
+    const { fs, db } = await fb();
+    await fs.setDoc(fs.doc(db, 'searchMiss', id), { q: text, n: fs.increment(1), at: Date.now() }, { merge: true });
+  } catch { /* never disturb searching */ }
 }
