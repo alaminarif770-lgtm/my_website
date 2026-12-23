@@ -84,7 +84,12 @@ service cloud.firestore {
     // Reviews: anyone may send one (it starts hidden), the shop shows only approved ones
     match /reviews/{id} {
       allow read: if resource.data.status == 'approved' || isAdmin();
-      allow create: if request.resource.data.status == 'pending' && request.resource.data.keys().hasOnly(['productId', 'name', 'rating', 'text', 'status', 'at'])
+      // A signed-in customer, one review per product (id = uid_productId). The rules cannot check that the
+      // order was delivered, so the shop only offers the form to buyers and you approve each review first.
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.productId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['productId', 'uid', 'orderId', 'name', 'rating', 'text', 'status', 'at'])
         && request.resource.data.text.size() <= 800;
       allow update, delete: if isAdmin();
     }

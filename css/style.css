@@ -5660,3 +5660,23 @@ img.ld { opacity: 0; filter: blur(8px); }
 .reviews .rv-form { margin-top: 16px; }
 .reviews .rv-form summary { display: inline-block; cursor: pointer; list-style: none; }
 .reviews .rv-form form { display: grid; gap: 12px; margin-top: 12px; max-width: 520px; }
+
+/* order buttons feel alive: a soft light sweep, a gentle breathing, a clear press */
+.order-now, .btn.buy { position: relative; overflow: hidden; transition: transform .18s var(--ease, ease), background .2s; }
+.order-now:not(:disabled)::after, .btn.buy:not(:disabled)::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent);
+  transform: skewX(-20deg); animation: sheen 3.2s ease-in-out infinite; pointer-events: none;
+}
+.order-now:not(:disabled) { animation: breathe 2.6s ease-in-out infinite; }
+.order-now:not(:disabled):hover, .btn.buy:not(:disabled):hover { transform: translateY(-1px); }
+.order-now:not(:disabled):active, .btn.buy:not(:disabled):active { transform: scale(.97); animation: none; }
+@keyframes sheen { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+@media (prefers-reduced-motion: reduce) { .order-now, .order-now::after, .btn.buy::after { animation: none !important; } }
+
+/* star ratings */
+.stars { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1; margin: 2px 0 4px; }
+.stars i { font-style: normal; letter-spacing: 1px; font-size: 14px; background: linear-gradient(90deg, #f5a623 var(--p, 0%), #d9d6e6 var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stars b { font-weight: 700; } .stars small { color: var(--mute, #6b6785); }
+.pd-info .stars { font-size: 14px; margin: 6px 0 2px; }

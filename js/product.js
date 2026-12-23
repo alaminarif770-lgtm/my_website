@@ -1,15 +1,15 @@
-import { CONFIG } from './config.js?v=20261223061221';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261223061221';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261223061221';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261223061221';
-import { icon } from './icons.js?v=20261223061221';
+import { CONFIG } from './config.js?v=20261223062141';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261223062141';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261223062141';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261223062141';
+import { icon } from './icons.js?v=20261223062141';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261223061221');
+  const db = await import('./db.js?v=20261223062141');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -18,18 +18,27 @@ async function loadReviews(p) {
   sec.id = 'reviews';
   sec.innerHTML = `<div class="sec-head"><h2>Customer reviews${list.length ? ` <span class="meta">${avg.toFixed(1)} ★ · ${num(list.length)}</span>` : ''}</h2></div>
     ${list.length ? list.map((r) => `<article class="rv"><div class="rv-top"><b>${esc(r.name || 'Customer')}</b><span class="rv-stars" aria-label="${r.rating} out of 5">${stars(r.rating)}</span></div><p>${esc(r.text)}</p>${r.reply ? `<p class="rv-reply"><b>Shop reply:</b> ${esc(r.reply)}</p>` : ''}</article>`).join('') : '<p class="meta">No reviews yet. Be the first to share how you like it.</p>'}
-    <details class="rv-form"><summary class="btn ghost small">Write a review</summary>
-      <form id="rvForm"><label class="field"><span>Your name</span><input name="name" maxlength="60" required></label>
+    <div id="rvGate" class="rv-form"></div>`;
+  const after = host.querySelector('.pd-acc');
+  if (after) after.after(sec); else host.appendChild(sec);
+  const gate = $('#rvGate');
+  const say = (t) => { gate.innerHTML = `<p class="meta">${t}</p>`; };
+  db.onUser(async (u) => {
+    if (!u) { say('Only customers who bought this product can write a review. <a href="account.html">Sign in</a> if you have ordered it.'); return; }
+    let mine = [];
+    try { mine = await db.getMyOrders(u.uid); } catch { /* ignore */ }
+    const o = mine.find((x) => x.status === 'delivered' && (x.items || []).some((i) => i.id === p.id));
+    if (!o) { say('Only customers who have received this product can write a review.'); return; }
+    gate.innerHTML = `<details><summary class="btn ghost small">Write a review</summary><form id="rvForm"><label class="field"><span>Your name</span><input name="name" maxlength="60" required value="${esc(u.name || (o.name || ''))}"></label>
       <label class="field"><span>Rating</span><select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${stars(n)}</option>`).join('')}</select></label>
       <label class="field"><span>Your review</span><textarea name="text" maxlength="800" required rows="3"></textarea></label>
       <p class="meta">Reviews appear after the shop checks them.</p><button class="btn" type="submit">Send review</button></form></details>`;
-  const after = host.querySelector('.pd-acc');
-  if (after) after.after(sec); else host.appendChild(sec);
-  $('#rvForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    try { await db.addReview({ productId: p.id, ...f }); e.target.reset(); toast('Thank you! Your review will show after the shop checks it.'); e.target.closest('details').open = false; }
-    catch { toast('Could not send the review. Please try again.'); }
+    $('#rvForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try { await db.addReview({ productId: p.id, uid: u.uid, orderId: o.orderId, ...f }); say('Thank you! Your review will show after the shop checks it.'); }
+      catch { say('You have already reviewed this product, or the review could not be sent.'); }
+    });
   });
 }
 
