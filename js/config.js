@@ -1,6 +1,8 @@
 // সাইটের সব সেটিং এই একটা ফাইলে। নাম, ডেলিভারি চার্জ, WhatsApp নম্বর এখানেই বদলান।
 export const CONFIG = {
   siteName: 'কেনাকাটা',
+  // true: the wishlist heart sits beside Add to Cart under each product. false: back on the picture corner.
+  heartBelow: true,
   tagline: 'পছন্দের জিনিস, দরজায় পৌঁছে দিই',
   currency: 'Tk ',
 

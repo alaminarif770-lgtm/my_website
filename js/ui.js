@@ -1,7 +1,8 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261223062141';
-import { icon } from './icons.js?v=20261223062141';
-import { qtyOf } from './cart.js?v=20261223062141';
+import { esc, num, money, BADGES } from './util.js?v=20261223122223';
+import { icon } from './icons.js?v=20261223122223';
+import { qtyOf } from './cart.js?v=20261223122223';
+import { CONFIG } from './config.js?v=20261223122223';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
@@ -43,6 +44,7 @@ export const wcHtml = (id, long = false) => {
 export function cardHtml(p, wished = false) {
   const ok = inStock(p);
   const href = productUrl(p.id);
+  const heartBtn = `<button class="heart" type="button" data-wish="${esc(p.id)}" aria-pressed="${wished}" aria-label="${wished ? 'Remove from wishlist' : 'Add to wishlist'}">${icon('heart', 17)}</button>`;
   return `
     <article class="card ${ok ? '' : 'soldout'}">
       <div class="media-box">
@@ -52,13 +54,13 @@ export function cardHtml(p, wished = false) {
           ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
           ${ok ? '' : '<span class="soldmark">Out of stock</span>'}
         </a>
-        <button class="heart" type="button" data-wish="${esc(p.id)}" aria-pressed="${wished}" aria-label="${wished ? 'Remove from wishlist' : 'Add to wishlist'}">${icon('heart', 17)}</button>
+        ${CONFIG.heartBelow ? '' : heartBtn}
       </div>
       <div class="card-body">
         <h3><a href="${href}">${esc(p.name)}</a></h3>
         <div class="price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s>` : ''}</div>
         ${ok && Number(p.stock) <= 5 ? `<span class="low">Only ${num(p.stock)} left</span>` : ''}
-        <div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div>
+        ${CONFIG.heartBelow ? `<div class="card-row">${heartBtn}<div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div></div>` : `<div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div>`}
       </div>
     </article>`;
 }

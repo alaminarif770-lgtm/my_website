@@ -89,8 +89,8 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.productId
         && request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['productId', 'uid', 'orderId', 'name', 'rating', 'text', 'status', 'at'])
-        && request.resource.data.text.size() <= 800;
+        && request.resource.data.keys().hasOnly(['productId', 'uid', 'orderId', 'name', 'rating', 'text', 'images', 'status', 'at'])
+        && request.resource.data.text.size() <= 800 && request.resource.data.images.size() <= 2;
       allow update, delete: if isAdmin();
     }
 

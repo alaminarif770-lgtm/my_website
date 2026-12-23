@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261223062141';
-import { SEED, starterProducts } from './catalog.js?v=20261223062141';
-import { loadFeeds } from './feeds.js?v=20261223062141';
+import { CONFIG } from './config.js?v=20261223122223';
+import { SEED, starterProducts } from './catalog.js?v=20261223122223';
+import { loadFeeds } from './feeds.js?v=20261223122223';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -720,7 +720,7 @@ export async function getRatings() {
 }
 // One review per buyer per product: the document id is uid_productId, so a second try is refused.
 export async function addReview(r) {
-  const rec = { productId: String(r.productId), uid: String(r.uid), orderId: String(r.orderId || ''), name: String(r.name || '').slice(0, 60), rating: Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5))), text: String(r.text || '').slice(0, 800), status: 'pending', at: Date.now() };
+  const rec = { productId: String(r.productId), uid: String(r.uid), orderId: String(r.orderId || ''), name: String(r.name || '').slice(0, 60), rating: Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5))), text: String(r.text || '').slice(0, 800), images: (r.images || []).filter((x) => typeof x === 'string' && x.startsWith('data:image/')).slice(0, 2), status: 'pending', at: Date.now() };
   const id = rec.uid + '_' + rec.productId;
   if (isDemo) {
     if (LS.get('kk_col_reviews', []).some((x) => x.id === id)) throw new Error('already');
