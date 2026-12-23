@@ -5705,3 +5705,11 @@ img.ld { opacity: 0; filter: blur(8px); }
 .card-row .card-add svg { display: none; }
 .card .card-row .heart { border-radius: 4px; width: 40px; height: auto; min-height: 42px; }
 .card .card-row .heart { border-radius: 4px !important; width: 40px !important; height: auto !important; min-height: 42px; right: auto; bottom: auto; } .card .card-row .heart .ic { width: 18px; height: 18px; }
+
+/* one line under every card title: stars, low stock, or cash on delivery, so cards line up */
+.card-meta { min-height: 20px; display: flex; align-items: center; font-size: 12.5px; color: var(--mute, #6b6785); margin: 2px 0 4px; }
+.card-meta .stars { margin: 0; }
+.meta-low { color: var(--sale, #d92d4b); font-weight: 600; }
+.card .card-row { align-items: center; }
+.card .card-row .heart { width: 42px !important; height: 42px !important; min-height: 42px; }
+.card .card-row .card-add { min-height: 42px; height: 42px; }

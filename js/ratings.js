@@ -1,16 +1,14 @@
 // Star ratings on product cards and the product page, from approved reviews.
-import * as db from './db.js?v=20261223122223';
+import * as db from './db.js?v=20261223122833';
 let map = null;
 let raf = 0;
 const html = (r) => `<span class="stars" title="${r.avg.toFixed(1)} out of 5"><i style="--p:${Math.round((r.avg / 5) * 100)}%" aria-hidden="true">★★★★★</i><b>${r.avg.toFixed(1)}</b><small>(${r.n})</small></span>`;
 function paint() {
   raf = 0;
   if (!map) return;
-  document.querySelectorAll('.card').forEach((c) => {
-    if (c.querySelector('.stars')) return;
-    const id = c.querySelector('.card-act') && c.querySelector('.card-act').dataset.act;
-    const h = c.querySelector('h3');
-    if (id && map[id] && h) h.insertAdjacentHTML('afterend', html(map[id]));
+  document.querySelectorAll('.card-meta[data-r]').forEach((m) => {
+    const x = map[m.dataset.r];
+    if (x && !m.querySelector('.stars')) m.innerHTML = html(x);
   });
   const t = document.querySelector('.pd-info h1');
   if (t && !document.querySelector('.pd-info .stars')) {
@@ -21,7 +19,6 @@ function paint() {
 const queue = () => { if (!raf) raf = requestAnimationFrame(paint); };
 export async function refreshRatings() {
   try { map = await db.getRatings(); sessionStorage.setItem('kk_ratings', JSON.stringify(map)); } catch { /* ignore */ }
-  document.querySelectorAll('.stars').forEach((e) => e.remove());
   queue();
 }
 try { map = JSON.parse(sessionStorage.getItem('kk_ratings') || 'null'); } catch { map = null; }

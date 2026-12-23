@@ -1,15 +1,15 @@
-import { CONFIG } from './config.js?v=20261223122223';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261223122223';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261223122223';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261223122223';
-import { icon } from './icons.js?v=20261223122223';
+import { CONFIG } from './config.js?v=20261223122833';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261223122833';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261223122833';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261223122833';
+import { icon } from './icons.js?v=20261223122833';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261223122223');
+  const db = await import('./db.js?v=20261223122833');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -42,9 +42,9 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261223122223');
+        const { shrinkImage } = await import('./util.js?v=20261223122833');
         const images = [];
-        for (const file of files) images.push(await shrinkImage(file, 700, 0.7));
+        for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
         await db.addReview({ productId: p.id, uid: u.uid, orderId: o.orderId, ...f, images }); say('Thank you! Your review will show after the shop checks it.'); }
       catch { say('You have already reviewed this product, or the review could not be sent.'); }

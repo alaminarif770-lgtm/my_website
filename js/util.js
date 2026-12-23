@@ -1,6 +1,6 @@
-import { tr } from './i18n.js?v=20261223122223';
-import { CONFIG } from './config.js?v=20261223122223';
-import { getLang } from './lang.js?v=20261223122223';
+import { tr } from './i18n.js?v=20261223122833';
+import { CONFIG } from './config.js?v=20261223122833';
+import { getLang } from './lang.js?v=20261223122833';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -136,4 +136,17 @@ export function matchesQuery(p, query) {
     .join(' ')
     .toLowerCase();
   return words.every((w) => hay.includes(w));
+}
+
+// Shrinks a photo until it is small enough to store (about 110 KB), lowering size and quality step by step.
+export async function shrinkToSize(file, maxBytes = 110000) {
+  let max = 900;
+  let q = 0.78;
+  let out = await shrinkImage(file, max, q);
+  for (let i = 0; i < 6 && out.length * 0.75 > maxBytes; i++) {
+    max = Math.round(max * 0.82);
+    q = Math.max(0.45, q - 0.07);
+    out = await shrinkImage(file, max, q);
+  }
+  return out;
 }
