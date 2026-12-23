@@ -5713,3 +5713,19 @@ img.ld { opacity: 0; filter: blur(8px); }
 .card .card-row { align-items: center; }
 .card .card-row .heart { width: 42px !important; height: 42px !important; min-height: 42px; }
 .card .card-row .card-add { min-height: 42px; height: 42px; }
+
+/* every card has the same rows, so buttons line up across a row */
+.card .card-body { display: flex; flex-direction: column; gap: 0; }
+.card .card-body h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.4em * 2); margin: 0 0 4px; }
+.card .card-meta { height: 20px; min-height: 20px; overflow: hidden; margin: 0 0 6px; white-space: nowrap; }
+.card .card-body .price { min-height: 28px; align-items: baseline; margin: 0 0 10px; }
+.card .card-body .card-row, .card .card-body > .card-act { margin-top: auto; }
+.card .qty-step { height: 42px; min-height: 42px; }
+.card .qty-step button { height: 100%; }
+.card .card-row .card-act { display: flex; height: 42px; }
+.card .card-row .card-act > * { margin: 0; flex: 1; }
+
+/* floating cart tab: the amount must never spill out of it */
+.bag-fab { width: auto !important; min-width: 50px; max-width: 110px; padding-inline: 6px; box-sizing: border-box; }
+.bag-fab #bfTotal, .bag-fab #bfCount { white-space: nowrap; }
+.bag-fab #bfTotal { font-size: 11.5px; }

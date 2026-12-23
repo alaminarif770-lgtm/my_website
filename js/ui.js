@@ -1,8 +1,8 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261223122833';
-import { icon } from './icons.js?v=20261223122833';
-import { qtyOf } from './cart.js?v=20261223122833';
-import { CONFIG } from './config.js?v=20261223122833';
+import { esc, num, money, BADGES } from './util.js?v=20261223123553';
+import { icon } from './icons.js?v=20261223123553';
+import { qtyOf } from './cart.js?v=20261223123553';
+import { CONFIG } from './config.js?v=20261223123553';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
@@ -58,9 +58,8 @@ export function cardHtml(p, wished = false) {
       </div>
       <div class="card-body">
         <h3><a href="${href}">${esc(p.name)}</a></h3>
-        <div class="card-meta" data-r="${esc(p.id)}">${p.trackStock && Number(p.stock) > 0 && Number(p.stock) <= (Number(p.lowStock) || 5) ? `<span class="meta-low">Only ${num(p.stock)} left</span>` : '<span class="meta-cod">Cash on delivery</span>'}</div>
+        <div class="card-meta" data-r="${esc(p.id)}">${ok && p.trackStock && Number(p.stock) <= (Number(p.lowStock) || 5) ? `<span class="meta-low">Only ${num(p.stock)} left</span>` : '<span class="meta-cod">Cash on delivery</span>'}</div>
         <div class="price"><strong>${money(p.price)}</strong>${hasOffer(p) ? `<s>${money(p.oldPrice)}</s>` : ''}</div>
-        ${ok && Number(p.stock) <= 5 ? `<span class="low">Only ${num(p.stock)} left</span>` : ''}
         ${CONFIG.heartBelow ? `<div class="card-row">${heartBtn}<div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div></div>` : `<div class="card-act" data-act="${esc(p.id)}" data-q="${qtyOf(p.id)}">${actHtml(p, qtyOf(p.id))}</div>`}
       </div>
     </article>`;

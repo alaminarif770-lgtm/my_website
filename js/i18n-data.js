@@ -817,8 +817,12 @@ export const PAIRS = [
 "Patuakhali"
 ],
 [
-"পণ্য ",
-" কেনাকাটা|Product | Kenakata"
+"পণ্য দেখুন",
+"Browse products"
+],
+[
+"পণ্য | কেনাকাটা",
+"Product | Kenakata"
 ],
 [
 "পণ্য খুঁজুন",
