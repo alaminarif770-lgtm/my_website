@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261223123553';
-import * as db from '../js/db.js?v=20261223123553';
+import { CONFIG } from '../js/config.js?v=20261224115349';
+import * as db from '../js/db.js?v=20261224115349';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -618,7 +618,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261223123553');
+    const { shrinkImage } = await import('../js/util.js?v=20261224115349');
     for (const f of t.files) {
       try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
     }
@@ -709,12 +709,12 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261223123553').then((m) => m.init(ctx));
-import('./calls.js?v=20261223123553').then((m) => m.init(ctx));
-import('./crm.js?v=20261223123553').then((m) => m.init(ctx));
-import('./transactions.js?v=20261223123553').then((m) => m.init(ctx));
-import('./inventory.js?v=20261223123553').then((m) => m.init(ctx));
-import('./courier.js?v=20261223123553').then((m) => m.init(ctx));
-import('./ops.js?v=20261223123553').then((m) => m.init(ctx));
-import('./hub.js?v=20261223123553').then((m) => m.init(ctx));
-import('./extra.js?v=20261223123553').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224115349').then((m) => m.init(ctx));
+import('./calls.js?v=20261224115349').then((m) => m.init(ctx));
+import('./crm.js?v=20261224115349').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224115349').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224115349').then((m) => m.init(ctx));
+import('./courier.js?v=20261224115349').then((m) => m.init(ctx));
+import('./ops.js?v=20261224115349').then((m) => m.init(ctx));
+import('./hub.js?v=20261224115349').then((m) => m.init(ctx));
+import('./extra.js?v=20261224115349').then((m) => m.init(ctx));

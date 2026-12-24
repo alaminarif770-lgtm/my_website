@@ -1,0 +1,14 @@
+{
+  "name": "kenakata-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "jose": "^5.10.0"
+  }
+}

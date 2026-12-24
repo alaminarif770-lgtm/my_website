@@ -24,6 +24,11 @@ function couriers() {
   <label class="fld"><span>Pathao store ID</span><input name="pstore" value="${e(p.storeId || '')}"></label><label class="fld"><span>RedX access token</span><input name="rtok" type="password" autocomplete="off" value="${e(r.token || '')}"></label></div>
   <div class="actions"><button class="btn primary" type="submit">Save keys</button><span class="pill ${p.clientId || r.token ? 'pending' : ''}">${p.clientId || r.token ? 'Saved, booking not connected' : 'Empty'}</span></div></form></section>`;
 }
+function server() {
+  return `<section class="card"><h2>Render server</h2><form id="srvForm" style="padding:16px 20px"><p class="muted">Paste your Render address (steps in <code>docs/RENDER.md</code>). Courier, SMS, email and the AI bot will use it later.</p>
+  <label class="fld"><span>Server address</span><input name="serverUrl" type="url" placeholder="https://your-name.onrender.com" value="${c.esc(st().serverUrl || '')}"></label>
+  <div class="actions"><button class="btn primary" type="submit">Save address</button><button class="btn" type="button" data-act="hub-srvtest">Test connection</button></div></form></section>`;
+}
 const feeds = () => st().feeds || [];
 function feedsCard() {
   const e = c.esc, list = feeds();
@@ -49,6 +54,25 @@ function tracking() {
 
 export function init(ctx) {
   c = ctx;
+  c.X.extra.integrations_0 = server;
+  c.X.forms.srvForm = async (form, btn) => {
+    const url = String(new FormData(form).get('serverUrl') || '').trim().replace(/\/+$/, '');
+    if (url && !url.startsWith('https://')) { c.toast('The address must start with https://', true); return; }
+    c.busy(btn, true);
+    await c.db.saveSettings({ serverUrl: url }); st().serverUrl = url;
+    c.toast('Address saved'); c.render();
+  };
+  c.X.acts['hub-srvtest'] = async (el) => {
+    const url = st().serverUrl;
+    if (!url) { c.toast('Save the server address first', true); return; }
+    c.busy(el, true);
+    try {
+      const token = await c.db.idToken();
+      const r = await fetch(url + '/admin/check', { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+      c.toast(r.ok ? 'Server connected' : 'Server is up, but did not accept your login. Check ADMIN_EMAIL and FIREBASE_PROJECT_ID.', !r.ok);
+    } catch { c.toast('Could not reach the server. Check the address and ALLOWED_ORIGINS, and wait a minute if it was asleep.', true); }
+    c.busy(el, false);
+  };
   c.X.extra.integrations_a = telegram; c.X.extra.integrations_c = couriers; c.X.extra.integrations_d = feedsCard; c.X.extra.integrations_e = tracking;
   c.X.forms.tgForm = async (form, btn) => {
     const f = new FormData(form), url = String(f.get('workerUrl') || '').trim().replace(/\/$/, ''), ev = f.getAll('ev');
@@ -84,7 +108,7 @@ export function init(ctx) {
     const out = document.getElementById('feedTest'), form = document.getElementById('feedForm'), feed = read(form);
     out.textContent = 'Testing…';
     try {
-      const { loadFeeds } = await import('../js/feeds.js?v=20261223123553'), old = c.CONFIG.feeds;
+      const { loadFeeds } = await import('../js/feeds.js?v=20261224115349'), old = c.CONFIG.feeds;
       c.CONFIG.feeds = [feed];
       const items = await loadFeeds(); c.CONFIG.feeds = old;
       out.innerHTML = items.length ? `<b style="color:var(--ok)">Works: ${items.length} products found.</b> First: ${c.esc(items[0].name)} · ${c.money(items[0].price)}` : '<b style="color:var(--bad)">No products found.</b> Check the format, or the other site blocks browser access (CORS). It may need a server.';

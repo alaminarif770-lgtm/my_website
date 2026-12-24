@@ -1,15 +1,15 @@
-import { CONFIG } from './config.js?v=20261223123553';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261223123553';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261223123553';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261223123553';
-import { icon } from './icons.js?v=20261223123553';
+import { CONFIG } from './config.js?v=20261224115349';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224115349';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224115349';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224115349';
+import { icon } from './icons.js?v=20261224115349';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261223123553');
+  const db = await import('./db.js?v=20261224115349');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -42,7 +42,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261223123553');
+        const { shrinkImage } = await import('./util.js?v=20261224115349');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;

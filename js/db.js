@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261223123553';
-import { SEED, starterProducts } from './catalog.js?v=20261223123553';
-import { loadFeeds } from './feeds.js?v=20261223123553';
+import { CONFIG } from './config.js?v=20261224115349';
+import { SEED, starterProducts } from './catalog.js?v=20261224115349';
+import { loadFeeds } from './feeds.js?v=20261224115349';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -561,6 +561,12 @@ export async function sendMessage(msg) {
 /* ======================================================================
    Admin helpers (used by /admin/)
    ====================================================================== */
+// Short-lived login proof for our own server. Empty in demo mode.
+export async function idToken() {
+  if (isDemo) return '';
+  const { auth } = await fb();
+  return auth.currentUser ? auth.currentUser.getIdToken() : '';
+}
 export const adminEmailOk = (email) => !CONFIG.adminEmail || String(email || '').toLowerCase() === String(CONFIG.adminEmail).toLowerCase();
 
 export async function getAllSettings() {
