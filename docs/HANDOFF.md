@@ -13,6 +13,7 @@
 - টেস্ট সাইট: https://alaminarif770-lgtm.github.io/my_website/ (`?demo=1` দিলে ডেমো)
 - ছবি ও দৈনিক ব্যাকআপ: Cloudflare R2
 - পেমেন্ট যাচাই অ্যাপ PayVerify 1.2: `payment-app/`
+- সাইট ফোনে ইনস্টল করা যায় (`js/install.js`, `sw.js`, `site.webmanifest`-এ দোকানের নাম)। মালিক দোকানের APK চান না (কোড চুরির ভয়); `shop-app/` পরীক্ষামূলক।
 - কাস্টমারের দোকান অ্যাপ (ARIF STORE): `shop-app/`, `bash shop-app/build.sh` দিয়ে APK হয়। দোকানের কোড বদলালে আবার বানিয়ে ইনস্টল করতে হয়। ডোমেইন বদলালে `MainActivity.java`-র `HOST`, `BASE`। আসল ফোনে এখনো যাচাই হয়নি।
 - অ্যাডমিন > My gateway: ফোন অ্যাক্টিভেশন আর সব পেমেন্ট SMS
 

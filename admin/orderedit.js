@@ -1,6 +1,6 @@
 // Change an order after it was placed: customer, address, products, delivery and discount.
-import { districtOptions, areaOf } from '../js/bd.js?v=20261224195252';
-import { upazilaField, getUpazila } from '../js/upazilas.js?v=20261224195252';
+import { districtOptions, areaOf } from '../js/bd.js?v=20261224201622';
+import { upazilaField, getUpazila } from '../js/upazilas.js?v=20261224201622';
 let c;
 let draft = null; // the items being edited
 const OPEN = ['new', 'confirmed', 'shipped', 'hold'];
