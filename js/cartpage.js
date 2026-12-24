@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224172639';
-import * as db from './db.js?v=20261224172639';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224172639';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224172639';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224172639';
-import { productUrl } from './ui.js?v=20261224172639';
-import { icon } from './icons.js?v=20261224172639';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224172639';
+import { CONFIG } from './config.js?v=20261224173457';
+import * as db from './db.js?v=20261224173457';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224173457';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224173457';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224173457';
+import { productUrl } from './ui.js?v=20261224173457';
+import { icon } from './icons.js?v=20261224173457';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224173457';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -36,6 +36,16 @@ function setQty(id, q) {
   paintLines();
 }
 
+/* ---------- back from the payment page ---------- */
+const PAY_NOTE = {
+  success: 'Payment received. Thank you!',
+  failed: 'The payment did not go through. Your order is saved and we will call you.',
+  cancelled: 'You cancelled the payment. Your order is saved and we will call you.',
+  check: 'We are checking your payment. We will call you.'
+};
+const back = new URLSearchParams(location.search);
+const payResult = PAY_NOTE[back.get('pay')] ? back.get('pay') : '';
+
 /* ---------- অর্ডার হয়ে গেলে ---------- */
 const DONE = 'kk_done';
 const getDone = () => {
@@ -54,7 +64,7 @@ function doneHtml(d) {
     <section class="done" aria-live="polite">
       <div class="done-ic">${icon('check', 44)}</div>
       <h1>অর্ডার পেয়েছি, ধন্যবাদ!</h1>
-      <p>অর্ডার নম্বর <strong>${esc(d.orderId)}</strong>। মোট <strong>${money(d.total)}</strong> (ক্যাশ অন ডেলিভারি)।<br>আমরা ফোনে কনফার্ম করে পাঠাব।</p>
+      <p>Order number <strong>${esc(d.orderId)}</strong>.${d.total ? ` Total <strong>${money(d.total)}</strong>${!d.pay || d.pay === 'cod' ? ' (Cash on Delivery)' : ''}.` : ''}<br>${payResult ? esc(PAY_NOTE[payResult]) : 'We confirm by phone, then ship.'}</p>
       <div class="done-actions">
         ${d.loggedIn ? `<a class="btn" href="account.html#orders">${icon('package', 19)} আমার অর্ডার দেখুন</a>` : `<a class="btn" href="account.html">${icon('user', 19)} অ্যাকাউন্ট খুলে অর্ডার ট্র্যাক করুন</a>`}
         ${wa}
@@ -65,8 +75,10 @@ function doneHtml(d) {
 
 /* ---------- পাতা ---------- */
 function shell() {
-  const d = getDone();
-  if (d && !lines().length) {
+  let d = getDone();
+  // the payment app may bring the customer back in a new tab
+  if (!d && payResult && back.get('order')) d = { orderId: back.get('order').slice(0, 20), pay: 'gateway' };
+  if (d && (payResult || !lines().length)) {
     $('#cartMain').innerHTML = doneHtml(d);
     hydrate();
     return;
@@ -259,7 +271,13 @@ function prefill() {
 }
 
 const methodFace = (m) => (/^(data:image\/|https:\/\/)/.test(m.logo || '') ? `<img src="${esc(m.logo)}" alt="${esc(m.name)}">` : esc(m.name));
-const gwOn = () => !!(CONFIG.payment?.gateway?.enabled && CONFIG.payment.gateway.url);
+// our own server handles SSLCommerz; "custom" is a payment server at another address
+const gwUrl = () => {
+  const g = CONFIG.payment?.gateway || {}, server = db.cachedSettings().serverUrl;
+  if (g.provider === 'custom') return g.url || '';
+  return server ? server.replace(/\/+$/, '') + '/pay/start' : '';
+};
+const gwOn = () => !!(CONFIG.payment?.gateway?.enabled && gwUrl());
 /* ---------- online payment (test mode: manual TrxID check) ---------- */
 let payId = (CONFIG.payment?.methods || [])[0]?.id;
 const payMode = () => document.querySelector('input[name="pay"]:checked')?.value || 'cod';
@@ -417,9 +435,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224172639'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224173457'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224172639')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224173457')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
@@ -440,7 +458,7 @@ async function submitOrder(e) {
 
   placing = false;
   try {
-    sessionStorage.setItem(DONE, JSON.stringify({ orderId: order.orderId, total: order.total, loggedIn: !!state.user }));
+    sessionStorage.setItem(DONE, JSON.stringify({ orderId: order.orderId, total: order.total, pay: order.payment, loggedIn: !!state.user }));
   } catch {
     /* ignore */
   }
@@ -451,7 +469,7 @@ async function submitOrder(e) {
   if (order.payment === 'gateway') {
     // the payment server (see docs/PAYMENT_GATEWAY.md) answers with the page where the customer pays
     try {
-      const r = await fetch(CONFIG.payment.gateway.url, {
+      const r = await fetch(gwUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: order.orderId, total: order.total, name: order.name, phone: order.phone, email: order.email || '', mode: CONFIG.payment.gateway.mode || 'sandbox', returnUrl: new URL('cart.html', location.href).href })

@@ -6,30 +6,18 @@ The shop has two ways to take online payments.
    You check it in *Admin > Orders* and tap **Payment received**. Set the numbers in *Admin > Payments*.
 2. **Payment gateway** (needs one small server). Customer pays on the provider's page (SSLCommerz, bKash, Stripe, ...).
 
-## Why a server is needed
-Gateway providers give you a *secret key*. A secret key must never be in a website's code, because anyone can read it.
-So the secret stays on a tiny server, and the shop only knows that server's address.
+## SSLCommerz (built into our Render server)
+1. Get a *Store ID* and *Store password* (sandbox: https://developer.sslcommerz.com/registration/).
+2. Admin > Payment setup: choose SSLCommerz, fill in both, keep Mode on Test, turn the switch on, Save.
+3. Place a test order with SSLCommerz's sandbox test cards.
+4. Going live: enter the live Store ID and password, switch Mode to Live, Save.
 
-## How the pieces talk
-1. Customer picks the gateway at checkout. The shop saves the order (`paymentStatus: "awaiting"`).
-2. The shop sends `POST <your server>` with `{ orderId, total, name, phone, email, mode, returnUrl }`.
-3. Your server asks the provider for a payment page and answers `{ "redirectUrl": "https://..." }`.
-4. The customer pays on that page. The provider tells your server (IPN or webhook) the result.
-5. Your server marks the order paid, or you tap **Payment received** in Admin > Orders.
+The password is kept locked on the server. An order is marked paid only after SSLCommerz's validation API confirms
+the amount. Publish `firestore.rules.secure` before using Live mode.
 
-## Quick start with SSLCommerz (sandbox)
-1. Create a free account at https://developer.sslcommerz.com/registration/ and note the sandbox *Store ID* and *Store password*.
-2. Create a free Cloudflare account, then Workers > Create > paste `server/payment-worker.js`.
-3. In the worker's settings add the secrets `SSL_STORE_ID`, `SSL_STORE_PASS` and the variable `SHOP_URL`.
-4. Copy the worker address and add `/start`, for example `https://pay.yourname.workers.dev/start`.
-5. In *Admin > Payments* turn on **Payment gateway**, choose SSLCommerz, paste that address, set Mode to Test, then Save.
-6. Place a test order at checkout using the sandbox test cards from SSLCommerz.
-
-Going live: use your live Store ID and password, set the worker variable `SSL_LIVE` to `1`, and switch Mode to Live.
-
-## Other providers
-bKash tokenized checkout, Nagad, aamarPay and Stripe all follow the same shape (create payment, redirect, verify).
-Change only the `/start` and `/ipn` parts of the worker. The shop side stays the same.
+## Another provider
+Choose "Other" and give the address of your own payment server. The shop sends
+`POST { orderId, total, name, phone, email, mode, returnUrl }` and expects `{ "redirectUrl": "https://..." }`.
 
 ## Webhooks to other websites
 *Admin > Integrations* sends a JSON message to any address you give when an order is placed, an order status changes,

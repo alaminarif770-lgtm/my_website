@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
 import { telegramCreds, smsUrl, allow, orderText, telegram, sms } from './notify.js';
 import { connect } from './connect.js';
+import { startPayment, paymentBack } from './pay.js';
 import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
 
 const PORT = process.env.PORT || 10000;
@@ -90,6 +91,33 @@ http.createServer(async (req, res) => {
     } catch (e) {
       console.error('connect', e.message);
       return send(502, { ok: false, error: 'Could not reach the service. Try again.' });
+    }
+  }
+  if (req.method === 'POST' && path === '/pay/start') {
+    if (!ORIGINS.includes(origin)) return send(403, { ok: false, error: 'not allowed' });
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim();
+    if (!allow('pay ' + ip, 6) || !allow('pay', 60)) return send(429, { ok: false, error: 'too many' });
+    try {
+      const self = (process.env.RENDER_EXTERNAL_URL || 'https://' + req.headers.host).replace(/\/+$/, '');
+      const { code, ...data } = await startPayment(await body(req), self, ORIGINS);
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('pay', e.message);
+      return send(502, { ok: false, error: 'Could not start the payment.' });
+    }
+  }
+  // SSLCommerz sends the customer (and its own notice) here as a form, not as JSON
+  const back = req.method === 'POST' && /^\/pay\/(success|fail|cancel|ipn)$/.exec(path);
+  if (back) {
+    try {
+      let raw = '';
+      for await (const chunk of req) { raw += chunk; if (raw.length > 20000) break; }
+      const to = await paymentBack(back[1], new URLSearchParams(raw));
+      if (to) { res.writeHead(303, { Location: to }); return res.end(); }
+      return send(200, { ok: true });
+    } catch (e) {
+      console.error('pay', e.message);
+      return send(502, { ok: false, error: 'Could not confirm the payment.' });
     }
   }
   if (path === '/media' || path === '/media/sign') {

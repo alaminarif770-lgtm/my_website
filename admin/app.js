@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224172639';
-import { IC } from './icons.js?v=20261224172639';
-import { profitOf } from './ops.js?v=20261224172639';
-import * as db from '../js/db.js?v=20261224172639';
+import { CONFIG } from '../js/config.js?v=20261224173457';
+import { IC } from './icons.js?v=20261224173457';
+import { profitOf } from './ops.js?v=20261224173457';
+import * as db from '../js/db.js?v=20261224173457';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -538,12 +538,13 @@ function payments() {
       <button type="button" class="btn sm" data-act="addpm">+ Add method</button>
       ${meths.some((m) => FAKE.test(m.number || '')) ? '<div class="banner" style="margin:14px 0 0;box-shadow:none">These look like sample numbers. Replace them with your real bKash, Nagad and Rocket numbers.</div>' : ''}</section>
     <section class="card p"><h2>Payment gateway (automatic)</h2>
-      <div class="toggle"><div><b>Let customers pay on a secure payment page</b><small>Needs a small server of yours that talks to the provider. Your secret keys stay on that server, never here.</small></div><button type="button" class="sw" id="gwOn" aria-label="Payment gateway" role="switch" aria-checked="${!!gw.enabled}"></button></div>
-      <label class="fld"><span>Provider</span><select id="gwProv">${[['sslcommerz', 'SSLCommerz'], ['bkash', 'bKash (tokenized)'], ['nagad', 'Nagad'], ['aamarpay', 'aamarPay'], ['stripe', 'Stripe'], ['custom', 'Other / custom']].map(([k, l]) => `<option value="${k}"${prov === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="toggle"><div><b>Let customers pay on a secure payment page</b><small>Fill in your SSLCommerz Store ID and password, turn this on and save. Try it in Test mode first.</small></div><button type="button" class="sw" id="gwOn" aria-label="Payment gateway" role="switch" aria-checked="${!!gw.enabled}"></button></div>
+      <label class="fld"><span>Provider</span><select id="gwProv">${[['sslcommerz', 'SSLCommerz'], ['custom', 'Other (my own payment server)']].map(([k, l]) => `<option value="${k}"${(prov === 'custom') === (k === 'custom') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="fld"><span>Button text at checkout</span><input id="gwLabel" maxlength="40" value="${esc(gw.label || 'Card or mobile banking')}"></label>
       <div class="row2"><label class="fld"><span>Mode</span><select id="gwMode"><option value="sandbox"${gw.mode !== 'live' ? ' selected' : ''}>Test (sandbox)</option><option value="live"${gw.mode === 'live' ? ' selected' : ''}>Live</option></select></label>
-      <label class="fld"><span>Store ID or public key</span><input id="gwKey" value="${esc(gw.publicKey || '')}" placeholder="Public value only"></label></div>
-      <label class="fld"><span>Your payment server address</span><input id="gwUrl" type="url" value="${esc(gw.url || '')}" placeholder="https://pay.yourshop.workers.dev/start"><small>When a customer chooses this option, the shop sends the order here and expects a payment page address back. See docs/PAYMENT_GATEWAY.md.</small></label></section>
+      <label class="fld"><span>Store ID</span><input id="gwKey" autocomplete="off" value="${esc(gw.publicKey || '')}"></label></div>
+      <label class="fld" data-gw="sslcommerz"${prov === 'custom' ? ' hidden' : ''}><span>Store password</span><input id="gwPass" type="password" autocomplete="new-password"><small>Saved locked on the server. Leave empty to keep the saved one.</small></label>
+      <label class="fld" data-gw="custom"${prov === 'custom' ? '' : ' hidden'}><span>Your payment server address</span><input id="gwUrl" type="url" value="${esc(gw.url || '')}" placeholder="https://"><small>See docs/PAYMENT_GATEWAY.md.</small></label></section>
     </div><button class="btn primary block" type="submit" id="savePay" style="margin-top:4px">Save payment settings</button></form>`;
 }
 
@@ -581,6 +582,9 @@ const logoData = (file) => new Promise((ok, no) => {
   img.onerror = () => { URL.revokeObjectURL(url); no(new Error('bad image')); };
   img.src = url;
 });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'gwProv') document.querySelectorAll('[data-gw]').forEach((el) => { el.hidden = el.dataset.gw !== e.target.value; });
+});
 document.addEventListener('change', async (e) => {
   const box = e.target.closest?.('.pm-logo');
   const file = box && e.target.files?.[0];
@@ -609,7 +613,15 @@ async function saveSettings(form, btn) {
       return { id: (name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'm' + i), name, number: r.querySelector('[data-pm=number]').value.trim(), color: r.querySelector('[data-pm=color]').value, logo: r.querySelector('[data-pm=logo]').value };
     }).filter((m) => m.name && m.number);
     patch.gateway = { enabled: $('#gwOn').getAttribute('aria-checked') === 'true', provider: $('#gwProv').value, label: $('#gwLabel').value.trim(), mode: $('#gwMode').value, publicKey: $('#gwKey').value.trim(), url: $('#gwUrl').value.trim() };
-    if (patch.gateway.enabled && !/^https:\/\//.test(patch.gateway.url)) { toast('Enter your payment server address (it must start with https://)', true); return; }
+    const g = patch.gateway;
+    if (g.provider === 'custom' && g.enabled && !/^https:\/\//.test(g.url)) { toast('Enter your payment server address (it must start with https://)', true); return; }
+    const password = $('#gwPass').value;
+    if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
+      busy(btn, true);
+      try { await (await import('./connect.js?v=20261224173457')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      catch (e) { busy(btn, false); toast(e.message, true); return; }
+      busy(btn, false);
+    }
   }
   busy(btn, true);
   try {
@@ -755,7 +767,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224172639')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224173457')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -768,7 +780,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224172639');
+    const { shrinkImage } = await import('../js/util.js?v=20261224173457');
     for (const f of picked) {
       try {
         let url = '';
@@ -899,15 +911,15 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224172639').then((m) => m.init(ctx));
-import('./calls.js?v=20261224172639').then((m) => m.init(ctx));
-import('./crm.js?v=20261224172639').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224172639').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224172639').then((m) => m.init(ctx));
-import('./connect.js?v=20261224172639').then((m) => m.init(ctx));
-import('./courier.js?v=20261224172639').then((m) => m.init(ctx));
-import('./ops.js?v=20261224172639').then((m) => m.init(ctx));
-import('./hub.js?v=20261224172639').then((m) => m.init(ctx));
-import('./content.js?v=20261224172639').then((m) => m.init(ctx));
-import('./media.js?v=20261224172639').then((m) => m.init(ctx));
-import('./extra.js?v=20261224172639').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224173457').then((m) => m.init(ctx));
+import('./calls.js?v=20261224173457').then((m) => m.init(ctx));
+import('./crm.js?v=20261224173457').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224173457').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224173457').then((m) => m.init(ctx));
+import('./connect.js?v=20261224173457').then((m) => m.init(ctx));
+import('./courier.js?v=20261224173457').then((m) => m.init(ctx));
+import('./ops.js?v=20261224173457').then((m) => m.init(ctx));
+import('./hub.js?v=20261224173457').then((m) => m.init(ctx));
+import('./content.js?v=20261224173457').then((m) => m.init(ctx));
+import('./media.js?v=20261224173457').then((m) => m.init(ctx));
+import('./extra.js?v=20261224173457').then((m) => m.init(ctx));

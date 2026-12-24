@@ -62,6 +62,9 @@ function courierCards() {
   <form id="cnRedx">${input('Access token', 'token', 'password', 'required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('redx')}</div></form>`);
 }
 
+// Payment setup page: the store password goes to the server only, never into the shop's settings.
+export const saveGateway = (data) => call('/config/sslcommerz', 'POST', data).then(() => { asked = 0; });
+
 export function init(ctx) {
   c = ctx;
   c.X.extra.integrations_a = telegramCard;

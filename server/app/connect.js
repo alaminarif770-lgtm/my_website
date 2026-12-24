@@ -14,7 +14,7 @@ const tail = (v) => (v ? '••••' + String(v).slice(-4) : '');
 
 async function status() {
   const get = (n) => read(n).catch(() => null);
-  const [tg, sm, st, pa, rx] = await Promise.all(['telegram', 'sms', 'steadfast', 'pathao', 'redx'].map(get));
+  const [tg, sm, st, pa, rx, ssl] = await Promise.all(['telegram', 'sms', 'steadfast', 'pathao', 'redx', 'sslcommerz'].map(get));
   const env = await telegramCreds();
   return {
     code: 200, vault: vaultReady,
@@ -22,7 +22,8 @@ async function status() {
     sms: sm ? { set: true, hint: new URL(sm.url.replace('{phone}', '0').replace('{msg}', 'x')).host } : { set: !!(await smsUrl()), byDeveloper: !!(await smsUrl()) },
     steadfast: { set: !!st, hint: tail(st?.apiKey) },
     pathao: { set: !!pa, hint: tail(pa?.clientId) },
-    redx: { set: !!rx, hint: tail(rx?.token) }
+    redx: { set: !!rx, hint: tail(rx?.token) },
+    sslcommerz: { set: !!ssl, hint: tail(ssl?.storeId), live: !!ssl?.live }
   };
 }
 
@@ -57,6 +58,14 @@ const SAVE = {
   pathao: (b) => (s(b.clientId) && s(b.secret) ? { clientId: s(b.clientId), secret: s(b.secret), storeId: s(b.storeId, 40) } : null),
   redx: (b) => (s(b.token, 2000) ? { token: s(b.token, 2000) } : null)
 };
+// an empty password box keeps the saved one, so the mode can be changed alone
+async function saveSsl(b) {
+  const old = await read('sslcommerz');
+  const storeId = s(b.storeId, 80), password = s(b.password) || (old && old.storeId === storeId ? old.password : '');
+  if (!storeId || !password) return bad('Write the Store ID and the Store password.');
+  await write('sslcommerz', { storeId, password, live: !!b.live });
+  return { code: 200 };
+}
 const HELP = { sms: 'The address must start with https:// and contain {phone} and {msg}.' };
 
 async function bookSteadfast(o) {
@@ -76,6 +85,7 @@ export async function connect(method, path, body) {
   if (!vaultReady) return bad('The developer has not set up the server key (FIREBASE_SERVICE_ACCOUNT) yet.', 503);
   if (method === 'POST' && path === '/config/telegram') return tgStart(body);
   if (method === 'POST' && path === '/config/telegram/finish') return tgFinish();
+  if (method === 'POST' && path === '/config/sslcommerz') return saveSsl(body);
   const name = path.split('/')[2];
   if (method === 'DELETE' && (name === 'telegram' || SAVE[name])) { await remove(name); return { code: 200 }; }
   if (method === 'POST' && SAVE[name] && path === '/config/' + name) {

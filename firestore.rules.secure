@@ -60,6 +60,8 @@ service cloud.firestore {
       // যে কেউ অর্ডার দিতে পারবে। লগইন করা অবস্থায় uid অবশ্যই নিজের হতে হবে
       allow create: if isAdmin() || (request.resource.data.keys().hasAll(['orderId', 'name', 'phone', 'address', 'items', 'total', 'status'])
         && request.resource.data.status == 'new'
+        // only our server or the admin may say an order is paid
+        && request.resource.data.get('paymentStatus', '') != 'paid'
         && request.resource.data.name is string && request.resource.data.name.size() <= 100
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
         && request.resource.data.address is string && request.resource.data.address.size() <= 400
