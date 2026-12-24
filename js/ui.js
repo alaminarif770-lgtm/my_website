@@ -1,8 +1,8 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261224213038';
-import { icon } from './icons.js?v=20261224213038';
-import { qtyOf } from './cart.js?v=20261224213038';
-import { CONFIG } from './config.js?v=20261224213038';
+import { esc, num, money, BADGES } from './util.js?v=20261224213325';
+import { icon } from './icons.js?v=20261224213325';
+import { qtyOf } from './cart.js?v=20261224213325';
+import { CONFIG } from './config.js?v=20261224213325';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
