@@ -50,7 +50,7 @@ export function adminLink(origin, page, orderId) {
 
 export function orderText(o) {
   const items = (Array.isArray(o.items) ? o.items : []).slice(0, 20).map((i) => `• ${cut(i.name, 80)} x ${Number(i.qty) || 1}`);
-  return ['🛒 New order ' + cut(o.orderId, 30), 'Name: ' + cut(o.name, 80), 'Phone: ' + cut(o.phone, 20), 'Address: ' + cut(o.address, 250), ...items, 'Total: Tk ' + (Number(o.total) || 0), ...(o.link ? ['', 'Open order: ' + o.link] : [])].join('\n');
+  return ['🛒 New order ' + cut(o.orderId, 30), 'Name: ' + cut(o.name, 80), 'Phone: ' + cut(o.phone, 20), 'Address: ' + cut(o.address, 250), ...items, 'Total: Tk ' + (Number(o.total) || 0), ...(o.check ? ['', '⚠️ CALL FIRST, check the address: ' + cut(o.check, 300)] : []), ...(o.link ? ['', 'Open order: ' + o.link] : [])].join('\n');
 }
 
 export async function telegram(text) {

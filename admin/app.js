@@ -1,8 +1,9 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224184925';
-import { IC } from './icons.js?v=20261224184925';
-import { profitOf } from './ops.js?v=20261224184925';
-import * as db from '../js/db.js?v=20261224184925';
+import { addressProblems } from '../js/addresscheck.js?v=20261224190025';
+import { CONFIG } from '../js/config.js?v=20261224190025';
+import { IC } from './icons.js?v=20261224190025';
+import { profitOf } from './ops.js?v=20261224190025';
+import * as db from '../js/db.js?v=20261224190025';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -357,7 +358,7 @@ function orders() {
       <div class="o-cu"><b>${esc(o.name)}</b><div class="o-ph"><span>${esc(o.phone)}</span><a href="tel:${esc(o.phone)}" aria-label="Call ${esc(o.name)}">${ico('phone')}</a><a class="wa" href="https://wa.me/${waNumber(o.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">${ico('wa')}</a></div><small class="o-ad">${esc(o.address)}</small></div>
       <div class="o-it">${(o.items || []).slice(0, 3).map((x) => `<span title="${esc(x.name)}">${pics.get(x.id) ? `<img src="${esc(pics.get(x.id))}" alt="${esc(x.name)}" loading="lazy">` : ico('box')}<em>×${num(x.qty)}</em></span>`).join('')}${(o.items || []).length > 3 ? `<small>+${o.items.length - 3}</small>` : ''}</div>
       <div class="o-am"><b>${money(o.total)}</b><small>Delivery ${money(o.delivery)}</small></div>
-      <div class="o-hi">${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}${h.r ? `<span class="red">${h.r} returned</span>` : ''}</div>
+      <div class="o-hi">${!o.addressOk && !DEAD.includes(o.status) && o.status !== 'delivered' && addressProblems(o).length ? '<span class="red">⚠ Check address</span>' : ''}${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}${h.r ? `<span class="red">${h.r} returned</span>` : ''}</div>
       <div class="o-ac">${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">${{ confirmed: 'Confirm', shipped: 'Ship', delivered: 'Delivered' }[next]}</button>` : ''}<button class="btn" data-act="order" data-id="${esc(o.orderId)}">${ico('eye')}Open</button></div>
     </article>`;
   };
@@ -370,6 +371,13 @@ function itemLink(i) {
   const p = S.products.find((x) => x.id === i.id);
   return `<div class="oi">${p?.image ? `<img src="${esc(p.image)}" alt="">` : ''}<div><div>${esc(i.name)} × ${num(i.qty)}</div>${p ? `<a class="btn sm" target="_blank" rel="noopener" href="../product.html?id=${encodeURIComponent(p.id)}">View in shop ↗</a>` : '<small class="muted">No longer in the shop</small>'}</div></div>`;
 }
+// shown first in an order when its address does not agree with itself
+function addressBox(o) {
+  const list = o.addressOk || DEAD.includes(o.status) || o.status === 'delivered' ? [] : addressProblems(o);
+  if (!list.length) return '';
+  return `<div class="banner bad" translate="no" style="display:block"><b>⚠ Call and confirm the address before sending</b>${list.map((x) => `<div>${esc(x)}</div>`).join('')}
+    <div class="actions" style="margin-top:10px"><a class="btn sm" href="tel:${esc(o.phone)}">Call</a><button class="btn sm" type="button" data-act="addrok" data-id="${esc(o.orderId)}">Confirmed by phone</button></div></div>`;
+}
 function orderSheet(id) {
   const o = S.orders.find((x) => x.orderId === id);
   if (!o) return;
@@ -377,6 +385,7 @@ function orderSheet(id) {
   const move = (s, label, cls = '') => `<button class="btn ${cls}" data-act="status" data-id="${esc(o.orderId)}" data-s="${s}">${label}</button>`;
   const wa = String(o.phone || '').replace(/^0/, '880');
   openSheet('Order ' + o.orderId, `
+    ${addressBox(o)}
     ${X.orderTop.map((f) => f(o)).join('')}
     <div class="card"><div class="actions" style="margin:0 0 12px"><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span>${o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">Online payment: ${o.paymentStatus === 'paid' ? 'received' : 'to verify'}</span>` : '<span class="pill">Cash on delivery</span>'}</div>
       <div class="actions">
@@ -657,7 +666,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224184925')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224190025')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -708,6 +717,12 @@ document.addEventListener('click', async (e) => {
     else if (act === 'ordcsv') exportOrders();
     else if (act === 'reload') { await loadAll(); toast('Refreshed'); }
     else if (act === 'order') orderSheet(id);
+    else if (act === 'addrok') {
+      busy(el, true);
+      await db.updateOrder(id, { addressOk: true });
+      S.orders.find((o) => o.orderId === id).addressOk = true;
+      toast('Marked as confirmed'); orderSheet(id); render();
+    }
     else if (act === 'status') {
       busy(el, true);
       await db.updateOrder(id, { status: el.dataset.s });
@@ -807,7 +822,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224184925')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224190025')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -820,7 +835,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224184925');
+    const { shrinkImage } = await import('../js/util.js?v=20261224190025');
     for (const f of picked) {
       try {
         let url = '';
@@ -951,16 +966,16 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224184925').then((m) => m.init(ctx));
-import('./calls.js?v=20261224184925').then((m) => m.init(ctx));
-import('./crm.js?v=20261224184925').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224184925').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224184925').then((m) => m.init(ctx));
-import('./connect.js?v=20261224184925').then((m) => m.init(ctx));
-import('./courier.js?v=20261224184925').then((m) => m.init(ctx));
-import('./ops.js?v=20261224184925').then((m) => m.init(ctx));
-import('./orderedit.js?v=20261224184925').then((m) => m.init(ctx));
-import('./hub.js?v=20261224184925').then((m) => m.init(ctx));
-import('./content.js?v=20261224184925').then((m) => m.init(ctx));
-import('./media.js?v=20261224184925').then((m) => m.init(ctx));
-import('./extra.js?v=20261224184925').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224190025').then((m) => m.init(ctx));
+import('./calls.js?v=20261224190025').then((m) => m.init(ctx));
+import('./crm.js?v=20261224190025').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224190025').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224190025').then((m) => m.init(ctx));
+import('./connect.js?v=20261224190025').then((m) => m.init(ctx));
+import('./courier.js?v=20261224190025').then((m) => m.init(ctx));
+import('./ops.js?v=20261224190025').then((m) => m.init(ctx));
+import('./orderedit.js?v=20261224190025').then((m) => m.init(ctx));
+import('./hub.js?v=20261224190025').then((m) => m.init(ctx));
+import('./content.js?v=20261224190025').then((m) => m.init(ctx));
+import('./media.js?v=20261224190025').then((m) => m.init(ctx));
+import('./extra.js?v=20261224190025').then((m) => m.init(ctx));

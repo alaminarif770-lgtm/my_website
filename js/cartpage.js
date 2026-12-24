@@ -1,11 +1,12 @@
-import { CONFIG } from './config.js?v=20261224184925';
-import * as db from './db.js?v=20261224184925';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224184925';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224184925';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224184925';
-import { productUrl } from './ui.js?v=20261224184925';
-import { icon } from './icons.js?v=20261224184925';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224190025';
+import * as db from './db.js?v=20261224190025';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224190025';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224190025';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224190025';
+import { productUrl } from './ui.js?v=20261224190025';
+import { icon } from './icons.js?v=20261224190025';
+import { upazilaField, getUpazila, setUpazila } from './upazilas.js?v=20261224190025';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224190025';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -106,13 +107,11 @@ function shell() {
           <div class="field"><label for="fEmail">ইমেইল (ইচ্ছা হলে)</label><input id="fEmail" name="email" type="email" autocomplete="email"></div>
           <div class="two">
             <div class="field"><label for="fDistrict">জেলা</label><select id="fDistrict" name="district" required>${districtOptions()}</select></div>
-            <div class="field"><label for="fUpazila">উপজেলা</label><input id="fUpazila" name="upazila" autocomplete="address-level2" required></div>
+            <div class="field"><label for="fUpazila">Upazila / Thana</label>${upazilaField('fUpazila', 'fDistrict', '', '', 'upazila')}</div>
           </div>
-          <div class="two">
-            <div class="field"><label for="fThana">থানা</label><input id="fThana" name="thana" required></div>
-            <div class="field"><label for="fPost">পোস্ট অফিস (ডাকঘর)</label><input id="fPost" name="postOffice"></div>
-          </div>
+          <div class="field"><label for="fPost">পোস্ট অফিস (ডাকঘর)</label><input id="fPost" name="postOffice"></div>
           <div class="field"><label for="fAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="fAddr" name="address" autocomplete="street-address" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা" required></textarea></div>
+          <div class="field"><label for="fMark">Nearby landmark (optional)</label><input id="fMark" name="landmark" maxlength="100" placeholder="Beside the brick field, in front of a shop…"></div>
           <div class="field"><label for="fNote">নোট (ইচ্ছা হলে)</label><input id="fNote" name="note" placeholder="সাইজ, রং বা অন্য কিছু"></div>
           <label class="chk hide" id="saveAddrWrap"><input type="checkbox" id="saveAddr" checked> এই ঠিকানা আমার অ্যাকাউন্টে সেভ করুন</label>
 
@@ -239,8 +238,8 @@ function fillAddr(a) {
   set('#fPhone', a.phone);
   trimCode($('#fPhone'));
   set('#fDistrict', a.district || (a.area === 'dhaka' ? 'ঢাকা' : ''));
-  set('#fUpazila', a.upazila || '');
-  set('#fThana', a.thana || '');
+  setUpazila('fUpazila', $('#fDistrict').value, a.upazila || '');
+  set('#fMark', a.landmark || '');
   set('#fPost', a.postOffice || '');
   set('#fAddr', a.address || '');
   paintSums();
@@ -262,8 +261,8 @@ function prefill() {
     if (!$('#fEmail').value) $('#fEmail').value = u.email || '';
     const p = state.profile;
     if (!$('#fDistrict').value && p.district) $('#fDistrict').value = p.district;
-    if (!$('#fUpazila').value && p.upazila) $('#fUpazila').value = p.upazila;
-    if (!$('#fThana').value && p.thana) $('#fThana').value = p.thana;
+    if (!$('#fUpazila').value && p.upazila) setUpazila('fUpazila', $('#fDistrict').value, p.upazila);
+    if (!$('#fMark').value && p.landmark) $('#fMark').value = p.landmark;
     if (!$('#fPost').value && p.postOffice) $('#fPost').value = p.postOffice;
     if (!$('#fAddr').value && p.address) $('#fAddr').value = p.address;
     paintSums();
@@ -373,10 +372,11 @@ async function submitOrder(e) {
 
   trimCode(form.phone);
   const phoneOk = isValidPhone(form.phone.value);
-  const need = [['name', 'Please write your name'], ['phone', 'Enter an 11 digit mobile number, like 01712345678'], ['district', 'Please select your district'], ['upazila', 'Please write your upazila'], ['thana', 'Please write your thana'], ['address', 'Please write your house, road or village']];
+  const need = [['name', 'Please write your name'], ['phone', 'Enter an 11 digit mobile number, like 01712345678'], ['district', 'Please select your district'], ['upazila', 'Please select your upazila or thana'], ['address', 'Please write your house, road or village']];
   for (const [k, msg] of need) {
-    if (!form[k].value.trim() || (k === 'phone' && !phoneOk)) {
-      fail(form[k], msg);
+    const value = k === 'upazila' ? getUpazila('fUpazila') : form[k].value.trim();
+    if (!value || (k === 'phone' && !phoneOk)) {
+      fail(k === 'upazila' && form.upazila.value ? $('#fUpazilaOther') : form[k], msg);
       return;
     }
   }
@@ -386,15 +386,15 @@ async function submitOrder(e) {
   const discount = discountFor(sub);
   const area = areaOf(form.district.value);
   const delivery = CONFIG.delivery[area] ?? 0;
-  const full = `${form.address.value.trim()}${form.postOffice.value.trim() ? ', ডাকঘর: ' + form.postOffice.value.trim() : ''}, থানা: ${form.thana.value.trim()}, উপজেলা: ${form.upazila.value.trim()}, জেলা: ${form.district.value}`.slice(0, 400);
+  const upazila = getUpazila('fUpazila'), landmark = form.landmark.value.trim();
+  const full = `${form.address.value.trim()}${landmark ? ', চিহ্ন: ' + landmark : ''}${form.postOffice.value.trim() ? ', ডাকঘর: ' + form.postOffice.value.trim() : ''}, উপজেলা/থানা: ${upazila}, জেলা: ${form.district.value}`.slice(0, 400);
   const order = {
     orderId: 'KK' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 90 + 10),
     name: form.name.value.trim(),
     phone: normalizePhone(form.phone.value),
     address: full,
     district: form.district.value,
-    upazila: form.upazila.value.trim(),
-    thana: form.thana.value.trim(),
+    upazila,
     area,
     note: form.note.value.trim(),
     items: ls.map((l) => ({ id: l.p.id, name: l.v ? `${l.p.name} (${l.v})` : l.p.name, price: Number(l.p.price), qty: l.qty })),
@@ -407,6 +407,7 @@ async function submitOrder(e) {
     createdAt: Date.now()
   };
   if (form.postOffice.value.trim()) order.postOffice = form.postOffice.value.trim();
+  if (landmark) order.landmark = landmark;
   if (discount && coupon) order.coupon = coupon.code;
   if (state.user) {
     order.uid = state.user.uid;
@@ -453,9 +454,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224184925'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224190025'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224184925')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224190025')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
@@ -468,7 +469,7 @@ async function submitOrder(e) {
   if (state.user && $('#saveAddr').checked) {
     const addrs = Array.isArray(state.profile.addresses) ? [...state.profile.addresses] : [];
     if (!addrs.some((a) => a.address === form.address.value.trim() && a.district === order.district)) {
-      addrs.push({ id: 'a' + Date.now().toString(36), label: 'ঠিকানা ' + bn(addrs.length + 1), name: order.name, phone: order.phone, district: order.district, upazila: order.upazila, thana: order.thana, postOffice: order.postOffice || '', address: form.address.value.trim(), area });
+      addrs.push({ id: 'a' + Date.now().toString(36), label: 'ঠিকানা ' + bn(addrs.length + 1), name: order.name, phone: order.phone, district: order.district, upazila: order.upazila, landmark: order.landmark || '', postOffice: order.postOffice || '', address: form.address.value.trim(), area });
       state.profile.addresses = addrs;
       db.saveProfile(state.user.uid, { addresses: addrs, phone: state.profile.phone || order.phone }).catch(() => {});
     }

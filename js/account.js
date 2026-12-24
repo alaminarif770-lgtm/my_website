@@ -1,10 +1,11 @@
-import * as db from './db.js?v=20261224184925';
-import { CONFIG } from './config.js?v=20261224184925';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224184925';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224184925';
-import { icon } from './icons.js?v=20261224184925';
-import { areaOf, districtOptions } from './bd.js?v=20261224184925';
-import { getLang } from './lang.js?v=20261224184925';
+import * as db from './db.js?v=20261224190025';
+import { CONFIG } from './config.js?v=20261224190025';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224190025';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224190025';
+import { icon } from './icons.js?v=20261224190025';
+import { upazilaField, getUpazila, upazilaName } from './upazilas.js?v=20261224190025';
+import { areaOf, districtOptions } from './bd.js?v=20261224190025';
+import { getLang } from './lang.js?v=20261224190025';
 
 mountChrome({ page: 'account' });
 
@@ -245,7 +246,7 @@ function panelHtml() {
           .map(
             (a) => `<article class="addr">
               <strong>${esc(a.label || 'ঠিকানা')}</strong>
-              <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}${a.postOffice ? ', ডাকঘর: ' + esc(a.postOffice) : ''}<br>${esc([a.thana && 'থানা: ' + a.thana, a.upazila, a.district].filter(Boolean).join(', '))}<br><span class="meta">${areaOf(a.district) === 'dhaka' || a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
+              <p>${esc(a.name || '')}${a.phone ? ', ' + esc(a.phone) : ''}<br>${esc(a.address)}${a.landmark ? ', চিহ্ন: ' + esc(a.landmark) : ''}${a.postOffice ? ', ডাকঘর: ' + esc(a.postOffice) : ''}<br>${esc([a.thana && 'থানা: ' + a.thana, upazilaName(a.district, a.upazila), a.district].filter(Boolean).join(', '))}<br><span class="meta">${areaOf(a.district) === 'dhaka' || a.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}</span></p>
               <div class="addr-act"><button class="btn ghost small" type="button" data-editaddr="${esc(a.id)}">Edit</button><button class="btn danger small" type="button" data-deladdr="${esc(a.id)}">মুছুন</button></div>
             </article>`
           )
@@ -261,13 +262,11 @@ function panelHtml() {
         <div class="field"><label for="adPhone">মোবাইল নম্বর</label><input id="adPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${v('phone', state.profile.phone || '')}"></div>
         <div class="two">
           <div class="field"><label for="adDistrict">জেলা</label><select id="adDistrict">${districtOptions(ed ? ed.district : '')}</select></div>
-          <div class="field"><label for="adUpazila">উপজেলা</label><input id="adUpazila" value="${v('upazila')}"></div>
+          <div class="field"><label for="adUpazila">Upazila / Thana</label>${upazilaField('adUpazila', 'adDistrict', ed ? ed.district : '', ed ? ed.upazila : '')}</div>
         </div>
-        <div class="two">
-          <div class="field"><label for="adThana">থানা</label><input id="adThana" value="${v('thana')}"></div>
-          <div class="field"><label for="adPost">পোস্ট অফিস (ডাকঘর)</label><input id="adPost" value="${v('postOffice')}"></div>
-        </div>
+        <div class="field"><label for="adPost">পোস্ট অফিস (ডাকঘর)</label><input id="adPost" value="${v('postOffice')}"></div>
         <div class="field"><label for="adAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="adAddr" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা">${v('address')}</textarea></div>
+        <div class="field"><label for="adMark">Nearby landmark (optional)</label><input id="adMark" maxlength="100" value="${v('landmark')}"></div>
         <p class="meta" id="adFee">ডেলিভারি: ক্যাশ অন ডেলিভারি। ঢাকার ভেতরে ${money(CONFIG.delivery.dhaka)}, ঢাকার বাইরে ${money(CONFIG.delivery.outside)}।</p>
         <span class="err hide" id="adErr" role="alert"></span>
         <div class="form-act"><button class="btn" type="submit">${ed ? 'Update address' : 'ঠিকানা সেভ করুন'}</button>${ed ? '<button class="btn ghost" type="button" data-canceledit>Cancel</button>' : ''}</div>
@@ -338,7 +337,7 @@ function homeHtml() {
 
 function profileCard() {
   const p = state.profile;
-  const addr = [p.address, p.upazila, p.district].filter(Boolean).join(', ');
+  const addr = [p.address, upazilaName(p.district, p.upazila), p.district].filter(Boolean).join(', ');
   return `
     <section class="me-card">
       <div class="me-top">
@@ -434,12 +433,9 @@ function editHtml() {
       <fieldset class="prof-addr"><legend>Permanent address</legend>
         <div class="two">
           <div class="field"><label for="pfDistrict">জেলা</label><select id="pfDistrict">${districtOptions(state.profile.district || '')}</select></div>
-          <div class="field"><label for="pfUpazila">উপজেলা</label><input id="pfUpazila" value="${esc(state.profile.upazila || '')}"></div>
+          <div class="field"><label for="pfUpazila">Upazila / Thana</label>${upazilaField('pfUpazila', 'pfDistrict', state.profile.district || '', state.profile.upazila || '')}</div>
         </div>
-        <div class="two">
-          <div class="field"><label for="pfThana">থানা</label><input id="pfThana" value="${esc(state.profile.thana || '')}"></div>
-          <div class="field"><label for="pfPost">পোস্ট অফিস (ডাকঘর)</label><input id="pfPost" value="${esc(state.profile.postOffice || '')}"></div>
-        </div>
+        <div class="field"><label for="pfPost">পোস্ট অফিস (ডাকঘর)</label><input id="pfPost" value="${esc(state.profile.postOffice || '')}"></div>
         <div class="field"><label for="pfAddr">বাড়ি, রাস্তা, এলাকা</label><textarea id="pfAddr">${esc(state.profile.address || '')}</textarea></div>
       </fieldset>
       <span class="err hide" id="pfErr" role="alert"></span>
@@ -541,7 +537,7 @@ document.addEventListener('submit', async (e) => {
     const address = $('#adAddr').value.trim();
     const phone = $('#adPhone').value;
     const dist = $('#adDistrict').value;
-    if (!dist || !$('#adUpazila').value.trim() || !$('#adThana').value.trim() || !address) return showErr('#adErr', 'জেলা, উপজেলা, থানা আর ঠিকানা দিন।');
+    if (!dist || !getUpazila('adUpazila') || !address) return showErr('#adErr', 'Select district and upazila, and write the address.');
     if (phone && !isValidPhone(phone)) return showErr('#adErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
     const addrs = [...(state.profile.addresses || [])];
     const rec = {
@@ -550,8 +546,8 @@ document.addEventListener('submit', async (e) => {
       name: $('#adName').value.trim(),
       phone: phone ? normalizePhone(phone) : '',
       district: dist,
-      upazila: $('#adUpazila').value.trim(),
-      thana: $('#adThana').value.trim(),
+      upazila: getUpazila('adUpazila'),
+      landmark: $('#adMark').value.trim(),
       postOffice: $('#adPost').value.trim(),
       address,
       area: areaOf(dist)
@@ -588,7 +584,7 @@ document.addEventListener('submit', async (e) => {
     const phone = $('#pfPhone').value;
     if (!name) return showErr('#pfErr', 'নাম দিন।');
     if (phone && !isValidPhone(phone)) return showErr('#pfErr', 'নম্বরটি ১১ অঙ্কের হতে হবে, যেমন 01712345678।');
-    const data = { name, phone: phone ? normalizePhone(phone) : '', district: $('#pfDistrict').value, upazila: $('#pfUpazila').value.trim(), thana: $('#pfThana').value.trim(), postOffice: $('#pfPost').value.trim(), address: $('#pfAddr').value.trim() };
+    const data = { name, phone: phone ? normalizePhone(phone) : '', district: $('#pfDistrict').value, upazila: getUpazila('pfUpazila'), postOffice: $('#pfPost').value.trim(), address: $('#pfAddr').value.trim() };
     if (newPhoto) data.photo = newPhoto;
     try {
       await db.saveProfile(state.user.uid, data);

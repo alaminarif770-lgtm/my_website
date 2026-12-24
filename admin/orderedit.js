@@ -1,4 +1,6 @@
 // Change an order after it was placed: customer, address, products, delivery and discount.
+import { districtOptions, areaOf } from '../js/bd.js?v=20261224190025';
+import { upazilaField, getUpazila } from '../js/upazilas.js?v=20261224190025';
 let c;
 let draft = null; // the items being edited
 const OPEN = ['new', 'confirmed', 'shipped', 'hold'];
@@ -26,6 +28,7 @@ function sheet(o) {
     ${o.courier?.trackingCode ? '<div class="banner">A courier is already booked. Change it in the courier panel too.</div>' : ''}
     ${o.paymentStatus === 'paid' ? '<div class="banner">Already paid online. If the total changes, collect or return the difference yourself.</div>' : ''}
     <div class="row2">${field('Name', 'name', o.name, 'required maxlength="100"')}${field('Phone', 'phone', o.phone, 'required maxlength="15" inputmode="tel"')}</div>
+    <div class="row2"><label class="fld" translate="no"><span>District</span><select name="district" id="oeDistrict">${districtOptions(o.district || '')}</select></label><div class="fld"><span>Upazila / Thana</span>${upazilaField('oeUpazila', 'oeDistrict', o.district || '', o.upazila || '')}</div></div>
     <label class="fld"><span>Address</span><textarea name="address" required maxlength="400">${esc(o.address || '')}</textarea></label>
     ${field('Note from customer', 'note', o.note, 'maxlength="200"')}
     <div id="oeRows">${rows()}</div>
@@ -74,7 +77,10 @@ export function init(ctx) {
     const phone = String(f.phone).replace(/[^\d]/g, '').replace(/^88/, '');
     if (!/^01\d{9}$/.test(phone)) { c.toast('Write an 11 digit mobile number', true); return; }
     const items = draft.map((i) => ({ ...i }));
-    const change = { name: f.name.trim(), phone, address: f.address.trim(), note: f.note.trim(), items, ...totals(form) };
+    const place = f.district ? { district: f.district, upazila: getUpazila('oeUpazila'), area: areaOf(f.district), addressOk: false } : {};
+    const change = { name: f.name.trim(), phone, address: f.address.trim(), note: f.note.trim(), items, ...place, ...totals(form) };
+    // when the district or upazila changes, the same words at the end of the address follow
+    if (place.district && change.address === String(o.address || '').trim()) change.address = change.address.replace(/(উপজেলা\/থানা: )[^,]*/, `$1${place.upazila}`).replace(/(জেলা: )[^,]*$/, `$1${place.district}`);
     change.timeline = [...(o.timeline || []), { t: change.total === o.total ? 'Order edited' : `Order edited: total ${c.money(o.total)} → ${c.money(change.total)}`, at: Date.now() }];
     c.busy(btn, true);
     try {

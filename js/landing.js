@@ -1,10 +1,11 @@
 // A page made for one ad: either one product with its order form, or a set of products. Set up in Admin > Landing pages.
-import { CONFIG } from './config.js?v=20261224184925';
-import * as db from './db.js?v=20261224184925';
-import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224184925';
-import { cardHtml, productUrl, inStock } from './ui.js?v=20261224184925';
-import { addToCart } from './cart.js?v=20261224184925';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224190025';
+import * as db from './db.js?v=20261224190025';
+import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224190025';
+import { cardHtml, productUrl, inStock } from './ui.js?v=20261224190025';
+import { addToCart } from './cart.js?v=20261224190025';
+import { upazilaField, getUpazila } from './upazilas.js?v=20261224190025';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224190025';
 
 const box = $('#lp');
 const brand = () => {
@@ -37,7 +38,7 @@ async function start() {
   if (!page) return missing();
   const products = (await db.getProducts()).filter((x) => x.active !== false);
   document.title = `${page.title} | ${CONFIG.siteName}`;
-  import('./track.js?v=20261224184925').catch(() => {});
+  import('./track.js?v=20261224190025').catch(() => {});
 
   if (page.type === 'collection') {
     const list = (page.ids || []).map((id) => products.find((x) => x.id === id)).filter(Boolean);
@@ -72,8 +73,10 @@ async function start() {
     ${inStock(p) ? `<form id="lpOrder" novalidate>
       <input name="name" placeholder="আপনার নাম" autocomplete="name" maxlength="100" required>
       <input name="phone" placeholder="মোবাইল নম্বর" inputmode="tel" autocomplete="tel" maxlength="15" required>
-      <select name="district" required>${districtOptions()}</select>
-      <textarea name="address" placeholder="পুরো ঠিকানা (বাসা, রাস্তা, থানা)" maxlength="300" required></textarea>
+      <select name="district" id="lpDistrict" required>${districtOptions()}</select>
+      ${upazilaField('lpUpazila', 'lpDistrict', '', '', 'upazila')}
+      <textarea name="address" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা" maxlength="300" required></textarea>
+      <input name="landmark" placeholder="Nearby landmark (optional)" maxlength="100">
       ${select('color', 'রং', p.colors)}${select('size', 'সাইজ', p.sizes)}
       <select name="qty" aria-label="পরিমাণ">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}টি</option>`).join('')}</select>
       <p id="lpSum"></p><p id="lpMsg" role="alert" style="color:#c62828"></p>
@@ -98,7 +101,8 @@ async function start() {
     e.preventDefault();
     const say = (t) => ($('#lpMsg').textContent = t);
     const name = form.name.value.trim(), address = form.address.value.trim();
-    if (!name || !address || !form.district.value) return say('নাম, জেলা আর ঠিকানা লিখুন।');
+    const upazila = getUpazila('lpUpazila'), landmark = form.landmark.value.trim();
+    if (!name || !address || !form.district.value || !upazila) return say('Write your name, district, upazila and address.');
     if (!isValidPhone(form.phone.value)) return say('সঠিক মোবাইল নম্বর লিখুন।');
     const options = [form.color, form.size].filter(Boolean);
     if (options.some((o) => !o.value)) return say('রং বা সাইজ বাছুন।');
@@ -112,7 +116,7 @@ async function start() {
     const variant = options.map((o) => o.value).join(' / ');
     const order = {
       orderId: 'KK' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 90 + 10),
-      name, phone, address: `${address}, জেলা: ${form.district.value}`.slice(0, 400), district: form.district.value, area: areaOf(form.district.value), note: 'Landing page: ' + page.slug,
+      name, phone, address: `${address}${landmark ? ', চিহ্ন: ' + landmark : ''}, উপজেলা/থানা: ${upazila}, জেলা: ${form.district.value}`.slice(0, 400), upazila, landmark, district: form.district.value, area: areaOf(form.district.value), note: 'Landing page: ' + page.slug,
       items: [{ id: p.id, name: variant ? `${p.name} (${variant})` : p.name, price: Number(p.price), qty: Number(form.qty.value) }],
       subtotal: sub, discount: 0, delivery: del, total: sub + del, payment: 'cod', paymentStatus: 'cod', status: 'new', createdAt: Date.now()
     };

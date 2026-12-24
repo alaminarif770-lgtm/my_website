@@ -1,9 +1,10 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { newSupportId } from './sid.js?v=20261224184925';
-import { CONFIG } from './config.js?v=20261224184925';
-import { SEED, starterProducts } from './catalog.js?v=20261224184925';
-import { loadFeeds } from './feeds.js?v=20261224184925';
+import { addressProblems } from './addresscheck.js?v=20261224190025';
+import { newSupportId } from './sid.js?v=20261224190025';
+import { CONFIG } from './config.js?v=20261224190025';
+import { SEED, starterProducts } from './catalog.js?v=20261224190025';
+import { loadFeeds } from './feeds.js?v=20261224190025';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -164,7 +165,7 @@ function tell(path, data) {
 
 function alertServer(order) {
   const s = cachedSettings();
-  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + '/notify/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...order, page: location.pathname }) }).catch(() => {});
+  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + '/notify/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...order, page: location.pathname, check: addressProblems(order).join(' ') }) }).catch(() => {});
 }
 
 export async function placeOrder(order) {
