@@ -55,7 +55,9 @@ function smsCard() {
 }
 function courierCards() {
   return card('Courier: Steadfast', 'steadfast', `<p class="muted">Copy the API key and secret key from your Steadfast merchant panel. After saving, each order gets a "Book with Steadfast" button.</p>
-  <form id="cnSteadfast"><div class="row2">${input('API key', 'apiKey', 'password', 'required')}${input('Secret key', 'secret', 'password', 'required')}</div><div class="actions"><button class="btn primary" type="submit">Save</button>${off('steadfast')}</div></form>`)
+  <form id="cnSteadfast"><div class="row2">${input('API key', 'apiKey', 'password', 'required')}${input('Secret key', 'secret', 'password', 'required')}</div><div class="actions"><button class="btn primary" type="submit">Save</button>${off('steadfast')}</div></form>
+  <label class="toggle" style="padding:12px 0 6px;margin-top:8px;border-top:1px solid var(--line)"><span><b>Update order status automatically</b><br><small class="muted">On: booking marks the order Shipped, and Steadfast is asked every 30 minutes until it is delivered. Off: you change the status yourself.</small></span><input type="checkbox" id="cnAuto"${st().courierAuto ? ' checked' : ''}></label>
+  <div class="actions"><button class="btn" type="button" data-act="cn-sync">Check courier now</button></div>`)
   + card('Courier: Pathao', 'pathao', `<p class="muted">You can save the keys now. Booking with Pathao from this panel is not built yet.</p>
   <form id="cnPathao"><div class="row2">${input('Client ID', 'clientId', 'password', 'required')}${input('Client secret', 'secret', 'password', 'required')}</div>${input('Store ID', 'storeId')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('pathao')}</div></form>`)
   + card('Courier: RedX', 'redx', `<p class="muted">You can save the token now. Booking with RedX from this panel is not built yet.</p>
@@ -111,6 +113,18 @@ export function init(ctx) {
     const integrations = (st().integrations || []).filter((h) => h.name !== 'Telegram alerts');
     await c.db.saveSettings({ tgAlerts, integrations }); st().tgAlerts = tgAlerts; st().integrations = integrations;
     c.toast(tgAlerts ? 'Telegram alerts on' : 'Telegram alerts off'); c.busy(btn, false);
+  };
+  document.addEventListener('change', async (e) => {
+    if (e.target.id !== 'cnAuto') return;
+    const courierAuto = e.target.checked;
+    try { await c.db.saveSettings({ courierAuto }); st().courierAuto = courierAuto; c.toast(courierAuto ? 'Automatic update is on' : 'Automatic update is off'); }
+    catch { e.target.checked = !courierAuto; c.toast('Could not save', true); }
+  });
+  c.X.acts['cn-sync'] = async (el) => {
+    const r = await run(el, () => call('/courier/sync', 'POST'));
+    if (!r) return;
+    c.toast(`Checked ${r.checked}, delivered ${r.delivered}${r.problems ? ', need your attention ' + r.problems : ''}${r.failed ? ', no answer ' + r.failed : ''}`, !!r.failed);
+    if (r.delivered || r.problems) { c.S.orders = await c.db.getOrders(); c.render(); }
   };
   c.X.acts['cn-tgtest'] = async (el) => { await run(el, () => call('/notify/test', 'POST'), 'Sent. Check your Telegram.'); };
 

@@ -5,6 +5,7 @@ import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
 import { telegramCreds, smsUrl, allow, orderText, telegram, sms } from './notify.js';
 import { connect } from './connect.js';
 import { startPayment, paymentBack } from './pay.js';
+import { syncCouriers, startTracking } from './track.js';
 import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
 
 const PORT = process.env.PORT || 10000;
@@ -120,6 +121,16 @@ http.createServer(async (req, res) => {
       return send(502, { ok: false, error: 'Could not confirm the payment.' });
     }
   }
+  if (req.method === 'POST' && path === '/courier/sync') {
+    if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
+    try {
+      const { code, ...data } = await syncCouriers();
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('courier', e.message);
+      return send(502, { ok: false, error: 'Could not check the courier.' });
+    }
+  }
   if (path === '/media' || path === '/media/sign') {
     try {
       const { code, ...data } = await media(req, path);
@@ -141,3 +152,4 @@ http.createServer(async (req, res) => {
   send(404, { ok: false, error: 'not found' });
 }).listen(PORT, () => console.log('listening on', PORT));
 startBackups();
+startTracking();

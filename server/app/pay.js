@@ -1,29 +1,10 @@
 // Automatic payments with SSLCommerz. The Store ID and password come from the admin panel (locked in the vault).
 // An order is marked paid only after SSLCommerz itself confirms the money; nothing the browser says is trusted.
 import { randomBytes } from 'node:crypto';
-import { account, token } from './google.js';
+import { get, patch } from './firestore.js';
 import { read, write } from './vault.js';
 
 const site = (live) => (live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com');
-
-/* ---------- database ---------- */
-const docs = () => `https://firestore.googleapis.com/v1/projects/${account.project_id}/databases/(default)/documents`;
-const plain = (v) => ('stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue
-  : 'arrayValue' in v ? (v.arrayValue.values || []).map(plain) : 'mapValue' in v ? fields(v.mapValue.fields) : null);
-const fields = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, plain(v)]));
-const value = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) });
-async function get(path) {
-  const r = await fetch(`${docs()}/${path}`, { headers: { Authorization: 'Bearer ' + (await token()) }, signal: AbortSignal.timeout(10000) });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error('Database read failed (' + r.status + ')');
-  return fields((await r.json()).fields);
-}
-async function patch(path, data) {
-  const mask = Object.keys(data).map((k) => 'updateMask.fieldPaths=' + k).join('&');
-  const r = await fetch(`${docs()}/${path}?${mask}&currentDocument.exists=true`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + (await token()), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, value(v)])) }) });
-  if (!r.ok) throw new Error('Database write failed (' + r.status + ')');
-}
 
 // What the order should cost at least, worked out from the shop's own prices, so an edited total is refused.
 export async function fairTotal(order) {

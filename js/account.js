@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224175507';
-import { CONFIG } from './config.js?v=20261224175507';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224175507';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224175507';
-import { icon } from './icons.js?v=20261224175507';
-import { areaOf, districtOptions } from './bd.js?v=20261224175507';
-import { getLang } from './lang.js?v=20261224175507';
+import * as db from './db.js?v=20261224180327';
+import { CONFIG } from './config.js?v=20261224180327';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224180327';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224180327';
+import { icon } from './icons.js?v=20261224180327';
+import { areaOf, districtOptions } from './bd.js?v=20261224180327';
+import { getLang } from './lang.js?v=20261224180327';
 
 mountChrome({ page: 'account' });
 
@@ -185,6 +185,7 @@ function orderHtml(o) {
   const details = open
     ? `<div class="ord-more">
         ${steps(o)}
+        ${o.courier?.trackingCode && o.status !== 'cancelled' ? `<p class="meta">Courier: <strong>${esc(o.courier.name || '')}</strong><br>Tracking code: <strong>${esc(o.courier.trackingCode)}</strong></p>` : ''}
         <table class="ord-items"><tbody>${(o.items || [])
           .map((i) => `<tr><td>${catalog.byId(i.id) ? `<a href="product.html?id=${esc(i.id)}">${esc(i.name)}</a>` : esc(i.name)} × ${num(i.qty)}</td><td>${money(i.price * i.qty)}</td></tr>`)
           .join('')}</tbody></table>
