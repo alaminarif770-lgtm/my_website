@@ -1,5 +1,5 @@
 // Facebook Pixel and Google Analytics from the IDs saved in Admin > Integrations. Runs in the visitor's browser.
-import * as db from './db.js?v=20261224130106';
+import * as db from './db.js?v=20261224130616';
 let done = '';
 function load() {
   const s = db.cachedSettings(), key = (s.fbPixel || '') + '|' + (s.gaId || '');

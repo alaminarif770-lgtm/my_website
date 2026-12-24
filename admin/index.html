@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261224130106">
+  <script>try { if (localStorage.getItem('kk_dark') === '1') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+  <link rel="stylesheet" href="admin.css?v=20261224130616">
 </head>
 <body>
   <div class="splash" id="splash"><span class="mark">K</span><i class="spin lg"></i></div>
@@ -43,6 +44,7 @@
         <form class="gsearch" id="gSearch" role="search"><span data-i="search"></span><input id="gQ" type="search" placeholder="Search orders, phone, products…" autocomplete="off"></form>
         <span class="demo-tag" id="demoTag" hidden>Demo mode</span>
         <div class="bar-r">
+          <button class="ib" id="themeBtn" type="button" aria-label="Light or dark">◐</button>
           <div class="pop-wrap"><button class="ib" id="bellBtn" type="button" aria-label="Notifications"><span data-i="bell"></span><i class="ping" id="ping" hidden></i></button><div class="pop" id="bellPop" hidden></div></div>
           <div class="pop-wrap"><button class="avatar" id="meBtn" type="button" aria-label="Account"></button><div class="pop" id="mePop" hidden></div></div>
         </div>
@@ -52,10 +54,14 @@
     </div>
   </div>
 
+  <nav class="tabbar" id="tabbar" aria-label="Quick menu">
+    <a href="#dashboard"><span data-i="home"></span>Home</a><a href="#orders"><span data-i="orders"></span>Orders</a><a href="#products"><span data-i="box"></span>Products</a><a href="#finance"><span data-i="cash"></span>Profit</a><a href="#settings"><span data-i="cog"></span>Settings</a>
+  </nav>
+
   <div class="sheet-back" id="sheetBack" hidden></div>
   <aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></aside>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=20261224130106"></script>
+  <script type="module" src="app.js?v=20261224130616"></script>
 </body>
 </html>
