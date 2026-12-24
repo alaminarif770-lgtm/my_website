@@ -46,7 +46,7 @@ export const CONFIG = {
   },
 
   // Only this email may use /admin/. Leave empty to let any signed-in Firebase user in (not safe for a real shop).
-  adminEmail: '1573@admin.com',
+  adminEmail: 'alaminarif726@gmail.com',
 
   // ডেমো মোডে অ্যাডমিন পাসওয়ার্ড (শুধু Firebase সংযুক্ত না থাকলে কাজ করে)
   demoAdminPassword: 'admin123',
@@ -54,9 +54,9 @@ export const CONFIG = {
   // Firebase সংযোগ। Firebase Console > Project settings > Your apps থেকে মান কপি করে বসান।
   // apiKey ফাঁকা থাকলে সাইট ডেমো মোডে চলে, তখন ডেটা শুধু ওই ব্রাউজারে থাকে।
   firebase: {
-    apiKey: 'AIzaSyA8uSNyjf5zNqHXRjGJShkZX7qPI4e-E0I',
-    authDomain: 'golpo-studio.firebaseapp.com',
-    projectId: 'golpo-studio',
-    appId: '1:943000625526:web:a23a5ebf528a7fbb3d5a57'
+    apiKey: 'AIzaSyC6hb39V-USPWEHNmW5Euo6XxTE53QcxoI',
+    authDomain: 'shop-core-598e1.firebaseapp.com',
+    projectId: 'shop-core-598e1',
+    appId: '1:352653644043:web:a478b3dc9594ec422dd20e'
   }
 };

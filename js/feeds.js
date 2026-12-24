@@ -1,6 +1,6 @@
 // অন্য সাইটের পণ্য-API থেকে পণ্য টেনে আনা। CONFIG.feeds-এ API দিলেই সেগুলো দোকানে মিশে যায়।
 // শর্ত: ওই সাইটের API-তে CORS খোলা থাকতে হবে (ব্রাউজার থেকে সরাসরি ডাকা হয়)।
-import { CONFIG } from './config.js?v=20261224115349';
+import { CONFIG } from './config.js?v=20261224121850';
 
 const PRESETS = {
   dummyjson: { list: 'products', id: 'id', name: 'title', price: 'price', image: 'thumbnail', category: 'category', description: 'description', stock: 'stock', oldPrice: null },

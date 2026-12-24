@@ -15,7 +15,7 @@ Environment variables:
 
 | Key | Value |
 |---|---|
-| `FIREBASE_PROJECT_ID` | `golpo-studio` |
+| `FIREBASE_PROJECT_ID` | `shop-core-598e1` |
 | `ADMIN_EMAIL` | the email you sign in to the admin panel with |
 | `ALLOWED_ORIGINS` | the shop's origin without a path, e.g. `https://alaminarif770-lgtm.github.io` (several: comma separated) |
 

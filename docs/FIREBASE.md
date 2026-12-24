@@ -1,6 +1,7 @@
 # Firebase প্রজেক্ট
 
 - প্রজেক্টের নাম: shop-core
+- Project ID: shop-core-598e1
 - যে Google অ্যাকাউন্টে খোলা: alaminarif726@gmail.com
 - তৈরি: 2026-12-24
 - Firestore: asia-southeast1 (Singapore)

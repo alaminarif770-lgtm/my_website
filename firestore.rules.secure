@@ -5,7 +5,7 @@ service cloud.firestore {
     // এখানে আপনার অ্যাডমিন ইমেইল বসান (Firebase Authentication-এ যে ইউজার বানাবেন সেটাই)
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == '1573@admin.com';
+        && request.auth.token.email == 'alaminarif726@gmail.com';
     }
 
     function signedIn() {

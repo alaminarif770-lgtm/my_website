@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224115349';
-import * as db from './db.js?v=20261224115349';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224115349';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224115349';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224115349';
-import { productUrl } from './ui.js?v=20261224115349';
-import { icon } from './icons.js?v=20261224115349';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224115349';
+import { CONFIG } from './config.js?v=20261224121850';
+import * as db from './db.js?v=20261224121850';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224121850';
+import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224121850';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224121850';
+import { productUrl } from './ui.js?v=20261224121850';
+import { icon } from './icons.js?v=20261224121850';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224121850';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;
@@ -386,7 +386,7 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { (await import('./track.js?v=20261224115349')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224121850')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
