@@ -1,7 +1,7 @@
 import './i18n.js?v=20261224140531';
-import { CONFIG } from './config.js?v=20261224143817';
-import { getLang } from './lang.js?v=20261224143817';
-import { matchesQuery } from './search.js?v=20261224143817';
+import { CONFIG } from './config.js?v=20261224161235';
+import { getLang } from './lang.js?v=20261224161235';
+import { matchesQuery } from './search.js?v=20261224161235';
 export { matchesQuery };
 
 export const $ = (sel, root = document) => root.querySelector(sel);

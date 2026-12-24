@@ -1,5 +1,5 @@
 // Product search that understands Bangla, English, Bangla written in English letters ("ghori", "pakha") and small typos.
-import { tr } from './i18n.js?v=20261224143817';
+import { tr } from './i18n.js?v=20261224161235';
 
 // Each line is one thing and all the ways people type it. Admin > Site content can add more.
 const WORDS = `watch,smartwatch,ghori,ghory,gori,ঘড়ি,ঘড়ি,ওয়াচ,হাতঘড়ি
