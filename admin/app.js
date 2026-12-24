@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224174756';
-import { IC } from './icons.js?v=20261224174756';
-import { profitOf } from './ops.js?v=20261224174756';
-import * as db from '../js/db.js?v=20261224174756';
+import { CONFIG } from '../js/config.js?v=20261224175507';
+import { IC } from './icons.js?v=20261224175507';
+import { profitOf } from './ops.js?v=20261224175507';
+import * as db from '../js/db.js?v=20261224175507';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -618,7 +618,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224174756')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224175507')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -767,7 +767,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224174756')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224175507')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -780,7 +780,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224174756');
+    const { shrinkImage } = await import('../js/util.js?v=20261224175507');
     for (const f of picked) {
       try {
         let url = '';
@@ -911,15 +911,15 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224174756').then((m) => m.init(ctx));
-import('./calls.js?v=20261224174756').then((m) => m.init(ctx));
-import('./crm.js?v=20261224174756').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224174756').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224174756').then((m) => m.init(ctx));
-import('./connect.js?v=20261224174756').then((m) => m.init(ctx));
-import('./courier.js?v=20261224174756').then((m) => m.init(ctx));
-import('./ops.js?v=20261224174756').then((m) => m.init(ctx));
-import('./hub.js?v=20261224174756').then((m) => m.init(ctx));
-import('./content.js?v=20261224174756').then((m) => m.init(ctx));
-import('./media.js?v=20261224174756').then((m) => m.init(ctx));
-import('./extra.js?v=20261224174756').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224175507').then((m) => m.init(ctx));
+import('./calls.js?v=20261224175507').then((m) => m.init(ctx));
+import('./crm.js?v=20261224175507').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224175507').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224175507').then((m) => m.init(ctx));
+import('./connect.js?v=20261224175507').then((m) => m.init(ctx));
+import('./courier.js?v=20261224175507').then((m) => m.init(ctx));
+import('./ops.js?v=20261224175507').then((m) => m.init(ctx));
+import('./hub.js?v=20261224175507').then((m) => m.init(ctx));
+import('./content.js?v=20261224175507').then((m) => m.init(ctx));
+import('./media.js?v=20261224175507').then((m) => m.init(ctx));
+import('./extra.js?v=20261224175507').then((m) => m.init(ctx));

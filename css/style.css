@@ -3633,7 +3633,7 @@ a.cartbtn,
   gap: 8px;
 }
 
-.done {
+section.done {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -3645,11 +3645,11 @@ a.cartbtn,
   text-align: center;
 }
 
-.done h1 {
+section.done h1 {
   margin: 0;
 }
 
-.done p {
+section.done p {
   margin: 0;
 }
 
