@@ -5827,3 +5827,11 @@ img.logo-mark{object-fit:contain;border-radius:10px}
   body[data-page='product'] .price strong { font-size: 21px; }
   body[data-page='product'] .crumbs { font-size: 11.5px; }
 }
+/* phones: a small bag tab at the edge (the width follows the price text) */
+@media (max-width: 760px) {
+  .bag-fab#bagFab { width: auto !important; min-width: 36px; padding: 0; }
+  #bagFab .bf-top { padding: 4px 4px 3px; }
+  #bagFab .bf-top .ic { width: 13px; height: 13px; }
+  #bagFab .bf-top b { font-size: 8px; }
+  #bagFab .bf-total, #bagFab #bfTotal { font-size: 8.5px; padding: 2px 3px; }
+}
