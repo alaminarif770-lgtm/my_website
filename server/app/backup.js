@@ -1,25 +1,14 @@
 // One copy of the whole database every day, stored in a PRIVATE R2 bucket.
 // Needs FIREBASE_SERVICE_ACCOUNT (the key file's full text) and R2_BACKUP_BUCKET in Render > Environment.
 import { gzipSync } from 'node:zlib';
-import { SignJWT, importPKCS8 } from 'jose';
 import { AwsClient } from 'aws4fetch';
+import { account, token } from './google.js';
 
 const env = process.env;
-let account = null;
-try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT || ''); } catch { /* not set */ }
 const bucket = env.R2_BACKUP_BUCKET || '';
 // The media bucket is public on the internet, so backups must never go there.
 export const backupReady = !!(account?.private_key && bucket && bucket !== env.R2_BUCKET && env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY);
 export const state = { last: '', error: '' };
-
-async function token() {
-  const jwt = await new SignJWT({ scope: 'https://www.googleapis.com/auth/datastore' })
-    .setProtectedHeader({ alg: 'RS256' }).setIssuer(account.client_email).setAudience('https://oauth2.googleapis.com/token').setIssuedAt().setExpirationTime('5m')
-    .sign(await importPKCS8(account.private_key, 'RS256'));
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
-  if (!r.ok) throw new Error('Google did not accept the service account (' + r.status + ')');
-  return (await r.json()).access_token;
-}
 
 async function readAll() {
   const base = `https://firestore.googleapis.com/v1/projects/${account.project_id}/databases/(default)/documents`;

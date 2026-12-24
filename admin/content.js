@@ -68,7 +68,7 @@ const SMS_STATUS = [['confirmed', 'Order confirmed'], ['shipped', 'Order shipped
 const SMS_START = { confirmed: '{name}, your order {order} is confirmed. Total Tk {total}.', shipped: 'Your order {order} has been shipped.', delivered: 'Your order {order} is delivered. Thank you.', cancelled: 'Your order {order} is cancelled.' };
 function smsCard() {
   const s = st().sms || {}, t = s.text || SMS_START;
-  return card('SMS to customers', `<form id="smsForm"><p class="muted">Needs an SMS company account. Put its send address as <code>SMS_URL</code> in Render &gt; Environment. Use {name}, {order} and {total} in the text. An empty box sends nothing.</p>
+  return card('SMS to customers', `<form id="smsForm"><p class="muted">Connect your SMS company under "SMS company" on this page first. Use {name}, {order} and {total} in the text. An empty box sends nothing.</p>
     <label class="toggle" style="padding:6px 0"><span>Send SMS when the status changes</span><input type="checkbox" name="on"${s.on ? ' checked' : ''}></label>
     ${SMS_STATUS.map(([k, l]) => area(l, k, t[k], '', 2)).join('')}<button class="btn primary" type="submit">Save SMS</button></form>`);
 }
@@ -209,7 +209,7 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224165850'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224171429'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }

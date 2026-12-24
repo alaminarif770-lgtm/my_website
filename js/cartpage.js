@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224165850';
-import * as db from './db.js?v=20261224165850';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224165850';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224165850';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224165850';
-import { productUrl } from './ui.js?v=20261224165850';
-import { icon } from './icons.js?v=20261224165850';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224165850';
+import { CONFIG } from './config.js?v=20261224171429';
+import * as db from './db.js?v=20261224171429';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224171429';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224171429';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224171429';
+import { productUrl } from './ui.js?v=20261224171429';
+import { icon } from './icons.js?v=20261224171429';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224171429';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;
@@ -391,9 +391,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224165850'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224171429'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224165850')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224171429')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

@@ -116,6 +116,7 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
+    // vault (Telegram, SMS, courier secrets) has no rule on purpose: only our server can read or write it.
     // Admin-only records: call orders, customer notes, stock, suppliers, warehouses, purchases, private keys
     match /{coll}/{id} {
       allow read, write: if isAdmin() && coll in ['calls', 'crm', 'stockLog', 'suppliers', 'warehouses', 'purchases', 'private', 'expenses', 'trash'];

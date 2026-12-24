@@ -1,0 +1,120 @@
+// Integrations the shop owner sets up without touching code. Secrets go straight to our server, which locks them;
+// this page only learns whether each one is connected.
+let c;
+let info = null;
+let asked = 0;
+const st = () => c.S.settings;
+
+async function call(path, method = 'GET', data) {
+  if (c.db.isDemo) throw new Error('This works on the live shop, not in demo mode.');
+  const url = st().serverUrl;
+  if (!url) throw new Error('The developer has not saved the server address yet.');
+  const token = await c.db.idToken();
+  let r;
+  try { r = await fetch(url + path, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined }); }
+  catch { throw new Error('Could not reach the server. Wait a minute if it was asleep, then try again.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'Sign in with the owner email.' : r.status === 404 ? 'The server is still updating. Try again in a few minutes.' : j.error || 'Failed (' + r.status + ')');
+  return j;
+}
+
+function label(name) {
+  if (!info) return '<span class="pill">Checking…</span>';
+  if (info.error) return `<span class="muted">${c.esc(info.error)}</span>`;
+  const x = info[name] || {};
+  if (!x.set) return '<span class="pill">Not connected</span>';
+  const extra = x.byDeveloper ? 'set by the developer' : x.bot ? `@${x.bot}${x.chat ? ' → ' + x.chat : ''}` : x.hint || '';
+  return `<span class="pill on">Connected</span> <span class="muted">${c.esc(extra)}</span>`;
+}
+const paint = () => document.querySelectorAll('[data-st]').forEach((el) => { el.innerHTML = label(el.dataset.st); });
+async function refresh(force) {
+  if (!force && Date.now() - asked < 30000) return paint();
+  asked = Date.now();
+  try { info = await call('/config'); } catch (e) { info = { error: e.message }; asked = 0; }
+  paint();
+}
+
+const card = (title, name, body) => `<section class="card"><h2>${title}</h2><div style="padding:16px 20px"><p style="margin:0 0 10px" data-st="${name}">${label(name)}</p>${body}</div></section>`;
+const input = (title, name, type = 'text', more = '') => `<label class="fld"><span>${title}</span><input name="${name}" type="${type}" autocomplete="off" ${more}></label>`;
+const off = (name) => `<button class="btn" type="button" data-act="cn-off" data-name="${name}">Disconnect</button>`;
+
+function telegramCard() {
+  setTimeout(() => refresh(), 0);
+  return card('Telegram order alerts', 'telegram', `
+  <form id="tgForm"><label class="toggle" style="padding:6px 0"><span>Send an alert for every new order</span><input type="checkbox" name="on"${st().tgAlerts ? ' checked' : ''}></label>
+  <div class="actions"><button class="btn primary" type="submit">Save alerts</button><button class="btn" type="button" data-act="cn-tgtest">Send a test message</button></div></form>
+  <details style="margin-top:14px"><summary class="muted">Connect or change the bot</summary>
+  <p class="muted">1. In Telegram open <b>@BotFather</b>, send /newbot and copy the token. 2. Paste it here and press Connect. 3. Open the link, press Start, come back and press Finish.</p>
+  <form id="cnTg">${input('Bot token', 'token', 'password', 'required')}<div class="actions"><button class="btn primary" type="submit">Connect</button>${off('telegram')}</div></form>
+  <div id="cnTgNext" hidden style="margin-top:10px" class="actions"><a class="btn" id="cnTgLink" target="_blank" rel="noopener">Open my bot</a><button class="btn primary" type="button" data-act="cn-tgfinish">Finish</button></div></details>`);
+}
+function smsCard() {
+  return card('SMS company', 'sms', `<p class="muted">Ask your SMS company for the "send SMS by link" (HTTP API) address. Put <b>{phone}</b> where the number goes and <b>{msg}</b> where the text goes.</p>
+  <form id="cnSms">${input('Send address', 'url', 'password', 'placeholder="https://…{phone}…{msg}" required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('sms')}</div></form>
+  <form id="cnSmsTest" style="margin-top:10px">${input('Send a test to this number', 'phone', 'tel', 'placeholder="01XXXXXXXXX" required')}<button class="btn" type="submit">Send test SMS</button></form>`);
+}
+function courierCards() {
+  return card('Courier: Steadfast', 'steadfast', `<p class="muted">Copy the API key and secret key from your Steadfast merchant panel. After saving, each order gets a "Book with Steadfast" button.</p>
+  <form id="cnSteadfast"><div class="row2">${input('API key', 'apiKey', 'password', 'required')}${input('Secret key', 'secret', 'password', 'required')}</div><div class="actions"><button class="btn primary" type="submit">Save</button>${off('steadfast')}</div></form>`)
+  + card('Courier: Pathao', 'pathao', `<p class="muted">You can save the keys now. Booking with Pathao from this panel is not built yet.</p>
+  <form id="cnPathao"><div class="row2">${input('Client ID', 'clientId', 'password', 'required')}${input('Client secret', 'secret', 'password', 'required')}</div>${input('Store ID', 'storeId')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('pathao')}</div></form>`)
+  + card('Courier: RedX', 'redx', `<p class="muted">You can save the token now. Booking with RedX from this panel is not built yet.</p>
+  <form id="cnRedx">${input('Access token', 'token', 'password', 'required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('redx')}</div></form>`);
+}
+
+export function init(ctx) {
+  c = ctx;
+  c.X.extra.integrations_a = telegramCard;
+  c.X.extra.integrations_c = smsCard;
+  c.X.extra.integrations_courier = courierCards;
+  const run = async (btn, job, done) => {
+    c.busy(btn, true);
+    try { const r = await job(); if (done) c.toast(done); c.busy(btn, false); return r; }
+    catch (e) { c.busy(btn, false); c.toast(e.message, true); return null; }
+  };
+  const saver = (formId, name) => {
+    c.X.forms[formId] = async (form, btn) => {
+      const ok = await run(btn, () => call('/config/' + name, 'POST', Object.fromEntries(new FormData(form))), 'Saved and locked');
+      if (!ok) return;
+      form.reset();
+      // keys saved the old, readable way are wiped
+      if (c.S.keys[name]) { c.S.keys[name] = {}; await c.db.colSave('private', 'keys', { [name]: {} }).catch(() => {}); }
+      refresh(true);
+    };
+  };
+  saver('cnSms', 'sms'); saver('cnSteadfast', 'steadfast'); saver('cnPathao', 'pathao'); saver('cnRedx', 'redx');
+  c.X.forms.cnSmsTest = async (form, btn) => { await run(btn, () => call('/config/sms/test', 'POST', Object.fromEntries(new FormData(form))), 'Test SMS sent'); };
+  c.X.forms.cnTg = async (form, btn) => {
+    const r = await run(btn, () => call('/config/telegram', 'POST', Object.fromEntries(new FormData(form))));
+    if (!r) return;
+    form.reset();
+    document.getElementById('cnTgLink').href = r.link;
+    document.getElementById('cnTgNext').hidden = false;
+  };
+  c.X.acts['cn-tgfinish'] = async (el) => {
+    if (!(await run(el, () => call('/config/telegram/finish', 'POST', {}), 'Telegram connected'))) return;
+    document.getElementById('cnTgNext').hidden = true;
+    await c.db.saveSettings({ tgAlerts: true }); st().tgAlerts = true;
+    const box = document.querySelector('#tgForm [name=on]'); if (box) box.checked = true;
+    refresh(true);
+  };
+  c.X.acts['cn-off'] = async (el) => {
+    if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to disconnect'; return; }
+    if (await run(el, () => call('/config/' + el.dataset.name, 'DELETE'), 'Disconnected')) { el.dataset.sure = ''; el.textContent = 'Disconnect'; refresh(true); }
+  };
+  c.X.forms.tgForm = async (form, btn) => {
+    const tgAlerts = new FormData(form).has('on');
+    c.busy(btn, true);
+    const integrations = (st().integrations || []).filter((h) => h.name !== 'Telegram alerts');
+    await c.db.saveSettings({ tgAlerts, integrations }); st().tgAlerts = tgAlerts; st().integrations = integrations;
+    c.toast(tgAlerts ? 'Telegram alerts on' : 'Telegram alerts off'); c.busy(btn, false);
+  };
+  c.X.acts['cn-tgtest'] = async (el) => { await run(el, () => call('/notify/test', 'POST'), 'Sent. Check your Telegram.'); };
+
+  // booking goes through our server, which holds the keys
+  c.connections = {
+    ready: (name) => !!info?.[name]?.set,
+    book: (o) => call('/courier/steadfast', 'POST', { orderId: o.orderId, name: o.name, phone: o.phone, address: o.address, cod: o.payment === 'cod' || !o.payment ? o.total : 0, note: o.note || '' })
+  };
+  setTimeout(() => { if (!c.db.isDemo && st().serverUrl) refresh(); }, 3000);
+}

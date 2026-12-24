@@ -2,7 +2,8 @@
 import http from 'node:http';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
-import { telegramReady, smsReady, allow, orderText, telegram, sms } from './notify.js';
+import { telegramCreds, smsUrl, allow, orderText, telegram, sms } from './notify.js';
+import { connect } from './connect.js';
 import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
 
 const PORT = process.env.PORT || 10000;
@@ -69,7 +70,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const path = req.url.split('?')[0];
   const read = req.method === 'GET' || req.method === 'HEAD';
-  if (read && (path === '/' || path === '/health')) return send(200, { ok: true, service: 'kenakata-server', media: mediaReady, telegram: telegramReady, sms: smsReady, backup: backupReady, lastBackup: backup.last, backupError: backup.error });
+  if (read && (path === '/' || path === '/health')) return send(200, { ok: true, service: 'kenakata-server', media: mediaReady, telegram: !!(await telegramCreds()), sms: !!(await smsUrl()), backup: backupReady, lastBackup: backup.last, backupError: backup.error });
   if (read && path === '/admin/check') return (await isAdmin(req)) ? send(200, { ok: true }) : send(401, { ok: false, error: 'not admin' });
   if (read && path === '/backups') {
     if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
@@ -79,6 +80,16 @@ http.createServer(async (req, res) => {
     } catch (e) {
       console.error('backups', e.message);
       return send(502, { ok: false, error: 'Could not reach the backup storage.' });
+    }
+  }
+  if (path === '/config' || path.startsWith('/config/') || path === '/courier/steadfast') {
+    if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
+    try {
+      const { code, ...data } = await connect(req.method, path, req.method === 'POST' ? await body(req) : {});
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('connect', e.message);
+      return send(502, { ok: false, error: 'Could not reach the service. Try again.' });
     }
   }
   if (path === '/media' || path === '/media/sign') {

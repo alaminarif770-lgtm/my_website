@@ -1,31 +1,11 @@
-// Integration hub sections on the Integrations page: Telegram alerts, extra couriers, product feeds, tracking IDs.
+// Integration hub sections on the Integrations page: server address, product feeds, tracking IDs.
 let c;
-const WH = 'Telegram alerts';
-const keysSave = async (k, v) => {
-  c.S.keys = { ...c.S.keys, [k]: v };
-  if (c.db.isDemo) localStorage.setItem('kk_keys', JSON.stringify(c.S.keys));
-  else await c.db.colSave('private', 'keys', { [k]: v });
-};
 const st = () => c.S.settings;
 
-function telegram() {
-  return `<section class="card"><h2>Telegram order alerts</h2><form id="tgForm" style="padding:16px 20px">
-  <p class="muted">Each new order sends one message to your Telegram. Put <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> in Render &gt; Environment, and save your server address above.</p>
-  <label class="toggle" style="padding:6px 0"><span>Send an alert for every new order</span><input type="checkbox" name="on"${st().tgAlerts ? ' checked' : ''}></label>
-  <div class="actions"><button class="btn primary" type="submit">Save alerts</button><button class="btn" type="button" data-act="hub-tgtest">Send a test message</button></div></form></section>`;
-}
-function couriers() {
-  const k = c.S.keys, e = c.esc, p = k.pathao || {}, r = k.redx || {};
-  return `<section class="card"><h2>Other couriers: Pathao and RedX</h2><form id="courier2Form" style="padding:16px 20px">
-  <p class="muted">Keys are saved in the admin-only private record. Booking with Pathao and RedX runs through your Worker, and that part is not built yet, so these show as saved only. Steadfast booking is in the section above.</p>
-  <div class="row2"><label class="fld"><span>Pathao client ID</span><input name="pid" autocomplete="off" value="${e(p.clientId || '')}"></label><label class="fld"><span>Pathao client secret</span><input name="psec" type="password" autocomplete="off" value="${e(p.secret || '')}"></label>
-  <label class="fld"><span>Pathao store ID</span><input name="pstore" value="${e(p.storeId || '')}"></label><label class="fld"><span>RedX access token</span><input name="rtok" type="password" autocomplete="off" value="${e(r.token || '')}"></label></div>
-  <div class="actions"><button class="btn primary" type="submit">Save keys</button><span class="pill ${p.clientId || r.token ? 'pending' : ''}">${p.clientId || r.token ? 'Saved, booking not connected' : 'Empty'}</span></div></form></section>`;
-}
 function server() {
-  return `<section class="card"><h2>Render server</h2><form id="srvForm" style="padding:16px 20px"><p class="muted">Paste your Render address (steps in <code>docs/RENDER.md</code>). Courier, SMS, email and the AI bot will use it later.</p>
+  return `<section class="card"><h2>For the developer</h2><div style="padding:16px 20px"><details${st().serverUrl ? '' : ' open'}><summary class="muted">Server address (set once when the shop is installed)</summary><form id="srvForm" style="margin-top:12px">
   <label class="fld"><span>Server address</span><input name="serverUrl" type="url" placeholder="https://your-name.onrender.com" value="${c.esc(st().serverUrl || '')}"></label>
-  <div class="actions"><button class="btn primary" type="submit">Save address</button><button class="btn" type="button" data-act="hub-srvtest">Test connection</button></div></form></section>`;
+  <div class="actions"><button class="btn primary" type="submit">Save address</button><button class="btn" type="button" data-act="hub-srvtest">Test connection</button></div></form></details></div></section>`;
 }
 const feeds = () => st().feeds || [];
 function feedsCard() {
@@ -52,7 +32,7 @@ function tracking() {
 
 export function init(ctx) {
   c = ctx;
-  c.X.extra.integrations_0 = server;
+  c.X.extra.integrations_z = server;
   c.X.forms.srvForm = async (form, btn) => {
     const url = String(new FormData(form).get('serverUrl') || '').trim().replace(/\/+$/, '');
     if (url && !url.startsWith('https://')) { c.toast('The address must start with https://', true); return; }
@@ -71,32 +51,7 @@ export function init(ctx) {
     } catch { c.toast('Could not reach the server. Check the address and ALLOWED_ORIGINS, and wait a minute if it was asleep.', true); }
     c.busy(el, false);
   };
-  c.X.extra.integrations_a = telegram; c.X.extra.integrations_c = couriers; c.X.extra.integrations_d = feedsCard; c.X.extra.integrations_e = tracking;
-  c.X.forms.tgForm = async (form, btn) => {
-    const tgAlerts = new FormData(form).has('on');
-    c.busy(btn, true);
-    const integrations = (st().integrations || []).filter((h) => h.name !== WH);
-    await c.db.saveSettings({ tgAlerts, integrations }); st().tgAlerts = tgAlerts; st().integrations = integrations;
-    c.toast(tgAlerts ? 'Telegram alerts on' : 'Telegram alerts off'); c.render();
-  };
-  c.X.acts['hub-tgtest'] = async (el) => {
-    if (!st().serverUrl) { c.toast('Save the server address first', true); return; }
-    c.busy(el, true);
-    try {
-      const token = await c.db.idToken();
-      const r = await fetch(st().serverUrl + '/notify/test', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {} });
-      const j = await r.json().catch(() => ({}));
-      c.toast(r.ok ? 'Sent. Check your Telegram.' : j.error || 'Failed (' + r.status + ')', !r.ok);
-    } catch { c.toast('Could not reach the server.', true); }
-    c.busy(el, false);
-  };
-  c.X.forms.courier2Form = async (form, btn) => {
-    const f = Object.fromEntries(new FormData(form));
-    c.busy(btn, true);
-    await keysSave('pathao', { clientId: f.pid.trim(), secret: f.psec.trim(), storeId: f.pstore.trim() });
-    await keysSave('redx', { token: f.rtok.trim() });
-    c.toast('Keys saved'); c.render();
-  };
+  c.X.extra.integrations_d = feedsCard; c.X.extra.integrations_e = tracking;
   c.X.acts['feed-new'] = () => feedSheet('');
   c.X.acts['feed-edit'] = (el) => feedSheet(el.dataset.i);
   const read = (form) => {
@@ -108,7 +63,7 @@ export function init(ctx) {
     const out = document.getElementById('feedTest'), form = document.getElementById('feedForm'), feed = read(form);
     out.textContent = 'Testing…';
     try {
-      const { loadFeeds } = await import('../js/feeds.js?v=20261224165850'), old = c.CONFIG.feeds;
+      const { loadFeeds } = await import('../js/feeds.js?v=20261224171429'), old = c.CONFIG.feeds;
       c.CONFIG.feeds = [feed];
       const items = await loadFeeds(); c.CONFIG.feeds = old;
       out.innerHTML = items.length ? `<b style="color:var(--ok)">Works: ${items.length} products found.</b> First: ${c.esc(items[0].name)} · ${c.money(items[0].price)}` : '<b style="color:var(--bad)">No products found.</b> Check the format, or the other site blocks browser access (CORS). It may need a server.';

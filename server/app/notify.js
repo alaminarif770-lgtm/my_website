@@ -1,10 +1,26 @@
-// Telegram order alerts and SMS. Tokens come from Render > Environment only.
-const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
-const TG_CHAT = process.env.TELEGRAM_CHAT_ID || '';
-// The SMS company's send address with {phone} and {msg} in it, e.g. https://sms.example.com/send?key=...&to={phone}&text={msg}
-const SMS_URL = process.env.SMS_URL || '';
-export const telegramReady = !!(TG_TOKEN && TG_CHAT);
-export const smsReady = /^https:\/\/.*\{phone\}/.test(SMS_URL) && SMS_URL.includes('{msg}');
+// Telegram order alerts and SMS. The owner's settings from the admin panel come first;
+// values the developer put in Render > Environment are used when the panel has none.
+import { read } from './vault.js';
+
+const env = process.env;
+// A send address with {phone} and {msg} in it. Addresses inside the server's own network are refused.
+export function goodSmsUrl(u) {
+  if (!/^https:\/\//.test(u || '') || !u.includes('{phone}') || !u.includes('{msg}')) return false;
+  try {
+    const h = new URL(u.replace('{phone}', '0').replace('{msg}', 'x')).hostname;
+    return h.includes('.') && !/^[\d.]+$|^\[|(^|\.)(localhost|local|internal)$/i.test(h);
+  } catch { return false; }
+}
+export async function telegramCreds() {
+  const own = await read('telegram').catch(() => null);
+  if (own) return own;
+  return env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID ? { token: env.TELEGRAM_BOT_TOKEN, chat: env.TELEGRAM_CHAT_ID } : null;
+}
+export async function smsUrl() {
+  const own = await read('sms').catch(() => null);
+  const u = own?.url || env.SMS_URL || '';
+  return goodSmsUrl(u) ? u : '';
+}
 
 const hits = new Map();
 export function allow(key, max, ms = 60000) {
@@ -24,16 +40,18 @@ export function orderText(o) {
 }
 
 export async function telegram(text) {
-  if (!telegramReady) return { code: 503, error: 'Telegram is not set up. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Render.' };
-  const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: TG_CHAT, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(10000) });
-  return r.ok ? { code: 200 } : { code: 502, error: 'Telegram refused the message. Check the token and chat id.' };
+  const t = await telegramCreds();
+  if (!t) return { code: 503, error: 'Telegram is not connected. Connect it in Integrations.' };
+  const r = await fetch(`https://api.telegram.org/bot${t.token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: t.chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(10000) });
+  return r.ok ? { code: 200 } : { code: 502, error: 'Telegram refused the message. Connect it again in Integrations.' };
 }
 
 export async function sms({ phone, message }) {
-  if (!smsReady) return { code: 503, error: 'SMS is not set up. Add SMS_URL in Render.' };
+  const url = await smsUrl();
+  if (!url) return { code: 503, error: 'SMS is not connected. Connect it in Integrations.' };
   const to = String(phone || '').replace(/\D/g, '').replace(/^(?=01)/, '88');
   const msg = String(message || '').trim().slice(0, 480);
   if (!/^8801\d{9}$/.test(to) || !msg) return { code: 400, error: 'bad phone or empty message' };
-  const r = await fetch(SMS_URL.replace('{phone}', to).replace('{msg}', encodeURIComponent(msg)), { signal: AbortSignal.timeout(15000) });
+  const r = await fetch(url.replace('{phone}', to).replace('{msg}', encodeURIComponent(msg)), { redirect: 'error', signal: AbortSignal.timeout(15000) });
   return r.ok ? { code: 200 } : { code: 502, error: 'The SMS company refused the message.' };
 }
