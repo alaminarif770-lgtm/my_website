@@ -1105,6 +1105,18 @@ export const PAIRS = [
 "Meherpur"
 ],
 [
+"মোট (অনলাইন পেমেন্ট)",
+"Total (Online payment)"
+],
+[
+"আপনার পরিশোধ করা টাকা ফেরত দেওয়া হবে।",
+"The money you paid will be refunded."
+],
+[
+"আপনার টাকা ফেরত দেওয়া হয়েছে।",
+"Your money has been refunded."
+],
+[
 "মোট (ক্যাশ অন ডেলিভারি)",
 "Total (Cash on Delivery)"
 ],

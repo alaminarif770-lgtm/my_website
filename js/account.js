@@ -1,11 +1,11 @@
-import * as db from './db.js?v=20261224192249';
-import { CONFIG } from './config.js?v=20261224192249';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224192249';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224192249';
-import { icon } from './icons.js?v=20261224192249';
-import { upazilaField, getUpazila, upazilaName } from './upazilas.js?v=20261224192249';
-import { areaOf, districtOptions } from './bd.js?v=20261224192249';
-import { getLang } from './lang.js?v=20261224192249';
+import * as db from './db.js?v=20261224194327';
+import { CONFIG } from './config.js?v=20261224194327';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224194327';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224194327';
+import { icon } from './icons.js?v=20261224194327';
+import { upazilaField, getUpazila, upazilaName } from './upazilas.js?v=20261224194327';
+import { areaOf, districtOptions } from './bd.js?v=20261224194327';
+import { getLang } from './lang.js?v=20261224194327';
 
 mountChrome({ page: 'account' });
 
@@ -196,8 +196,9 @@ function orderHtml(o) {
           <div><dt>পণ্যের দাম</dt><dd>${money(o.subtotal)}</dd></div>
           ${o.discount ? `<div><dt>কুপন ছাড়${o.coupon ? ' (' + esc(o.coupon) + ')' : ''}</dt><dd>−${money(o.discount)}</dd></div>` : ''}
           <div><dt>ডেলিভারি চার্জ</dt><dd>${money(o.delivery)}</dd></div>
-          <div class="total"><dt>মোট (ক্যাশ অন ডেলিভারি)</dt><dd>${money(o.total)}</dd></div>
+          <div class="total"><dt>${o.payment === 'cod' || !o.payment ? 'মোট (ক্যাশ অন ডেলিভারি)' : 'মোট (অনলাইন পেমেন্ট)'}</dt><dd>${money(o.total)}</dd></div>
         </dl>
+        ${['cancelled', 'returned'].includes(o.status) && o.paymentStatus === 'paid' ? '<p class="meta"><strong>আপনার পরিশোধ করা টাকা ফেরত দেওয়া হবে।</strong></p>' : o.paymentStatus === 'refunded' ? '<p class="meta"><strong>আপনার টাকা ফেরত দেওয়া হয়েছে।</strong></p>' : ''}
         <p class="meta"><strong>${esc(o.name)}</strong>, ${esc(o.phone)}<br>${esc(o.address)} (${o.area === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})${o.note ? `<br>নোট: ${esc(o.note)}` : ''}</p>
         <div class="ord-actions">
           <button class="btn ghost small" type="button" data-invoice="${esc(o.orderId)}">ইনভয়েস ডাউনলোড</button>

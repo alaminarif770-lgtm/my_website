@@ -5,12 +5,13 @@ const method = (o) => (o.payment === 'cod' || !o.payment ? 'Cash on delivery' : 
 const state = (o) => {
   if (o.paymentStatus === 'refunded') return 'refunded';
   if (o.paymentStatus === 'failed') return 'failed';
+  if (o.paymentStatus === 'moved') return 'moved';
   if (o.payment === 'cod' || !o.payment) return o.status === 'delivered' ? 'paid' : ['cancelled', 'returned'].includes(o.status) ? 'failed' : 'pending';
   if (o.paymentStatus === 'paid') return 'paid';
   return ['cancelled', 'returned'].includes(o.status) ? 'failed' : 'pending';
 };
-const LBL = { paid: 'Success', pending: 'Pending', failed: 'Failed', refunded: 'Refunded' };
-const CLS = { paid: 'paid', pending: 'pending', failed: 'cancelled', refunded: 'new' };
+const LBL = { paid: 'Success', pending: 'Pending', failed: 'Failed', refunded: 'Refunded', moved: 'Moved' };
+const CLS = { paid: 'paid', pending: 'pending', failed: 'cancelled', refunded: 'new', moved: 'new' };
 
 function view() {
   const { esc, money } = c;
@@ -37,8 +38,8 @@ function sheet(id) {
   c.openSheet('Payment ' + o.orderId, `
   <div class="card"><div class="actions" style="margin:0 0 12px"><span class="pill ${CLS[s]}">${LBL[s]}</span><span class="pill">${esc(method(o))}</span></div>
   <dl class="kv"><dt>Amount</dt><dd><b>${money(o.total)}</b></dd><dt>Customer</dt><dd>${esc(o.name)} · ${esc(o.phone)}</dd>${o.payFrom ? `<dt>Paid from</dt><dd>${esc(o.payFrom)}</dd>` : ''}${o.trxId ? `<dt>TrxID</dt><dd><b>${esc(o.trxId)}</b></dd>` : ''}<dt>Order status</dt><dd>${esc(c.STATUS[o.status] || o.status)}</dd>${o.refundNote ? `<dt>Refund note</dt><dd>${esc(o.refundNote)}</dd>` : ''}</dl></div>
-  <div class="actions">${s === 'pending' && o.payment !== 'cod' && o.payment ? `<button class="btn primary" data-act="tr-set" data-id="${esc(id)}" data-s="paid">TrxID matches, mark received</button><button class="btn danger" data-act="tr-set" data-id="${esc(id)}" data-s="failed">Mark failed</button>` : ''}
-  ${s === 'paid' ? `<button class="btn danger" data-act="tr-refund-ask" data-id="${esc(id)}">Refund</button>` : ''}${s === 'failed' && o.payment && o.payment !== 'cod' ? `<button class="btn" data-act="tr-set" data-id="${esc(id)}" data-s="pending">Move back to pending</button>` : ''}
+  <div class="actions">${!c.S.role && s === 'pending' && o.payment !== 'cod' && o.payment ? `<button class="btn primary" data-act="tr-set" data-id="${esc(id)}" data-s="paid">TrxID matches, mark received</button><button class="btn danger" data-act="tr-set" data-id="${esc(id)}" data-s="failed">Mark failed</button>` : ''}
+  ${!c.S.role && s === 'paid' ? `<button class="btn danger" data-act="tr-refund-ask" data-id="${esc(id)}">Refund</button>` : ''}${!c.S.role && s === 'failed' && o.payment && o.payment !== 'cod' ? `<button class="btn" data-act="tr-set" data-id="${esc(id)}" data-s="pending">Move back to pending</button>` : ''}
   <button class="btn" data-act="order" data-id="${esc(id)}">Open order</button></div>
   <div id="trRefund"></div>`);
 }

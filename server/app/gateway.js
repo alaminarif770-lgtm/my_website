@@ -42,6 +42,11 @@ async function add(rec) {
   await write(partName(m, n), part);
   if (idx.months[m] !== n) { idx.months[m] = n; await write('sms_index', idx); }
 }
+async function eachRecord(id) {
+  let found = null;
+  await eachPart('', (part) => !!(found = part.list.find((r) => r.id === id)));
+  return found;
+}
 async function change(id, fn) {
   let done = null;
   await eachPart('', async (part, m, n) => {
@@ -57,7 +62,7 @@ async function change(id, fn) {
 
 /* ---------- matching an order ---------- */
 async function markPaid(orderId, rec, how) {
-  await patch('orders/' + orderId, { paymentStatus: 'paid', paidAmount: rec.amount, payVerified: how });
+  await patch('orders/' + orderId, { paymentStatus: 'paid', paidAmount: rec.amount, payVerified: how, payFrom: rec.from || '' });
   await news('paid', `✅ ${rec.wallet} Tk ${rec.amount} matched with order ${orderId} (TrxID ${rec.trx})`).catch(() => {});
 }
 // Changes rec (state, orderId, note) and the order. Returns true when something changed.
@@ -225,12 +230,39 @@ export async function admin(method, path, body, query) {
     await write('sms_devices', store);
     return { code: 200, activation: code, devices: store.list.map(shown) };
   });
+  // a paid order was cancelled and the customer ordered again: the money goes to the new order
+  if (path === '/gateway/move') return queued(async () => {
+    const from = text(body.from, 30), to = text(body.to, 30);
+    if (![from, to].every((x) => /^[\w-]{4,30}$/.test(x)) || from === to) return { code: 400, error: 'Write the new order number.' };
+    const [a, b] = [await get('orders/' + from), await get('orders/' + to)];
+    if (!a || !b) return { code: 404, error: 'No order with that number.' };
+    if (!['cancelled', 'returned'].includes(a.status) || a.paymentStatus !== 'paid') return { code: 400, error: 'Only the payment of a cancelled, paid order can be moved.' };
+    if (['cancelled', 'returned'].includes(b.status) || ['paid', 'refunded'].includes(b.paymentStatus)) return { code: 400, error: 'That order is cancelled or already paid.' };
+    const amount = Number(a.paidAmount || a.total) || 0;
+    if (amount + 0.5 < (Number(b.total) || 0)) return { code: 400, error: `Only Tk ${amount} was paid, the new order is Tk ${b.total}.` };
+    const moved = { payment: 'online', paymentStatus: 'paid', paidAmount: amount, payVerified: 'Moved', payMethod: a.payMethod || '', trxId: a.trxId || '', payFrom: a.payFrom || '', movedFrom: from };
+    await patch('orders/' + from, { paymentStatus: 'moved', movedTo: to });
+    try { await patch('orders/' + to, moved); } catch (e) { await patch('orders/' + from, { paymentStatus: 'paid', movedTo: '' }); throw e; }
+    const trx = String(a.trxId || '').toUpperCase();
+    if (trx) await eachPart('', async (part, m, n) => {
+      const rec = part.list.find((r) => r.trx === trx && r.orderId === from);
+      if (!rec) return false;
+      Object.assign(rec, { orderId: to, note: `Moved from order ${from}.` });
+      await write(partName(m, n), part);
+      return true;
+    });
+    return { code: 200, order: moved, extra: Math.max(0, amount - (Number(b.total) || 0)) };
+  });
   if (path === '/gateway/tx/mark') return queued(async () => {
     const orderId = text(body.orderId, 30);
     if (body.action === 'link') {
       if (!/^[\w-]{4,30}$/.test(orderId)) return { code: 400, error: 'Write the order number.' };
       const o = await get('orders/' + orderId);
       if (!o) return { code: 404, error: 'No order with that number.' };
+      if (['cancelled', 'returned'].includes(o.status)) return { code: 400, error: 'That order is cancelled.' };
+      if (o.paymentStatus === 'paid') return { code: 400, error: 'That order is already paid.' };
+      const money = (await eachRecord(String(body.id)))?.amount;
+      if (money !== undefined && money + 0.5 < (Number(o.total) || 0)) return { code: 400, error: `Not enough money: the order is Tk ${o.total}, this payment is only Tk ${money}.` };
       let taken = false;
       const rec = await change(String(body.id), async (r) => {
         if (r.type !== 'in' || r.state === 'matched') { taken = true; return; }

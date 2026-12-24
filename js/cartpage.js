@@ -1,12 +1,12 @@
-import { CONFIG } from './config.js?v=20261224192249';
-import * as db from './db.js?v=20261224192249';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224192249';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224192249';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224192249';
-import { productUrl } from './ui.js?v=20261224192249';
-import { icon } from './icons.js?v=20261224192249';
-import { upazilaField, getUpazila, setUpazila } from './upazilas.js?v=20261224192249';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224192249';
+import { CONFIG } from './config.js?v=20261224194327';
+import * as db from './db.js?v=20261224194327';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224194327';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224194327';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224194327';
+import { productUrl } from './ui.js?v=20261224194327';
+import { icon } from './icons.js?v=20261224194327';
+import { upazilaField, getUpazila, setUpazila } from './upazilas.js?v=20261224194327';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224194327';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -123,10 +123,7 @@ function shell() {
           <div class="online-box hide" id="onlineBox">
             <div class="om-tabs" id="omTabs">${(CONFIG.payment?.methods || []).map((m, i) => `<button type="button" data-om="${m.id}" aria-pressed="${i === 0}" style="--mc:${esc(m.color)}">${methodFace(m)}</button>`).join('')}</div>
             <div class="om-help" id="omHelp"></div>
-            <div class="two">
-              <div class="field"><label for="fSender">Your mobile number</label><input id="fSender" inputmode="numeric" placeholder="01XXXXXXXXX"></div>
-              <div class="field"><label for="fTrx">Transaction ID (TrxID)</label><input id="fTrx" placeholder="e.g. 9H7A5B2C" autocapitalize="characters"></div>
-            </div>
+            <div class="field"><label for="fTrx">Transaction ID (TrxID)</label><input id="fTrx" placeholder="e.g. 9H7A5B2C" autocapitalize="characters"></div>
             <p class="hint" translate="no" lang="bn">পেমেন্ট যাচাই করার পর আমরা পণ্য পাঠাই।</p>
           </div>
 
@@ -295,11 +292,10 @@ function paintPay() {
          <li><span>নিচের ${esc(m.name)} নম্বরে <strong>${amount}</strong> <b>Send Money</b> করুন</span>
            <div class="om-num"><strong>${esc(m.number)}</strong><button type="button" data-copy="${esc(m.number)}">${icon('copy', 16)} Copy</button></div></li>
          <li><span>ফিরতি মেসেজ থেকে <b>TrxID</b> কপি করুন</span></li>
-         <li><span>নিচে আপনার ${esc(m.name)} নম্বর ও TrxID লিখে অর্ডার কনফার্ম করুন</span></li>
+         <li><span>নিচে TrxID লিখে অর্ডার কনফার্ম করুন</span></li>
        </ol>`
     : `<p>${esc(m.name)} number is not set yet.</p>`;
   if ($('#omHelp').dataset.key !== payId + amount + m.number) { $('#omHelp').dataset.key = payId + amount + m.number; $('#omHelp').innerHTML = help; }
-  $('#fSender').previousElementSibling.textContent = `Your ${m.name} number`;
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy]');
@@ -344,7 +340,7 @@ function fail(el, msg) {
 ['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { if (e.target.closest?.('#checkout')) clearError(e.target); }));
 // autofill often puts +88 inside the box, which already shows +88
 const trimCode = (el) => { if (el) el.value = el.value.replace(/^\s*\+?88[\s-]*(?=0)/, ''); };
-['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { if (e.target.id === 'fPhone' || e.target.id === 'fSender') trimCode(e.target); }));
+['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { if (e.target.id === 'fPhone') trimCode(e.target); }));
 
 /* ---------- অর্ডার পাঠানো ---------- */
 let leadTimer;
@@ -417,16 +413,11 @@ async function submitOrder(e) {
   if (payMode() === 'online') {
     const m = curMethod();
     const trx = $('#fTrx').value.trim().toUpperCase();
-    const snd = $('#fSender').value;
     if (!/^[A-Z0-9]{6,14}$/.test(trx)) {
       return fail($('#fTrx'), 'Enter the TrxID from your payment message');
     }
-    if (!isValidPhone(snd)) {
-      return fail($('#fSender'), 'Enter the number you paid from');
-    }
     order.payMethod = m.name;
     order.trxId = trx;
-    order.payFrom = normalizePhone(snd);
     order.paymentStatus = 'pending';
   } else if (payMode() === 'gateway') {
     order.payMethod = CONFIG.payment.gateway.label || 'Online gateway';
@@ -454,9 +445,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224192249'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224194327'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224192249')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224194327')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

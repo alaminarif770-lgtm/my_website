@@ -1,9 +1,9 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { addressProblems } from '../js/addresscheck.js?v=20261224192249';
-import { CONFIG } from '../js/config.js?v=20261224192249';
-import { IC } from './icons.js?v=20261224192249';
-import { profitOf } from './ops.js?v=20261224192249';
-import * as db from '../js/db.js?v=20261224192249';
+import { addressProblems } from '../js/addresscheck.js?v=20261224194327';
+import { CONFIG } from '../js/config.js?v=20261224194327';
+import { IC } from './icons.js?v=20261224194327';
+import { profitOf } from './ops.js?v=20261224194327';
+import * as db from '../js/db.js?v=20261224194327';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -307,6 +307,7 @@ let ordDays = 'all';
 let ordSort = 'new';
 const payPill = (o) => (o.payment === 'gateway' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Gateway')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Awaiting'}</span>` : o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
 const itemsN = (o) => (o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0);
+const refundDue = (o) => ['online', 'gateway'].includes(o.payment) && o.paymentStatus === 'paid' && ['cancelled', 'returned'].includes(o.status);
 const toCheck = (o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && !DEAD.includes(o.status);
 const inFilter = (o, f) => (f === 'all' ? true : f === 'pay' ? toCheck(o) : o.status === f);
 const waNumber = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '880');
@@ -358,11 +359,12 @@ function orders() {
       <div class="o-cu"><b>${esc(o.name)}</b><div class="o-ph"><span>${esc(o.phone)}</span><a href="tel:${esc(o.phone)}" aria-label="Call ${esc(o.name)}">${ico('phone')}</a><a class="wa" href="https://wa.me/${waNumber(o.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">${ico('wa')}</a></div><small class="o-ad">${esc(o.address)}</small></div>
       <div class="o-it">${(o.items || []).slice(0, 3).map((x) => `<span title="${esc(x.name)}">${pics.get(x.id) ? `<img src="${esc(pics.get(x.id))}" alt="${esc(x.name)}" loading="lazy">` : ico('box')}<em>×${num(x.qty)}</em></span>`).join('')}${(o.items || []).length > 3 ? `<small>+${o.items.length - 3}</small>` : ''}</div>
       <div class="o-am"><b>${money(o.total)}</b><small>Delivery ${money(o.delivery)}</small></div>
-      <div class="o-hi">${!o.addressOk && !DEAD.includes(o.status) && o.status !== 'delivered' && addressProblems(o).length ? '<span class="red">⚠ Check address</span>' : ''}${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}${h.r ? `<span class="red">${h.r} returned</span>` : ''}</div>
+      <div class="o-hi">${!o.addressOk && !DEAD.includes(o.status) && o.status !== 'delivered' && addressProblems(o).length ? '<span class="red">⚠ Check address</span>' : ''}${refundDue(o) ? '<span class="red">↩ Refund due</span>' : ''}${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}${h.r ? `<span class="red">${h.r} returned</span>` : ''}</div>
       <div class="o-ac">${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">${{ confirmed: 'Confirm', shipped: 'Ship', delivered: 'Delivered' }[next]}</button>` : ''}<button class="btn" data-act="order" data-id="${esc(o.orderId)}">${ico('eye')}Open</button></div>
     </article>`;
   };
-  return `<div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-filter="${k}" aria-selected="${ordFilter === k}">${l} <small>(${S.orders.filter((o) => inFilter(o, k)).length})</small></button>`).join('')}</div>
+  const owed = S.orders.filter(refundDue);
+  return `${owed.length ? `<div class="banner">Refund due on ${owed.length} cancelled order${owed.length > 1 ? 's' : ''}: ${owed.slice(0, 5).map((o) => `<button class="btn sm" data-act="order" data-id="${esc(o.orderId)}">${esc(o.orderId)}</button>`).join(' ')}</div>` : ''}<div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-filter="${k}" aria-selected="${ordFilter === k}">${l} <small>(${S.orders.filter((o) => inFilter(o, k)).length})</small></button>`).join('')}</div>
   <div class="ofil"><input id="ordQ" type="search" placeholder="Order no, name, phone or TrxID" value="${esc(ordQuery)}"><select id="ordDays" aria-label="Date">${opts([['all', 'Any time'], ['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days']], ordDays)}</select><select id="ordSort" aria-label="Sort">${opts([['new', 'Newest'], ['old', 'Oldest'], ['big', 'Biggest total']], ordSort)}</select></div>
   ${list.length ? `<div class="olist">${shown.map(card).join('')}</div>${list.length > shown.length ? `<p class="muted center" style="padding:14px">Showing the first ${shown.length} of ${list.length}. Search or filter to find others.</p>` : ''}` : '<section class="card"><div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div></section>'}`;
 }
@@ -394,7 +396,7 @@ function orderSheet(id) {
         ${['shipped', 'delivered'].includes(o.status) ? move('returned', 'Mark as Returned', 'danger') : ''}
         ${!DEAD.includes(o.status) && o.status !== 'delivered' ? move('cancelled', 'Cancel order', 'danger') : ''}
         ${DEAD.includes(o.status) ? move('new', 'Reopen') : ''}
-        ${(o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus !== 'paid' ? `<button class="btn" data-act="paid" data-id="${esc(o.orderId)}">Payment received</button>` : ''}
+        ${!S.role && (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus !== 'paid' ? `<button class="btn" data-act="paid" data-id="${esc(o.orderId)}">Payment received</button>` : ''}
       </div></div>
     <div class="card"><h2>Customer</h2><dl class="kv">
       <dt>Name</dt><dd>${esc(o.name)}</dd><dt>Phone</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></dd>
@@ -666,7 +668,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224192249')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224194327')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -822,7 +824,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224192249')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224194327')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -835,7 +837,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224192249');
+    const { shrinkImage } = await import('../js/util.js?v=20261224194327');
     for (const f of picked) {
       try {
         let url = '';
@@ -966,17 +968,18 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224192249').then((m) => m.init(ctx));
-import('./calls.js?v=20261224192249').then((m) => m.init(ctx));
-import('./crm.js?v=20261224192249').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224192249').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224192249').then((m) => m.init(ctx));
-import('./connect.js?v=20261224192249').then((m) => m.init(ctx));
-import('./courier.js?v=20261224192249').then((m) => m.init(ctx));
-import('./ops.js?v=20261224192249').then((m) => m.init(ctx));
-import('./orderedit.js?v=20261224192249').then((m) => m.init(ctx));
-import('./hub.js?v=20261224192249').then((m) => m.init(ctx));
-import('./content.js?v=20261224192249').then((m) => m.init(ctx));
-import('./media.js?v=20261224192249').then((m) => m.init(ctx));
-import('./extra.js?v=20261224192249').then((m) => m.init(ctx));
-import('./gateway.js?v=20261224192249').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224194327').then((m) => m.init(ctx));
+import('./calls.js?v=20261224194327').then((m) => m.init(ctx));
+import('./crm.js?v=20261224194327').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224194327').then((m) => m.init(ctx));
+import('./refund.js?v=20261224194327').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224194327').then((m) => m.init(ctx));
+import('./connect.js?v=20261224194327').then((m) => m.init(ctx));
+import('./courier.js?v=20261224194327').then((m) => m.init(ctx));
+import('./ops.js?v=20261224194327').then((m) => m.init(ctx));
+import('./orderedit.js?v=20261224194327').then((m) => m.init(ctx));
+import('./hub.js?v=20261224194327').then((m) => m.init(ctx));
+import('./content.js?v=20261224194327').then((m) => m.init(ctx));
+import('./media.js?v=20261224194327').then((m) => m.init(ctx));
+import('./extra.js?v=20261224194327').then((m) => m.init(ctx));
+import('./gateway.js?v=20261224194327').then((m) => m.init(ctx));

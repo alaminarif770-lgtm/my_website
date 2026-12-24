@@ -61,7 +61,8 @@ async function alerts(req, path) {
     if (!/^[\w-]{4,30}$/.test(data.orderId || '')) return { code: 400, error: 'no order' };
     const o = await get('orders/' + data.orderId);
     if (!o || o.status !== 'cancelled' || !(Date.now() - o.cancelledAt < 600000)) return { code: 400, error: 'not cancelled' };
-    return news('cancel', `❌ Cancelled by the customer: order ${data.orderId}\n${o.name || ''} · ${o.phone || ''}\nTotal: Tk ${Number(o.total) || 0}`);
+    return news('cancel', `❌ Cancelled by the customer: order ${data.orderId}\n${o.name || ''} · ${o.phone || ''}\nTotal: Tk ${Number(o.total) || 0}`
+      + (o.paymentStatus === 'paid' ? `\n💸 REFUND DUE: Tk ${Number(o.paidAmount || o.total) || 0} to ${o.payFrom || 'the payer'} (TrxID ${o.trxId || '-'})` : ''));
   }
   if (!data.orderId) return { code: 400, error: 'no order' };
   // the money may have come before the order was placed

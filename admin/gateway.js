@@ -1,5 +1,5 @@
 // Our own gateway: the payment phones and every bKash, Nagad and Rocket message they sent.
-import { call } from './connect.js?v=20261224192249';
+import { call } from './connect.js?v=20261224194327';
 
 let c;
 let devices = null, list = [], error = '', asked = 0, loading = false;
@@ -74,7 +74,7 @@ function sheet(id) {
     <dl class="kv"><dt>Amount</dt><dd><b>${money(r.amount)}</b></dd><dt>From</dt><dd>${esc(r.from || '-')}</dd><dt>Time</dt><dd>${esc(c.when(r.at))}</dd><dt>Phone</dt><dd translate="no">${esc(r.deviceName)}</dd>${r.orderId ? `<dt>Order</dt><dd>${esc(r.orderId)}</dd>` : ''}${r.note ? `<dt>Note</dt><dd>${esc(r.note)}</dd>` : ''}</dl>
     <p class="muted" translate="no" style="margin-top:10px;word-break:break-word">${esc(r.sms)}</p></div>
     ${r.orderId && c.S.orders.some((o) => o.orderId === r.orderId) ? `<div class="actions"><button class="btn" data-act="order" data-id="${esc(r.orderId)}">Open order</button></div>` : ''}
-    ${r.type === 'in' && r.state !== 'matched' ? `<form id="gwLink" data-id="${esc(r.id)}" class="card"><label class="fld"><span>This money is for order</span><input name="orderId" value="${esc(r.orderId)}" placeholder="KK12345678" required></label><p class="muted">The order will be marked paid. Check the wallet first.</p><div class="actions"><button class="btn primary" type="submit">Mark that order paid</button>${r.state !== 'ignored' ? `<button class="btn" type="button" data-act="gw-ignore" data-id="${esc(r.id)}">Ignore</button>` : ''}</div></form>` : ''}`);
+    ${r.type === 'in' && r.state !== 'matched' ? `<form id="gwLink" data-id="${esc(r.id)}" class="card"><label class="fld"><span>This money is for order</span><input name="orderId" value="${esc(r.orderId)}" placeholder="KK12345678" required></label><p class="muted">This payment is ${money(r.amount)}. An order that costs more than this cannot be marked paid.</p><div class="actions"><button class="btn primary" type="submit">Mark that order paid</button>${r.state !== 'ignored' ? `<button class="btn" type="button" data-act="gw-ignore" data-id="${esc(r.id)}">Ignore</button>` : ''}</div></form>` : ''}`);
 }
 
 function showCode(code, name) {
@@ -96,7 +96,7 @@ async function mark(btn, data, done) {
   try {
     const { record } = await call('/gateway/tx/mark', 'POST', data);
     list = list.map((r) => (r.id === record.id ? record : r));
-    if (data.action === 'link') { const o = c.S.orders.find((x) => x.orderId === data.orderId); if (o) o.paymentStatus = 'paid'; }
+    if (data.action === 'link') { const o = c.S.orders.find((x) => x.orderId === data.orderId); if (o) Object.assign(o, { paymentStatus: 'paid', paidAmount: record.amount }); }
     c.toast(done); c.closeSheet(); c.render();
   } catch (e) { c.toast(e.message, true); c.busy(btn, false); }
 }

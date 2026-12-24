@@ -63,7 +63,7 @@ export function init(ctx) {
     const out = document.getElementById('feedTest'), form = document.getElementById('feedForm'), feed = read(form);
     out.textContent = 'Testing…';
     try {
-      const { loadFeeds } = await import('../js/feeds.js?v=20261224192249'), old = c.CONFIG.feeds;
+      const { loadFeeds } = await import('../js/feeds.js?v=20261224194327'), old = c.CONFIG.feeds;
       c.CONFIG.feeds = [feed];
       const items = await loadFeeds(); c.CONFIG.feeds = old;
       out.innerHTML = items.length ? `<b style="color:var(--ok)">Works: ${items.length} products found.</b> First: ${c.esc(items[0].name)} · ${c.money(items[0].price)}` : '<b style="color:var(--bad)">No products found.</b> Check the format, or the other site blocks browser access (CORS). It may need a server.';
