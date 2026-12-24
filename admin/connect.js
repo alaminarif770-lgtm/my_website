@@ -48,6 +48,46 @@ function telegramCard() {
   <form id="cnTg">${input('Bot token', 'token', 'password', 'required')}<div class="actions"><button class="btn primary" type="submit">Connect</button>${off('telegram')}</div></form>
   <div id="cnTgNext" hidden style="margin-top:10px" class="actions"><a class="btn" id="cnTgLink" target="_blank" rel="noopener">Open my bot</a><button class="btn primary" type="button" data-act="cn-tgfinish">Finish</button></div></details>`);
 }
+const SERVICES = { bdcourier: ['BD Courier', 'https://api.bdcourier.com/courier-check'], fraudbd: ['FraudBD', 'https://fraudbd.com/api/check-courier-info'], other: ['Other', ''] };
+function fraudCard() {
+  const x = info?.fraud || {}, now = x.provider || 'bdcourier';
+  return card('Fraud check (all couriers)', 'fraud', `<p class="muted">Open an account at a fraud check service, copy your API key and paste it here. Every order will then show how often this number received parcels from all couriers. The customer's phone number is sent to that service.</p>
+  <form id="cnFraud"><label class="fld"><span>Service</span><select name="provider" id="cnFraudP">${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+  ${input('API address', 'url', 'url', `value="${c.esc(x.url || SERVICES[now][1])}" placeholder="https://…" required`)}${input('API key', 'apiKey', 'password')}
+  <div class="actions"><button class="btn primary" type="submit">Save</button>${off('fraud')}</div></form>
+  <form id="cnFraudTest" style="margin-top:10px">${input('Test with this number', 'phone', 'tel', 'placeholder="01XXXXXXXXX" required')}<button class="btn" type="submit">Test check</button><p id="cnFraudOut" style="margin:10px 0 0"></p></form>`);
+}
+
+// second box in an order, under the shop's own numbers
+const checks = new Map();
+function fraudBox(o) {
+  if (c.db.isDemo || !st().serverUrl) return '';
+  const phone = String(o.phone || '').replace(/\D/g, '').replace(/^88/, '');
+  setTimeout(() => loadFraud(phone), 0);
+  return `<div class="card risk new" data-fraud="${c.esc(phone)}"><p class="muted">Checking all couriers…</p></div>`;
+}
+async function loadFraud(phone, fresh) {
+  let r = !fresh && checks.get(phone);
+  if (!r) {
+    try { r = await call('/fraud/check', 'POST', { phone, fresh: !!fresh }); checks.set(phone, r); }
+    catch (e) { r = { error: e.message }; }
+  }
+  document.querySelectorAll(`[data-fraud="${CSS.escape(phone)}"]`).forEach((el) => paintFraud(el, phone, r));
+}
+function paintFraud(el, phone, r) {
+  const again = `<button class="btn sm" data-act="cn-fraud" data-p="${c.esc(phone)}">Check again</button>`;
+  if (r.set === false) { el.remove(); return; }
+  if (r.error) { el.className = 'card risk new'; el.innerHTML = `<small class="muted">All couriers</small><p>${c.esc(r.error)}</p>${again}`; return; }
+  const level = r.rate === null ? 'new' : r.rate >= 70 ? 'safe' : r.rate >= 40 ? 'warn' : 'high';
+  const word = { new: 'No history', safe: 'Safe', warn: 'Careful', high: 'High risk' }[level];
+  el.className = 'card risk ' + level;
+  el.innerHTML = `<div class="risk-top"><div class="risk-num">${r.rate === null ? '–' : r.rate + '%'}</div><div><small>All couriers</small><b>${word}</b></div></div>
+    <div class="risk-bar"><i style="width:${r.rate ?? 0}%"></i></div>
+    <div class="risk-stats"><div><b>${r.total}</b><span>Parcels</span></div><div><b class="ok">${r.ok}</b><span>Received</span></div><div><b class="no">${r.bad}</b><span>Failed</span></div></div>
+    ${r.couriers.length ? `<dl class="kv" style="margin:10px 0">${r.couriers.map((x) => `<dt>${c.esc(x.name)}</dt><dd>${x.ok} of ${x.total} received</dd>`).join('')}</dl>` : ''}
+    ${r.reports ? `<p><b style="color:var(--bad)">${r.reports} complaint(s) from other sellers.</b></p>` : ''}${again}`;
+}
+
 function smsCard() {
   return card('SMS company', 'sms', `<p class="muted">Ask your SMS company for the "send SMS by link" (HTTP API) address. Put <b>{phone}</b> where the number goes and <b>{msg}</b> where the text goes.</p>
   <form id="cnSms">${input('Send address', 'url', 'password', 'placeholder="https://…{phone}…{msg}" required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('sms')}</div></form>
@@ -70,7 +110,10 @@ export const saveGateway = (data) => call('/config/sslcommerz', 'POST', data).th
 export function init(ctx) {
   c = ctx;
   c.X.extra.integrations_a = telegramCard;
+  c.X.extra.integrations_fraud = fraudCard;
   c.X.extra.integrations_c = smsCard;
+  c.X.orderTop.push(fraudBox);
+  c.X.acts['cn-fraud'] = async (el) => { c.busy(el, true); await loadFraud(el.dataset.p, true); };
   c.X.extra.integrations_courier = courierCards;
   const run = async (btn, job, done) => {
     c.busy(btn, true);
@@ -87,6 +130,20 @@ export function init(ctx) {
       refresh(true);
     };
   };
+  c.X.forms.cnFraud = async (form, btn) => {
+    if (!(await run(btn, () => call('/config/fraud', 'POST', Object.fromEntries(new FormData(form))), 'Saved and locked'))) return;
+    form.elements.apiKey.value = '';
+    checks.clear();
+    refresh(true);
+  };
+  c.X.forms.cnFraudTest = async (form, btn) => {
+    const out = document.getElementById('cnFraudOut');
+    out.textContent = '';
+    const r = await run(btn, () => call('/fraud/check', 'POST', { phone: new FormData(form).get('phone'), fresh: true }));
+    if (!r) return;
+    out.textContent = r.set === false ? 'Save the API key first.' : r.total ? `Working ✅ ${r.total} parcels, ${r.ok} received (${r.rate}%)` : 'Working ✅ No parcel history for this number.';
+  };
+  document.addEventListener('change', (e) => { if (e.target.id === 'cnFraudP') e.target.form.elements.url.value = SERVICES[e.target.value][1]; });
   saver('cnSms', 'sms'); saver('cnSteadfast', 'steadfast'); saver('cnPathao', 'pathao'); saver('cnRedx', 'redx');
   c.X.forms.cnSmsTest = async (form, btn) => { await run(btn, () => call('/config/sms/test', 'POST', Object.fromEntries(new FormData(form))), 'Test SMS sent'); };
   c.X.forms.cnTg = async (form, btn) => {

@@ -28,7 +28,7 @@ const VERDICT = { safe: 'Most orders were received.', warn: 'Call and check befo
 function riskBox(o) {
   const { esc } = c;
   const r = risk(o.phone), [, lbl] = RISK[r.level];
-  return `<div class="card risk ${r.level}"><div class="risk-top"><div class="risk-num">${r.rate === null ? '–' : r.rate + '%'}</div><div><small>Customer risk</small><b>${lbl}</b></div></div>
+  return `<div class="card risk ${r.level}"><div class="risk-top"><div class="risk-num">${r.rate === null ? '–' : r.rate + '%'}</div><div><small>Customer risk · your shop</small><b>${lbl}</b></div></div>
     <div class="risk-bar"><i style="width:${r.rate ?? 0}%"></i></div>
     <div class="risk-stats"><div><b>${r.n}</b><span>Orders</span></div><div><b class="ok">${r.ok}</b><span>Delivered</span></div><div><b class="no">${r.bad}</b><span>Failed</span></div></div>
     <p>${VERDICT[r.level]} <span class="muted">From your shop's orders only.</span></p>
@@ -121,7 +121,7 @@ export function init(ctx) {
   c.X.load.push(['expenses', () => c.db.colList('expenses')], ['abandoned', () => c.db.colList('abandoned')], ['trash', () => c.db.colList('trash')]);
   if (c.S.loaded) setTimeout(() => c.loadAll(), 0);
   c.X.views.finance = finance; c.X.views.abandoned = abandoned; c.X.views.trash = trash;
-  c.X.orderTop.push(riskBox);
+  c.X.orderTop.unshift(riskBox);
   c.X.orderExtra.unshift(orderBox);
   c.X.beforeDelete = async (o) => { if (o) { const id = await c.db.colSave('trash', o.orderId, { ...o, deletedAt: Date.now() }); c.S.trash.unshift({ ...o, id, deletedAt: Date.now() }); } };
   const prev = c.X.onStatus;

@@ -84,7 +84,7 @@ http.createServer(async (req, res) => {
       return send(502, { ok: false, error: 'Could not reach the backup storage.' });
     }
   }
-  if (path === '/config' || path.startsWith('/config/') || path === '/courier/steadfast') {
+  if (path === '/config' || path.startsWith('/config/') || path === '/courier/steadfast' || path === '/fraud/check') {
     if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
     try {
       const { code, ...data } = await connect(req.method, path, req.method === 'POST' ? await body(req) : {});

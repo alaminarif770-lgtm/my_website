@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { vaultReady, read, write, remove } from './vault.js';
 import { telegramCreds, smsUrl, sms, goodSmsUrl } from './notify.js';
+import { saveFraud, checkPhone } from './fraud.js';
 
 const api = async (tok, method, body) => {
   const r = await fetch(`https://api.telegram.org/bot${tok}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(10000) });
@@ -14,7 +15,7 @@ const tail = (v) => (v ? '••••' + String(v).slice(-4) : '');
 
 async function status() {
   const get = (n) => read(n).catch(() => null);
-  const [tg, sm, st, pa, rx, ssl] = await Promise.all(['telegram', 'sms', 'steadfast', 'pathao', 'redx', 'sslcommerz'].map(get));
+  const [tg, sm, st, pa, rx, ssl, fr] = await Promise.all(['telegram', 'sms', 'steadfast', 'pathao', 'redx', 'sslcommerz', 'fraud'].map(get));
   const env = await telegramCreds();
   return {
     code: 200, vault: vaultReady,
@@ -23,6 +24,7 @@ async function status() {
     steadfast: { set: !!st, hint: tail(st?.apiKey) },
     pathao: { set: !!pa, hint: tail(pa?.clientId) },
     redx: { set: !!rx, hint: tail(rx?.token) },
+    fraud: fr ? { set: true, provider: fr.provider, url: fr.url, hint: tail(fr.apiKey) } : { set: false },
     sslcommerz: { set: !!ssl, hint: tail(ssl?.storeId), live: !!ssl?.live }
   };
 }
@@ -81,13 +83,15 @@ async function bookSteadfast(o) {
 export async function connect(method, path, body) {
   if (method === 'GET' && path === '/config') return status();
   if (method === 'POST' && path === '/courier/steadfast') return bookSteadfast(body);
+  if (method === 'POST' && path === '/fraud/check') return checkPhone(body.phone, !!body.fresh);
   if (method === 'POST' && path === '/config/sms/test') return sms({ phone: body.phone, message: 'Test message from your shop.' });
   if (!vaultReady) return bad('The developer has not set up the server key (FIREBASE_SERVICE_ACCOUNT) yet.', 503);
   if (method === 'POST' && path === '/config/telegram') return tgStart(body);
   if (method === 'POST' && path === '/config/telegram/finish') return tgFinish();
   if (method === 'POST' && path === '/config/sslcommerz') return saveSsl(body);
+  if (method === 'POST' && path === '/config/fraud') return saveFraud(body);
   const name = path.split('/')[2];
-  if (method === 'DELETE' && (name === 'telegram' || SAVE[name])) { await remove(name); return { code: 200 }; }
+  if (method === 'DELETE' && (name === 'telegram' || name === 'fraud' || SAVE[name])) { await remove(name); return { code: 200 }; }
   if (method === 'POST' && SAVE[name] && path === '/config/' + name) {
     const value = SAVE[name](body);
     if (!value) return bad(HELP[name] || 'Fill in every box.');
