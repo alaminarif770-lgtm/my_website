@@ -1,5 +1,5 @@
 // Our own gateway: the payment phones and every bKash, Nagad and Rocket message they sent.
-import { call } from './connect.js?v=20261224211114';
+import { call } from './connect.js?v=20261224211857';
 
 let c;
 let devices = null, list = [], error = '', asked = 0, loading = false;

@@ -27,17 +27,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261224211114">
-  <link rel="modulepreload" href="js/common.js?v=20261224211114">
+  <link rel="preload" as="image" href="img/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=20261224211857">
+  <link rel="modulepreload" href="js/common.js?v=20261224211857">
   <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 </head>
 <body class="booting" data-page="help">
   <div id="boot" role="status" aria-label="লোড হচ্ছে"><div class="bm"><img src="img/icon-192.png" alt="" width="64" height="64"></div><div class="bar"><i></i></div></div>
   <div id="chromeTop"></div>
+  <script>try{document.getElementById("chromeTop").innerHTML=sessionStorage.getItem("kk_top")||""}catch(e){}</script>
 
   <main class="wrap helppage" id="trackMain"></main>
   <div id="chromeFoot"></div>
   <div id="chromeBnav"></div>
-  <script type="module" src="js/orderstatus.js?v=20261224211114"></script>
+  <script type="module" src="js/orderstatus.js?v=20261224211857"></script>
 </body>
 </html>

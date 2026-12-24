@@ -1,19 +1,19 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
-import { initInstall } from './install.js?v=20261224211114';
-import './i18n.js?v=20261224211114';
-import './track.js?v=20261224211114';
-import './ratings.js?v=20261224211114';
-import { CONFIG } from './config.js?v=20261224211114';
-import * as db from './db.js?v=20261224211114';
-import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224211114';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224211114';
-import { mountBag } from './bag.js?v=20261224211114';
-import { getLang, setLang } from './lang.js?v=20261224211114';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224211114';
-import { searchProducts } from './search.js?v=20261224211114';
-import * as reco from './reco.js?v=20261224211114';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224211114';
-import { icon, catIcon } from './icons.js?v=20261224211114';
+import { initInstall } from './install.js?v=20261224211857';
+import './i18n.js?v=20261224211857';
+import './track.js?v=20261224211857';
+import './ratings.js?v=20261224211857';
+import { CONFIG } from './config.js?v=20261224211857';
+import * as db from './db.js?v=20261224211857';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224211857';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224211857';
+import { mountBag } from './bag.js?v=20261224211857';
+import { getLang, setLang } from './lang.js?v=20261224211857';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224211857';
+import { searchProducts } from './search.js?v=20261224211857';
+import * as reco from './reco.js?v=20261224211857';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224211857';
+import { icon, catIcon } from './icons.js?v=20261224211857';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -464,6 +464,13 @@ function renderNav(page) {
 
 export function mountChrome({ page = '' } = {}) {
   initInstall();
+  // The header is built by code, so a page would open without it for a moment. Each page leaves a copy behind
+  // and the next one shows that copy at once (the small script under #chromeTop in the HTML).
+  addEventListener('pagehide', () => {
+    const copy = $('#chromeTop').cloneNode(true);
+    copy.querySelector('#suggest')?.classList.add('hide');
+    try { sessionStorage.setItem('kk_top', copy.innerHTML); } catch { /* storage off: the header just appears a moment later */ }
+  });
   $('#chromeTop').innerHTML = `
     ${db.isDemo ? '<p class="demo-flag">ডেমো মোড: পণ্য, অ্যাকাউন্ট আর অর্ডার শুধু আপনার এই ব্রাউজারে থাকছে।</p>' : ''}
     <header class="hdr">
@@ -708,8 +715,8 @@ function paintBrand() {
     const name = esc(CONFIG.siteName);
     if (logo) {
       // A square-ish logo gets the name beside it. A wide one usually has the name drawn in it already.
-      if (!own) { a.innerHTML = `<img class="logo-img" src="${logo}" alt="${name}">`; return; }
-      a.innerHTML = `<img class="logo-img" src="${logo}" alt=""><span class="logo-text">${name}</span>`;
+      if (!own) { a.innerHTML = `<img class="logo-img" decoding="sync" src="${logo}" alt="${name}">`; return; }
+      a.innerHTML = `<img class="logo-img" decoding="sync" src="${logo}" alt=""><span class="logo-text">${name}</span>`;
       const img = a.firstChild;
       const fit = () => { if (img.naturalWidth > img.naturalHeight * 2) { img.alt = CONFIG.siteName; img.nextSibling?.remove(); } };
       if (img.complete && img.naturalWidth) fit(); else img.onload = fit;

@@ -5957,3 +5957,10 @@ body.search-open #chromeTop { z-index: 80; }
 .a2hs .btn { flex: none; }
 .a2hs-x { flex: none; border: 0; background: none; font-size: 22px; line-height: 1; padding: 4px; cursor: pointer; color: inherit; }
 @media (min-width: 761px) { .a2hs { bottom: 20px; left: 20px; right: auto; margin: 0; width: 380px; } }
+
+/* the header stays still while one page fades into the next */
+#chromeTop { view-transition-name: chrome; }
+::view-transition-old(chrome) { display: none; }
+::view-transition-new(chrome) { animation: none; }
+/* the logo is on every page: no blur-to-sharp effect there */
+#chromeTop img, #chromeTop img.ld { opacity: 1; filter: none; transition: none; }
