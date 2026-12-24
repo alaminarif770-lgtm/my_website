@@ -3,11 +3,12 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>পাতা পাওয়া যায়নি</title>
 <style>body{font-family:sans-serif;text-align:center;padding:60px 20px}</style></head>
 <body>
-<h1>পাতাটি পাওয়া যায়নি</h1><p><a id="home" href="/">দোকানে যান</a></p>
+<p><img id="logo" alt="" width="72" height="72"></p><h1>পাতাটি পাওয়া যায়নি</h1><p><a id="home" href="/">দোকানে যান</a></p>
 <script type="module">
 // Old links listed in Admin > Site content are sent to their new address.
 const base = location.hostname.endsWith('github.io') ? '/' + location.pathname.split('/')[1] + '/' : '/';
 document.getElementById('home').href = base;
+document.getElementById('logo').src = base + 'img/logo.png';
 try {
   const db = await import(base + 'js/db.js');
   const s = await db.getSettings();

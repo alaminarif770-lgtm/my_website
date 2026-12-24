@@ -100,6 +100,12 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
+    // Product view and add-to-cart counters
+    match /stats/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['v', 'c']);
+      allow read, delete: if isAdmin();
+    }
+
     // Lost carts: customers may leave their phone, name and cart; only admin reads them
     match /abandoned/{id} {
       allow create, update: if request.resource.data.keys().hasOnly(['phone', 'name', 'items', 'total', 'updatedAt'])

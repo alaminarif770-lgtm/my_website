@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224140531';
-import { SEED, starterProducts } from './catalog.js?v=20261224140531';
-import { loadFeeds } from './feeds.js?v=20261224140531';
+import { CONFIG } from './config.js?v=20261224143235';
+import { SEED, starterProducts } from './catalog.js?v=20261224143235';
+import { loadFeeds } from './feeds.js?v=20261224143235';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -754,6 +754,25 @@ export async function addReview(r) {
   const { fs, db } = await fb();
   await fs.setDoc(fs.doc(db, 'reviews', id), rec);
   return id;
+}
+// How often each product was looked at (v) and put in a cart (c), for Admin > Reports.
+export async function bumpStat(id, field) {
+  if (!id || !['v', 'c'].includes(field)) return;
+  try {
+    const key = 'kk_seen_' + field + id;
+    if (sessionStorage.getItem(key)) return; // once per visit
+    sessionStorage.setItem(key, '1');
+    if (isDemo) {
+      const list = LS.get('kk_col_stats', []);
+      let x = list.find((y) => y.id === id);
+      if (!x) list.push((x = { id, v: 0, c: 0 }));
+      x[field] = (x[field] || 0) + 1;
+      LS.set('kk_col_stats', list);
+      return;
+    }
+    const { fs, db } = await fb();
+    await fs.setDoc(fs.doc(db, 'stats', id), { [field]: fs.increment(1) }, { merge: true });
+  } catch { /* never disturb shopping */ }
 }
 export async function logMiss(q) {
   const text = String(q || '').trim().toLowerCase().slice(0, 60);

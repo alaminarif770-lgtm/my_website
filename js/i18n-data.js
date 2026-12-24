@@ -1317,6 +1317,22 @@ export const PAIRS = [
 "Max"
 ],
 [
+"এই পাতাটি পাওয়া যায়নি",
+"This page was not found"
+],
+[
+"দোকানে যান",
+"Go to the shop"
+],
+[
+"আপনার পছন্দ দেখে সাজানো",
+"Picked from what you like"
+],
+[
+"আপনার জন্য",
+"For you"
+],
+[
 "সহায়তা ও যোগাযোগ",
 "Help & Contact"
 ],

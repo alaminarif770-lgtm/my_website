@@ -1,6 +1,8 @@
-import { tr } from './i18n.js?v=20261224140531';
-import { CONFIG } from './config.js?v=20261224140531';
-import { getLang } from './lang.js?v=20261224140531';
+import './i18n.js?v=20261224140531';
+import { CONFIG } from './config.js?v=20261224143235';
+import { getLang } from './lang.js?v=20261224143235';
+import { matchesQuery } from './search.js?v=20261224143235';
+export { matchesQuery };
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -126,33 +128,6 @@ export function toast(msg, type) {
   el.querySelector('.t-msg').textContent = msg;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove('show'), 2600);
-}
-
-// Words people type in English letters, or in Bangla, for the same thing. Admin can add more.
-const WORDS = `watch,ghori,ঘড়ি,ওয়াচ|clock,alarm,ঘড়ি|headphone,headset,হেডফোন|earphone,earbuds,airpods,ইয়ারফোন,ইয়ারবাড|charger,চার্জার|cable,তার,কেবল|powerbank,power,পাওয়ার|speaker,স্পিকার|mouse,মাউস|keyboard,কিবোর্ড|fan,pakha,ফ্যান,পাখা|light,lamp,bati,লাইট,বাতি,ল্যাম্প|camera,ক্যামেরা|phone,mobile,মোবাইল,ফোন|smart,স্মার্ট|projector,প্রজেক্টর|trimmer,ট্রিমার|blender,ব্লেন্ডার|bag,ব্যাগ|shirt,শার্ট|hoodie,হুডি|shoe,juta,জুতা|bottle,বোতল|holder,stand,স্ট্যান্ড|gadget,গ্যাজেট|bluetooth,ব্লুটুথ|wireless,ওয়্যারলেস|mini,মিনি|portable,পোর্টেবল`;
-function synonymsOf(word) {
-  let extra = '';
-  try { extra = JSON.parse(localStorage.getItem('kk_settings') || '{}').synonyms || ''; } catch { /* ignore */ }
-  const groups = [...WORDS.split('|'), ...String(extra).split('\n')].map((l) => l.toLowerCase().split(/[,=]/).map((x) => x.trim()).filter(Boolean));
-  return [word, ...groups.filter((g) => g.includes(word)).flat()];
-}
-// true when the two words differ by one letter (added, missing or changed)
-function near(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
-}
-
-/* Search: matches the stored name and its displayed (translated) name, every typed word must appear */
-export function matchesQuery(p, query) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
-  const hay = [p.name, tr(p.name || ''), p.category, tr(p.category || ''), p.brand, p.description ? tr(String(p.description).slice(0, 200)) : '']
-    .join(' ')
-    .toLowerCase();
-  const parts = hay.split(/[\s,()\-–]+/).filter(Boolean);
-  return words.every((w) => synonymsOf(w).some((s) => hay.includes(s)) || (w.length >= 4 && parts.some((x) => near(w, x))));
 }
 
 // Shrinks a photo until it is small enough to store (about 110 KB), lowering size and quality step by step.

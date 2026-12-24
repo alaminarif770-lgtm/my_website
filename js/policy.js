@@ -1,8 +1,8 @@
-import * as db from './db.js?v=20261224140531';
-import { CONFIG } from './config.js?v=20261224140531';
-import { $, esc, money } from './util.js?v=20261224140531';
-import { mountChrome, hideBoot } from './common.js?v=20261224140531';
-import { icon } from './icons.js?v=20261224140531';
+import * as db from './db.js?v=20261224143235';
+import { CONFIG } from './config.js?v=20261224143235';
+import { $, esc, money } from './util.js?v=20261224143235';
+import { mountChrome, hideBoot } from './common.js?v=20261224143235';
+import { icon } from './icons.js?v=20261224143235';
 
 mountChrome({ page: 'policy' });
 
@@ -27,7 +27,7 @@ const PAGES = {
     title: 'Privacy Policy',
     intro: `${NAME} respects your privacy. This page explains what we collect and why.`,
     sections: [
-      ['What we collect', ['Your name, phone number, email address and delivery addresses.', 'Your orders, cart, wishlist and messages you send us.']],
+      ['What we collect', ['Your name, phone number, email address and delivery addresses.', 'Your orders, cart, wishlist and messages you send us.', 'Which products you look at or search for, so that we can show you similar ones first.']],
       ['How we use it', ['To confirm and deliver your orders, to contact you about them, and to give you support.', 'To keep your cart and wishlist in your account on every device you use.']],
       ['Sharing', ['We share your name, phone number and address with delivery partners only to deliver your order.', 'We do not sell your personal information.']],
       ['Security', ['Your account is protected by a password. Please choose a strong one and do not share it.']],

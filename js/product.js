@@ -1,16 +1,17 @@
-import * as db from './db.js?v=20261224140531';
-import { CONFIG } from './config.js?v=20261224140531';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224140531';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224140531';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224140531';
-import { icon } from './icons.js?v=20261224140531';
+import * as db from './db.js?v=20261224143235';
+import { CONFIG } from './config.js?v=20261224143235';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224143235';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224143235';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224143235';
+import * as reco from './reco.js?v=20261224143235';
+import { icon } from './icons.js?v=20261224143235';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224140531');
+  const db = await import('./db.js?v=20261224143235');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -43,7 +44,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224140531');
+        const { shrinkImage } = await import('./util.js?v=20261224143235');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -60,6 +61,8 @@ let gallery = [];
 let gi = 0;
 
 function pushRecent(pid) {
+  reco.track('view', catalog.byId(pid));
+  db.bumpStat(pid, 'v');
   try {
     const cur = JSON.parse(localStorage.getItem('kk_recent') || '[]');
     localStorage.setItem('kk_recent', JSON.stringify([pid, ...cur.filter((x) => x !== pid)].slice(0, 8)));
@@ -88,8 +91,7 @@ function render(p) {
   gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image];
   gi = 0;
   document.title = p.seoTitle || `${p.name} | ${CONFIG.siteName}`;
-  const rel = catalog.list.filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
-  const more = rel.length < 4 ? catalog.list.filter((x) => x.id !== p.id && x.category !== p.category).slice(0, 4 - rel.length) : [];
+  const rel = reco.similar(p, catalog.list, 4);
   const save = hasOffer(p) ? p.oldPrice - p.price : 0;
 
   $('#pd').innerHTML = `
@@ -150,7 +152,7 @@ function render(p) {
       </details>
     </section>
 
-    ${rel.length || more.length ? `<section class="sec" aria-labelledby="relT"><div class="sec-head"><h2 id="relT">You may also like</h2></div><div class="grid">${[...rel, ...more].map((x) => cardHtml(x, isWished(x.id))).join('')}</div></section>` : ''}
+    ${rel.length ? `<section class="sec" aria-labelledby="relT"><div class="sec-head"><h2 id="relT">You may also like</h2></div><div class="grid">${rel.map((x) => cardHtml(x, isWished(x.id))).join('')}</div></section>` : ''}
 
     <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
       <div class="vw-top">
@@ -377,7 +379,7 @@ async function init() {
     if (!np) return notFound();
     if (!p || JSON.stringify([p.price, p.stock, p.name, p.image, p.description]) !== JSON.stringify([np.price, np.stock, np.name, np.image, np.description])) {
       render(np);
-      pushRecent(np.id);
+      if (!p) pushRecent(np.id);
     }
   } catch (err) {
     console.error(err);

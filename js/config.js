@@ -1,6 +1,9 @@
 // সাইটের সব সেটিং এই একটা ফাইলে। নাম, ডেলিভারি চার্জ, WhatsApp নম্বর এখানেই বদলান।
 export const CONFIG = {
   siteName: 'কেনাকাটা',
+  // Your own logo and tab icon: replace these two files (same names). Admin > Site content > upload also works.
+  logo: 'img/logo.png',
+  favicon: 'img/favicon.png',
   // true: the wishlist heart sits beside Add to Cart under each product. false: back on the picture corner.
   heartBelow: true,
   tagline: 'পছন্দের জিনিস, দরজায় পৌঁছে দিই',

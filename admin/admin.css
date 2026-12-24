@@ -356,3 +356,5 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .mgrid figcaption { padding: 8px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .side, .bar, .tools, .scrim, .tabbar, #pgActions { display: none !important; } .main { margin: 0; } }
+.mark-img{width:36px;height:36px;object-fit:contain}
+.splash .mark-img{width:64px;height:64px}

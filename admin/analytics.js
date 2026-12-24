@@ -103,7 +103,18 @@ function hbars(list, fmt) {
   return list.length ? list.map((x, i) => `<div class="bar-row"><span>${c.esc(x.l)}</span><span>${fmt(x.v)}</span><div class="tr"><i style="width:${Math.round((x.v / max) * 100)}%;background:${PAL[i % PAL.length]}"></i></div></div>`).join('') : '<div class="empty" style="padding:24px"><b>No data</b>for this period</div>';
 }
 
+// What customers are interested in right now (all time, one count per visit).
+let seen = null;
+function interest(field, title, unit) {
+  const list = (seen || []).map((x) => ({ l: (c.S.products.find((p) => p.id === x.id) || {}).name, v: Number(x[field]) || 0 })).filter((x) => x.l && x.v).sort((a, b) => b.v - a.v).slice(0, 6);
+  return `<section class="card"><h2>${title} <span class="muted">${unit}, all time</span></h2>${hbars(list, c.num).replace('for this period', 'yet')}</section>`;
+}
+
 function view() {
+  if (seen === null) {
+    seen = [];
+    c.db.colList('stats').then((l) => { seen = l; if (l.length) c.render(); }).catch(() => {});
+  }
   const { money, num, esc } = c;
   const [from, to] = bounds();
   const len = to - from;
@@ -143,6 +154,7 @@ function view() {
   <div class="dg mid"><section class="card"><h2>Revenue</h2><div class="cb">${area(rev, '#5b3fd9', money)}</div></section><section class="card"><h2>Order status</h2><div class="cb">${donut(Object.entries(stat).map(([l, v]) => ({ l, v })))}</div></section></div>
   <div class="dg mid"><section class="card"><h2>Orders per ${rev.length > 62 ? 'month' : 'day'}</h2><div class="cb">${bars(ord, '#4680ff')}</div></section><section class="card"><h2>Payment methods</h2><div class="cb">${donut(Object.entries(pay).map(([l, v]) => ({ l, v })))}</div></section></div>
   <div class="dg mid"><section class="card"><h2>Customer growth <span class="muted">total customers</span></h2><div class="cb">${area(grow, '#3aa76d', num)}</div></section><section class="card"><h2>Sales by category</h2>${hbars(Object.entries(cat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([l, v]) => ({ l, v })), money)}</section></div>
+  <div class="dg mid">${interest('v', 'Most looked at', 'views')}${interest('c', 'Most added to cart', 'times')}</div>
   <section class="card"><h2>Top products</h2>${topP.length ? `<div class="tw"><table class="rt"><thead><tr><th>Product</th><th>Sold</th><th class="r">Revenue</th></tr></thead><tbody>${topP.map(([n, v]) => `<tr><td><b>${esc(n)}</b></td><td data-l="Sold">${v.q}</td><td class="r" data-l="Revenue"><b>${money(v.r)}</b></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No sales in this period</b>Pick another date range.</div>'}</section>`;
 }
 

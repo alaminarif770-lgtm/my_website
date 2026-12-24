@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224140531';
-import { IC } from './icons.js?v=20261224140531';
-import { profitOf } from './ops.js?v=20261224140531';
-import * as db from '../js/db.js?v=20261224140531';
+import { CONFIG } from '../js/config.js?v=20261224143235';
+import { IC } from './icons.js?v=20261224143235';
+import { profitOf } from './ops.js?v=20261224143235';
+import * as db from '../js/db.js?v=20261224143235';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,10 +170,9 @@ function paintShell() {
   const who = ((S.user && S.user.email) || 'Admin').split('@')[0], hour = new Date().getHours();
   $('#pgTitle').textContent = cur() === 'dashboard' ? `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${db.isDemo ? 'Admin' : who.charAt(0).toUpperCase() + who.slice(1)}` : TITLES[cur()];
   const shop = S.settings.siteName || CONFIG.siteName || 'Shop';
-  $('#brandName').textContent = shop; $('#brandMark').textContent = [...shop][0];
-  const icon = db.safeImage(S.settings.favicon);
-  if (icon) $('#brandMark').innerHTML = `<img src="${icon}" alt="" style="width:34px;height:34px;object-fit:contain">`;
-  $('#brandMark').style.background = icon ? 'none' : '';
+  $('#brandName').textContent = shop;
+  $('#brandMark').innerHTML = `<img class="mark-img" src="${db.safeImage(S.settings.favicon) || '../img/logo.png'}" alt="">`;
+  $('#brandMark').style.background = 'none';
   $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   $('#pgCrumb').textContent = SUBS[cur()];
   $('#pgActions').innerHTML = ACTIONS[cur()] || '';
@@ -417,6 +416,7 @@ function productSheet(id) {
     <div id="stockBox" ${p.trackStock ? '' : 'hidden'}><div class="row2"><label class="fld"><span>In stock</span><input name="stock" type="number" step="1" value="${esc(p.stock ?? 0)}"></label><label class="fld"><span>Warn me below</span><input name="lowStock" type="number" min="0" value="${esc(p.lowStock ?? 5)}"></label></div>
     <div class="row2"><label class="fld"><span>Supplier</span><input name="supplier" list="supList" value="${esc(p.supplier || '')}"><datalist id="supList">${S.suppliers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label><label class="fld"><span>Warehouse</span><input name="warehouse" list="whList" value="${esc(p.warehouse || '')}"><datalist id="whList">${S.warehouses.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label></div></div>
     <div class="row2"><label class="fld"><span>Colours (optional)</span><input name="colors" maxlength="200" value="${esc((p.colors || []).join(', '))}" placeholder="Black, White"></label><label class="fld"><span>Sizes (optional)</span><input name="sizes" maxlength="200" value="${esc((p.sizes || []).join(', '))}" placeholder="M, L, XL"></label></div>
+    <label class="fld"><span>Search words (optional)</span><input name="keywords" maxlength="300" value="${esc(p.keywords || '')}" placeholder="ghori, ঘড়ি, smart watch, gift"><small class="muted">Extra words customers may type to find this product.</small></label>
     <label class="fld"><span>Google title (optional)</span><input name="seoTitle" maxlength="70" value="${esc(p.seoTitle || '')}" placeholder="Shown in search results and on the browser tab"></label>
     <label class="fld"><span>Label on the card</span><select name="badge">${[['', 'None'], ['best', 'Best seller'], ['trend', 'Trending'], ['new', 'New']].map(([k, l]) => `<option value="${k}"${(p.badge || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="fld"><span>Photos (first one is the main photo)</span><div class="imgs" id="imgs">${imgsHtml()}</div>
@@ -729,7 +729,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224140531')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224143235')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -742,7 +742,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224140531');
+    const { shrinkImage } = await import('../js/util.js?v=20261224143235');
     for (const f of picked) {
       try {
         let url = '';
@@ -785,7 +785,7 @@ document.addEventListener('submit', async (e) => {
         oldPrice: Number(f.get('oldPrice')) || 0, badge: String(f.get('badge') || ''), description: String(f.get('description')).trim(),
         cost: Number(f.get('cost')) || 0, sku: String(f.get('sku') || '').trim(), trackStock: $('#trackSw').getAttribute('aria-checked') === 'true',
         ...($('#trackSw').getAttribute('aria-checked') === 'true' ? { stock: Math.trunc(Number(f.get('stock')) || 0), lowStock: Number(f.get('lowStock')) || 5, supplier: String(f.get('supplier') || '').trim(), warehouse: String(f.get('warehouse') || '').trim() } : {}),
-        seoTitle: String(f.get('seoTitle') || '').trim(), colors: list(f.get('colors')), sizes: list(f.get('sizes')),
+        keywords: String(f.get('keywords') || '').trim(), seoTitle: String(f.get('seoTitle') || '').trim(), colors: list(f.get('colors')), sizes: list(f.get('sizes')),
         image: images[0] || '', images, video: String(f.get('video') || '').trim(), active: $('#activeSw').getAttribute('aria-checked') === 'true'
       };
       if (!data.image) { toast('Add at least one photo', true); return; }
@@ -872,14 +872,14 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224140531').then((m) => m.init(ctx));
-import('./calls.js?v=20261224140531').then((m) => m.init(ctx));
-import('./crm.js?v=20261224140531').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224140531').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224140531').then((m) => m.init(ctx));
-import('./courier.js?v=20261224140531').then((m) => m.init(ctx));
-import('./ops.js?v=20261224140531').then((m) => m.init(ctx));
-import('./hub.js?v=20261224140531').then((m) => m.init(ctx));
-import('./content.js?v=20261224140531').then((m) => m.init(ctx));
-import('./media.js?v=20261224140531').then((m) => m.init(ctx));
-import('./extra.js?v=20261224140531').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224143235').then((m) => m.init(ctx));
+import('./calls.js?v=20261224143235').then((m) => m.init(ctx));
+import('./crm.js?v=20261224143235').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224143235').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224143235').then((m) => m.init(ctx));
+import('./courier.js?v=20261224143235').then((m) => m.init(ctx));
+import('./ops.js?v=20261224143235').then((m) => m.init(ctx));
+import('./hub.js?v=20261224143235').then((m) => m.init(ctx));
+import('./content.js?v=20261224143235').then((m) => m.init(ctx));
+import('./media.js?v=20261224143235').then((m) => m.init(ctx));
+import('./extra.js?v=20261224143235').then((m) => m.init(ctx));

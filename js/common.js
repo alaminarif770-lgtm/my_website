@@ -2,15 +2,17 @@
 import './i18n.js';
 import './track.js?v=0';
 import './ratings.js?v=0';
-import { CONFIG } from './config.js?v=20261224140531';
-import * as db from './db.js?v=20261224140531';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224140531';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224140531';
-import { mountBag } from './bag.js?v=20261224140531';
-import { getLang, setLang } from './lang.js?v=20261224140531';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224140531';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224140531';
-import { icon, catIcon } from './icons.js?v=20261224140531';
+import { CONFIG } from './config.js?v=20261224143235';
+import * as db from './db.js?v=20261224143235';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224143235';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224143235';
+import { mountBag } from './bag.js?v=20261224143235';
+import { getLang, setLang } from './lang.js?v=20261224143235';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224143235';
+import { searchProducts } from './search.js?v=20261224143235';
+import * as reco from './reco.js?v=20261224143235';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224143235';
+import { icon, catIcon } from './icons.js?v=20261224143235';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -62,7 +64,7 @@ document.addEventListener(
   true
 );
 
-export const LOGO_MARK = `<svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--brand-l)"/><stop offset="1" style="stop-color:var(--brand-d)"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lg)"/><path d="M14 19h20l-1.7 19.2a2 2 0 0 1-2 1.8H17.7a2 2 0 0 1-2-1.8L14 19Z" fill="#fff"/><path d="M19 19v-2.5a5 5 0 0 1 10 0V19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19.5 28.5c1.8 3.4 7.2 3.4 9 0" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/></svg>`;
+export const LOGO_MARK = `<img class="logo-mark" src="${CONFIG.logo}" alt="" width="42" height="42">`;
 
 /* ---------- আইকন আর ব্যানারের ছবি বসানো ---------- */
 export function hydrate(root = document) {
@@ -126,6 +128,7 @@ export function toggleWish(id) {
   const on = !cur.includes(id);
   const next = on ? [...cur, id] : cur.filter((x) => x !== id);
   setWish(next);
+  if (on) reco.track('wish', catalog.byId(id));
   db.bumpWish(id, on ? 1 : -1).then(paintWc).catch(() => {});
   paintWc();
   if (state.user) db.saveProfile(state.user.uid, { wishlist: next }).catch(() => {});
@@ -161,6 +164,8 @@ export function addProduct(id, qty = 1, variant = '') {
   if (!p || !inStock(p)) return false;
   if (hasOptions(p) && !variant) { location.href = productUrl(id); return false; }
   for (let i = 0; i < qty; i++) addToCart(p, variant);
+  reco.track('cart', p);
+  db.bumpStat(p.id, 'c');
   toast('Added to cart');
   return true;
 }
@@ -182,6 +187,7 @@ async function handleUser(u) {
       state.profile = state.profile || {};
     }
     saveHint(u, state.profile);
+    reco.mergeTaste(state.profile.taste);
     // first login on this device: bring the guest cart/wishlist in once. After that the account is the source of truth.
     const fresh = localStorage.getItem('kk_synced') !== u.uid;
     const remoteW = Array.isArray(state.profile.wishlist) ? state.profile.wishlist : [];
@@ -562,6 +568,15 @@ export function mountChrome({ page = '' } = {}) {
   db.onUser(handleUser);
 }
 
+/* ---------- keep the customer's interest in their account too ---------- */
+let tasteTimer = null;
+addEventListener('kk:taste', () => {
+  clearTimeout(tasteTimer);
+  tasteTimer = setTimeout(() => {
+    if (state.user) db.saveProfile(state.user.uid, { taste: reco.tasteData() }).catch(() => {});
+  }, 5000);
+});
+
 /* ---------- সার্চ সাজেশন (সব পাতায়) ---------- */
 function setupSearch() {
   const input = $('#search');
@@ -569,7 +584,7 @@ function setupSearch() {
   const render = () => {
     const q = input.value.trim().toLowerCase();
     if (!q) return box.classList.add('hide');
-    const list = catalog.list.filter((p) => matchesQuery(p, q)).slice(0, 6);
+    const list = searchProducts(catalog.list, q).slice(0, 6);
     box.innerHTML = list.length
       ? list.map((p) => `<a role="option" href="${productUrl(p.id)}"><img src="${esc(p.image)}" alt="" width="44" height="44"><span>${esc(p.name)}</span><b>${money(p.price)}</b></a>`).join('')
       : '<p class="sg-empty">এই নামে কিছু পাওয়া যায়নি</p>';
@@ -593,6 +608,7 @@ function setupSearch() {
     const q = input.value.trim();
     box.classList.add('hide');
     document.body.classList.remove('search-open');
+    if (q) reco.trackSearch(searchProducts(catalog.list, q));
     if (document.body.dataset.page === 'home') return; // হোমে shop.js নিজে সামলায়
     e.preventDefault();
     location.href = 'index.html' + (q ? '?q=' + encodeURIComponent(q) : '') + '#shop';

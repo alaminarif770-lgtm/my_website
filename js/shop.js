@@ -1,9 +1,11 @@
-import { CONFIG } from './config.js?v=20261224140531';
-import * as db from './db.js?v=20261224140531';
-import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js?v=20261224140531';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224140531';
-import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224140531';
-import { icon, catIcon } from './icons.js?v=20261224140531';
+import { CONFIG } from './config.js?v=20261224143235';
+import * as db from './db.js?v=20261224143235';
+import { $, $$, esc, num, bn, money, debounce } from './util.js?v=20261224143235';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224143235';
+import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224143235';
+import { searchProducts, matchesQuery } from './search.js?v=20261224143235';
+import * as reco from './reco.js?v=20261224143235';
+import { icon, catIcon } from './icons.js?v=20261224143235';
 
 mountChrome({ page: 'home' });
 hydrate();
@@ -12,7 +14,9 @@ const PAGE = 12;
 let products = catalog.list;
 let category = 'সব';
 let query = '';
-let sort = 'new';
+// with some history the shop opens with "For you", a first visit opens with the newest
+const DEFAULT_SORT = reco.hasTaste() ? 'rec' : 'new';
+let sort = DEFAULT_SORT;
 let minP = null;
 let maxP = null;
 let onlyStock = false;
@@ -32,7 +36,7 @@ function syncUrl() {
   const q = new URLSearchParams();
   if (category !== 'সব') q.set('cat', category);
   if (query) q.set('q', query);
-  if (sort !== 'new') q.set('sort', sort);
+  if (sort !== DEFAULT_SORT) q.set('sort', sort);
   if (minP !== null) q.set('min', minP);
   if (maxP !== null) q.set('max', maxP);
   if (onlyStock) q.set('stock', '1');
@@ -44,12 +48,13 @@ function readUrl() {
   const q = new URLSearchParams(location.search);
   category = q.get('cat') || 'সব';
   query = q.get('q') || '';
-  sort = ['new', 'low', 'high', 'off'].includes(q.get('sort')) ? q.get('sort') : 'new';
+  sort = ['rec', 'new', 'low', 'high', 'off'].includes(q.get('sort')) ? q.get('sort') : DEFAULT_SORT;
   minP = q.get('min') !== null && q.get('min') !== '' ? Number(q.get('min')) : null;
   maxP = q.get('max') !== null && q.get('max') !== '' ? Number(q.get('max')) : null;
   onlyStock = q.get('stock') === '1';
   onlyOffer = q.get('offer') === '1';
   $('#search').value = query;
+  $('#sort option[value=rec]').hidden = !reco.hasTaste() && sort !== 'rec';
   $('#sort').value = sort;
   $('#minP').value = minP ?? '';
   $('#maxP').value = maxP ?? '';
@@ -79,6 +84,7 @@ function renderCats() {
 
 function setCategory(c, scroll = true) {
   category = c;
+  if (c !== 'সব') reco.trackCategory(c);
   visible = PAGE;
   syncUrl();
   renderCats();
@@ -96,7 +102,7 @@ const SORTS = {
 
 function filtered() {
   const q = query.trim().toLowerCase();
-  return products
+  const list = products
     .filter(
       (p) =>
         (category === 'সব' || p.category === category) &&
@@ -105,8 +111,21 @@ function filtered() {
         (maxP === null || p.price <= maxP) &&
         (!onlyStock || inStock(p)) &&
         (!onlyOffer || hasOffer(p))
-    )
-    .sort(SORTS[sort]);
+    );
+  if (SORTS[sort] && !(q && sort === DEFAULT_SORT)) return list.sort(SORTS[sort]);
+  // default order: best match while searching, otherwise what this customer likes
+  if (q) return searchProducts(list, q);
+  const at = (p) => (order.has(p.id) ? order.get(p.id) : -1);
+  return list.sort((a, b) => at(a) - at(b));
+}
+// worked out once per visit, so the list does not jump around while someone is shopping
+let order = new Map();
+const rankAll = () => (order = new Map(reco.rank(products).map((p, i) => [p.id, i])));
+
+function renderForYou() {
+  const list = reco.hasTaste() ? reco.rank(products.filter(inStock)).slice(0, 4) : [];
+  $('#forYou').classList.toggle('hide', list.length < 2);
+  $('#forYouGrid').innerHTML = list.map((p) => cardHtml(p, isWished(p.id))).join('');
 }
 
 const skeleton = (n = 8) =>
@@ -124,7 +143,7 @@ function renderGrid() {
     if (query && products.length) {
       const asked = query;
       clearTimeout(window.__miss);
-      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224140531').then((d) => d.logMiss(asked)); }, 2500);
+      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224143235').then((d) => d.logMiss(asked)); }, 2500);
     }
     $('#grid').innerHTML = products.length
       ? `<div class="empty-state"><div class="empty-ico">${icon('search', 38)}</div><p><strong>কিছু পাওয়া যায়নি</strong></p><p class="meta">ফিল্টার বদলে বা অন্য নাম লিখে খুঁজুন।</p><button class="btn ghost small" type="button" id="resetF2">সব ফিল্টার মুছুন</button></div>`
@@ -324,7 +343,7 @@ document.addEventListener('click', (e) => {
 function resetFilters() {
   category = 'সব';
   query = '';
-  sort = 'new';
+  sort = DEFAULT_SORT;
   minP = maxP = null;
   onlyStock = onlyOffer = false;
   visible = PAGE;
@@ -349,6 +368,9 @@ $('#search').addEventListener(
 );
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  query = $('#search').value;
+  syncUrl();
+  renderGrid();
   $('#suggest').classList.add('hide');
   $('#shop').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
 });
@@ -368,6 +390,8 @@ const sameList = (a, b) => JSON.stringify(a.map((p) => [p.id, p.price, p.stock, 
 
 function paintAll() {
   products = catalog.list;
+  rankAll();
+  renderForYou();
   renderCats();
   renderDeals();
   renderGrid();
