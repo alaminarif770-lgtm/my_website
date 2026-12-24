@@ -17,7 +17,8 @@ export function goodUrl(u) {
   } catch { return false; }
 }
 
-const cache = new Map(); // phone -> result, so opening the same order again costs nothing
+// Each order's result is kept (locked, server only, so a buyer cannot fake it): one order costs one search.
+const cache = new Map(); // phone -> result, for a second order from the same number
 
 export async function saveFraud(b) {
   const provider = Object.hasOwn(PROVIDERS, b.provider) ? b.provider : 'other';
@@ -57,13 +58,20 @@ export function parse(j) {
   return { ...all, rate: all.total ? Math.round((all.ok / all.total) * 100) : null, couriers: couriers.slice(0, 10), reports };
 }
 
-export async function checkPhone(raw, fresh) {
+export async function checkPhone(raw, fresh, orderId) {
   const k = vaultReady ? await read('fraud') : null;
   if (!k) return { code: 200, set: false };
   const phone = String(raw || '').replace(/\D/g, '').replace(/^88/, '');
   if (!/^01\d{9}$/.test(phone)) return bad('This is not a Bangladeshi mobile number.');
+  const id = s(orderId, 60).replace(/[^\w-]/g, '');
+  const kept = id && !fresh ? await read('fraudres_' + id).catch(() => null) : null;
+  if (kept && kept.phone === phone) return { code: 200, set: true, ...kept.value, at: kept.at };
+  const keep = async (value, at) => {
+    if (id) await write('fraudres_' + id, { phone, value, at }).catch((e) => console.error('fraud save', e.message));
+    return { code: 200, set: true, ...value, at };
+  };
   const hit = cache.get(phone);
-  if (hit && !fresh && Date.now() - hit.at < 6 * 3600000) return { code: 200, set: true, ...hit.value };
+  if (hit && !fresh && Date.now() - hit.at < 6 * 3600000) return keep(hit.value, hit.at);
   const p = PROVIDERS[k.provider] || PROVIDERS.other;
   const r = await fetch(k.url, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...p.head(k.apiKey) }, body: JSON.stringify(p.body(phone)) });
   const j = await r.json().catch(() => null);
@@ -73,6 +81,7 @@ export async function checkPhone(raw, fresh) {
   const value = parse(j);
   if (!value) return bad('The service answered in a form this shop cannot read. Send its API document to your developer.', 502);
   if (cache.size > 500) cache.clear();
-  cache.set(phone, { at: Date.now(), value });
-  return { code: 200, set: true, ...value };
+  const at = Date.now();
+  cache.set(phone, { at, value });
+  return keep(value, at);
 }

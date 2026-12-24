@@ -63,19 +63,19 @@ const checks = new Map();
 function fraudBox(o) {
   if (c.db.isDemo || !st().serverUrl) return '';
   const phone = String(o.phone || '').replace(/\D/g, '').replace(/^88/, '');
-  setTimeout(() => loadFraud(phone), 0);
-  return `<div class="card risk new" data-fraud="${c.esc(phone)}"><p class="muted">Checking all couriers…</p></div>`;
+  const id = String(o.orderId || '');
+  setTimeout(() => loadFraud(id, phone), 0);
+  return `<div class="card risk new" data-fraud="${c.esc(id)}"><p class="muted">Checking all couriers…</p></div>`;
 }
-async function loadFraud(phone, fresh) {
-  let r = !fresh && checks.get(phone);
-  if (!r) {
-    try { r = await call('/fraud/check', 'POST', { phone, fresh: !!fresh }); checks.set(phone, r); }
-    catch (e) { r = { error: e.message }; }
-  }
-  document.querySelectorAll(`[data-fraud="${CSS.escape(phone)}"]`).forEach((el) => paintFraud(el, phone, r));
+async function loadFraud(id, phone, fresh) {
+  const key = id + ' ' + phone;
+  // one request per order, even when the sheet is redrawn while it is still running
+  if (fresh || !checks.has(key)) checks.set(key, call('/fraud/check', 'POST', { orderId: id, phone, fresh: !!fresh }).catch((e) => { checks.delete(key); return { error: e.message }; }));
+  const r = await checks.get(key);
+  document.querySelectorAll(`[data-fraud="${CSS.escape(id)}"]`).forEach((el) => paintFraud(el, id, phone, r));
 }
-function paintFraud(el, phone, r) {
-  const again = `<button class="btn sm" data-act="cn-fraud" data-p="${c.esc(phone)}">Check again</button>`;
+function paintFraud(el, id, phone, r) {
+  const again = `<button class="btn sm" data-act="cn-fraud" data-id="${c.esc(id)}" data-p="${c.esc(phone)}">Check again</button>`;
   if (r.set === false) { el.remove(); return; }
   if (r.error) { el.className = 'card risk new'; el.innerHTML = `<small class="muted">All couriers</small><p>${c.esc(r.error)}</p>${again}`; return; }
   const level = r.rate === null ? 'new' : r.rate >= 70 ? 'safe' : r.rate >= 40 ? 'warn' : 'high';
@@ -85,7 +85,7 @@ function paintFraud(el, phone, r) {
     <div class="risk-bar"><i style="width:${r.rate ?? 0}%"></i></div>
     <div class="risk-stats"><div><b>${r.total}</b><span>Parcels</span></div><div><b class="ok">${r.ok}</b><span>Received</span></div><div><b class="no">${r.bad}</b><span>Failed</span></div></div>
     ${r.couriers.length ? `<dl class="kv" style="margin:10px 0">${r.couriers.map((x) => `<dt>${c.esc(x.name)}</dt><dd>${x.ok} of ${x.total} received</dd>`).join('')}</dl>` : ''}
-    ${r.reports ? `<p><b style="color:var(--bad)">${r.reports} complaint(s) from other sellers.</b></p>` : ''}${again}`;
+    ${r.reports ? `<p><b style="color:var(--bad)">${r.reports} complaint(s) from other sellers.</b></p>` : ''}${r.at ? `<p class="muted">Checked ${new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}</p>` : ''}${again}`;
 }
 
 function smsCard() {
@@ -113,7 +113,7 @@ export function init(ctx) {
   c.X.extra.integrations_fraud = fraudCard;
   c.X.extra.integrations_c = smsCard;
   c.X.orderTop.push(fraudBox);
-  c.X.acts['cn-fraud'] = async (el) => { c.busy(el, true); await loadFraud(el.dataset.p, true); };
+  c.X.acts['cn-fraud'] = async (el) => { c.busy(el, true); await loadFraud(el.dataset.id, el.dataset.p, true); };
   c.X.extra.integrations_courier = courierCards;
   const run = async (btn, job, done) => {
     c.busy(btn, true);

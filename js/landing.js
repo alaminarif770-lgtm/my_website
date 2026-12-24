@@ -1,10 +1,10 @@
 // A page made for one ad: either one product with its order form, or a set of products. Set up in Admin > Landing pages.
-import { CONFIG } from './config.js?v=20261224182347';
-import * as db from './db.js?v=20261224182347';
-import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224182347';
-import { cardHtml, productUrl, inStock } from './ui.js?v=20261224182347';
-import { addToCart } from './cart.js?v=20261224182347';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224182347';
+import { CONFIG } from './config.js?v=20261224183249';
+import * as db from './db.js?v=20261224183249';
+import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224183249';
+import { cardHtml, productUrl, inStock } from './ui.js?v=20261224183249';
+import { addToCart } from './cart.js?v=20261224183249';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224183249';
 
 const box = $('#lp');
 const brand = () => {
@@ -37,7 +37,7 @@ async function start() {
   if (!page) return missing();
   const products = (await db.getProducts()).filter((x) => x.active !== false);
   document.title = `${page.title} | ${CONFIG.siteName}`;
-  import('./track.js?v=20261224182347').catch(() => {});
+  import('./track.js?v=20261224183249').catch(() => {});
 
   if (page.type === 'collection') {
     const list = (page.ids || []).map((id) => products.find((x) => x.id === id)).filter(Boolean);
