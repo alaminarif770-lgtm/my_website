@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224124628';
-import { SEED, starterProducts } from './catalog.js?v=20261224124628';
-import { loadFeeds } from './feeds.js?v=20261224124628';
+import { CONFIG } from './config.js?v=20261224125536';
+import { SEED, starterProducts } from './catalog.js?v=20261224125536';
+import { loadFeeds } from './feeds.js?v=20261224125536';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {

@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224124628';
-import * as db from '../js/db.js?v=20261224124628';
+import { CONFIG } from '../js/config.js?v=20261224125536';
+import * as db from '../js/db.js?v=20261224125536';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -306,6 +306,15 @@ function products() {
     : `<div class="empty"><b>${S.products.length ? 'No match' : 'No products yet'}</b>${S.products.length ? 'Try another word.' : 'Add your first product, or load sample products to see how the shop looks.'}${S.products.length ? '' : '<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="newprod">+ Add product</button><button class="btn" data-act="seed">Load sample products</button></div>'}</div>`}</section>`;
 }
 let formImages = [];
+const vidHtml = (u) => (u ? `<video src="${esc(u)}" controls preload="metadata" playsinline style="width:100%;max-height:240px;background:#000"></video><button type="button" class="btn sm danger" data-act="rmvid">Remove video</button>` : '');
+function setVideo(u) { $('#vidUrl').value = u; $('#vidBox').innerHTML = vidHtml(u); }
+// Save stays locked until every picked file has finished uploading.
+let uploading = 0;
+function lockSave(form, delta) {
+  uploading += delta;
+  const b = form.querySelector('#saveProd');
+  if (b) { b.disabled = uploading > 0; b.textContent = uploading > 0 ? 'Uploading, please wait…' : 'Save product'; }
+}
 function imgsHtml() {
   return formImages.map((u, i) => `<div><img src="${esc(u)}" alt=""><button type="button" data-act="rmimg" data-i="${i}" aria-label="Remove image">×</button>${i === 0 ? '<em>Main</em>' : ''}</div>`).join('');
 }
@@ -313,6 +322,7 @@ function productSheet(id) {
   const p = S.products.find((x) => x.id === id) || { active: true };
   formImages = (p.images && p.images.length ? p.images : p.image ? [p.image] : []).slice();
   const cats = [...new Set(S.products.map((x) => x.category).filter(Boolean))];
+  uploading = 0;
   openSheet(id ? 'Edit product' : 'New product', `
   <form id="prodForm" data-id="${esc(id || '')}">
     <label class="fld"><span>Product name</span><input name="name" required maxlength="120" value="${esc(p.name || '')}"></label>
@@ -328,10 +338,10 @@ function productSheet(id) {
     <label class="fld"><span>Label on the card</span><select name="badge">${[['', 'None'], ['best', 'Best seller'], ['trend', 'Trending'], ['new', 'New']].map(([k, l]) => `<option value="${k}"${(p.badge || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="fld"><span>Photos (first one is the main photo)</span><div class="imgs" id="imgs">${imgsHtml()}</div>
       <div class="actions"><label class="btn sm" style="cursor:pointer">Upload from phone<input id="imgFile" type="file" accept="image/*" multiple hidden></label></div>
-      <textarea id="imgUrls" placeholder="Or paste image links, one per line" style="min-height:64px"></textarea>
-      <small>Uploaded photos are shrunk and stored with the product. Links to hosted images keep the shop faster.</small></div>
-    <div class="fld"><span>Video (optional, MP4 or WEBM)</span><input id="vidUrl" name="video" type="url" placeholder="https://… .mp4" value="${esc(p.video || '')}">
-      <div class="actions"><label class="btn sm" style="cursor:pointer">Upload video<input id="vidFile" type="file" accept="video/mp4,video/webm" hidden></label><span class="muted" id="vidMsg"></span></div></div>
+      <details><summary class="muted">Or use image links</summary><textarea id="imgUrls" placeholder="One link per line" style="min-height:64px"></textarea></details></div>
+    <div class="fld"><span>Video (optional, MP4 or WEBM, up to 100 MB)</span><div id="vidBox">${vidHtml(p.video)}</div>
+      <div class="actions"><label class="btn sm" style="cursor:pointer">Upload video<input id="vidFile" type="file" accept="video/mp4,video/webm" hidden></label><span class="muted" id="vidMsg"></span></div>
+      <details><summary class="muted">Or use a video link</summary><input id="vidUrl" name="video" type="url" placeholder="https://… .mp4" value="${esc(p.video || '')}"></details></div>
     <label class="fld"><span>Description</span><textarea name="description" maxlength="1500">${esc(p.description || '')}</textarea></label>
     <div class="toggle"><div><b>Show in the shop</b><small>Turn off to hide it without deleting.</small></div><button type="button" class="sw" id="activeSw" role="switch" aria-checked="${p.active !== false}"></button></div>
     <div class="actions"><button class="btn primary" type="submit" id="saveProd">Save product</button>${id ? '<button class="btn danger" type="button" data-act="delprod">Delete</button>' : ''}</div>
@@ -555,6 +565,7 @@ document.addEventListener('click', async (e) => {
       toast('Order deleted'); closeSheet(); render();
     } else if (act === 'newprod') productSheet('');
     else if (act === 'editprod') productSheet(id);
+    else if (act === 'rmvid') { setVideo(''); $('#vidMsg').textContent = ''; }
     else if (act === 'rmimg') { formImages.splice(Number(el.dataset.i), 1); $('#imgs').innerHTML = imgsHtml(); }
     else if (act === 'delprod') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to delete'; return; }
@@ -621,25 +632,32 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261224124628');
-    for (const f of t.files) {
+    const form = $('#prodForm'), picked = [...t.files], mine = formImages;
+    t.value = '';
+    lockSave(form, 1);
+    const { shrinkImage } = await import('../js/util.js?v=20261224125536');
+    for (const f of picked) {
       try {
+        let url = '';
         if (S.settings.serverUrl && X.upload && !db.isDemo) {
           toast('Uploading photo…');
-          try { formImages.push(await X.upload(f)); toast('Photo uploaded'); continue; } catch (ex) { toast(ex.message + ' Photo saved inside the product instead.', true); }
+          try { url = await X.upload(f); toast('Photo uploaded'); } catch (ex) { toast(ex.message + ' Photo saved inside the product instead.', true); }
         }
-        formImages.push(await shrinkImage(f, 800, 0.78));
+        mine.push(url || await shrinkImage(f, 800, 0.78));
       } catch { toast('Could not open that photo', true); }
+      // The form may have been closed, or another product opened, while this was uploading.
+      if (form.isConnected) $('#imgs').innerHTML = imgsHtml();
     }
-    $('#imgs').innerHTML = imgsHtml();
-    t.value = '';
+    if (form.isConnected) lockSave(form, -1);
   } else if (t.id === 'vidFile' && t.files[0]) {
-    const file = t.files[0], box = $('#vidUrl'), msg = $('#vidMsg'), save = $('#saveProd');
+    const form = $('#prodForm'), file = t.files[0], msg = $('#vidMsg');
     t.value = '';
-    save.disabled = true;
-    try { box.value = await X.upload(file, (p) => (msg.textContent = `Uploading ${p}%`)); msg.textContent = 'Uploaded. Now save the product.'; }
-    catch (ex) { msg.textContent = ex.message; }
-    save.disabled = false;
+    lockSave(form, 1);
+    try {
+      const url = await X.upload(file, (n) => (msg.textContent = `Uploading ${n}%`));
+      if (form.isConnected) { setVideo(url); msg.textContent = 'Video added'; }
+    } catch (ex) { msg.textContent = ex.message; }
+    if (form.isConnected) lockSave(form, -1);
   }
 });
 
@@ -725,13 +743,13 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224124628').then((m) => m.init(ctx));
-import('./calls.js?v=20261224124628').then((m) => m.init(ctx));
-import('./crm.js?v=20261224124628').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224124628').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224124628').then((m) => m.init(ctx));
-import('./courier.js?v=20261224124628').then((m) => m.init(ctx));
-import('./ops.js?v=20261224124628').then((m) => m.init(ctx));
-import('./hub.js?v=20261224124628').then((m) => m.init(ctx));
-import('./media.js?v=20261224124628').then((m) => m.init(ctx));
-import('./extra.js?v=20261224124628').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224125536').then((m) => m.init(ctx));
+import('./calls.js?v=20261224125536').then((m) => m.init(ctx));
+import('./crm.js?v=20261224125536').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224125536').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224125536').then((m) => m.init(ctx));
+import('./courier.js?v=20261224125536').then((m) => m.init(ctx));
+import('./ops.js?v=20261224125536').then((m) => m.init(ctx));
+import('./hub.js?v=20261224125536').then((m) => m.init(ctx));
+import('./media.js?v=20261224125536').then((m) => m.init(ctx));
+import('./extra.js?v=20261224125536').then((m) => m.init(ctx));
