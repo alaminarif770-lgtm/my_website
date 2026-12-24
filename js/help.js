@@ -1,8 +1,8 @@
-import { CONFIG } from './config.js?v=20261224181133';
-import * as db from './db.js?v=20261224181133';
-import { $, esc, bn, money, toast, isValidPhone, normalizePhone } from './util.js?v=20261224181133';
-import { mountChrome, hydrate, hideBoot, state, whenUser } from './common.js?v=20261224181133';
-import { icon } from './icons.js?v=20261224181133';
+import { CONFIG } from './config.js?v=20261224181302';
+import * as db from './db.js?v=20261224181302';
+import { $, esc, bn, money, toast, isValidPhone, normalizePhone } from './util.js?v=20261224181302';
+import { mountChrome, hydrate, hideBoot, state, whenUser } from './common.js?v=20261224181302';
+import { icon } from './icons.js?v=20261224181302';
 
 mountChrome({ page: 'help' });
 document.title = 'সহায়তা | ' + CONFIG.siteName;

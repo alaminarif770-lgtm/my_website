@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224181133';
-import { IC } from './icons.js?v=20261224181133';
-import { profitOf } from './ops.js?v=20261224181133';
-import * as db from '../js/db.js?v=20261224181133';
+import { CONFIG } from '../js/config.js?v=20261224181302';
+import { IC } from './icons.js?v=20261224181302';
+import { profitOf } from './ops.js?v=20261224181302';
+import * as db from '../js/db.js?v=20261224181302';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -345,6 +345,11 @@ function orders() {
   <div class="ofil"><input id="ordQ" type="search" placeholder="Order no, name, phone or TrxID" value="${esc(ordQuery)}"><select id="ordDays" aria-label="Date">${opts([['all', 'Any time'], ['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days']], ordDays)}</select><select id="ordSort" aria-label="Sort">${opts([['new', 'Newest'], ['old', 'Oldest'], ['big', 'Biggest total']], ordSort)}</select></div>
   ${list.length ? `<div class="olist">${shown.map(card).join('')}</div>${list.length > shown.length ? `<p class="muted center" style="padding:14px">Showing the first ${shown.length} of ${list.length}. Search or filter to find others.</p>` : ''}` : '<section class="card"><div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div></section>'}`;
 }
+// picture, name and a button that opens the product in the shop
+function itemLink(i) {
+  const p = S.products.find((x) => x.id === i.id);
+  return `<div class="oi">${p?.image ? `<img src="${esc(p.image)}" alt="">` : ''}<div><div>${esc(i.name)} × ${num(i.qty)}</div>${p ? `<a class="btn sm" target="_blank" rel="noopener" href="../product.html?id=${encodeURIComponent(p.id)}">View in shop ↗</a>` : '<small class="muted">No longer in the shop</small>'}</div></div>`;
+}
 function orderSheet(id) {
   const o = S.orders.find((x) => x.orderId === id);
   if (!o) return;
@@ -363,7 +368,7 @@ function orderSheet(id) {
     <div class="card"><h2>Customer</h2><dl class="kv">
       <dt>Name</dt><dd>${esc(o.name)}</dd><dt>Phone</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></dd>
       ${o.email ? `<dt>Email</dt><dd>${esc(o.email)}</dd>` : ''}<dt>Address</dt><dd>${esc(o.address)}</dd>${o.note ? `<dt>Note</dt><dd>${esc(o.note)}</dd>` : ''}<dt>Placed</dt><dd>${esc(when(o.createdAt))}</dd></dl></div>
-    <div class="card"><h2>Items</h2><table class="tbl">${(o.items || []).map((i) => `<tr><td>${esc(i.name)} × ${num(i.qty)}</td><td>${money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`).join('')}
+    <div class="card"><h2>Items</h2><table class="tbl">${(o.items || []).map((i) => `<tr><td>${itemLink(i)}</td><td>${money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`).join('')}
       <tr><td class="muted">Subtotal</td><td>${money(o.subtotal ?? o.total)}</td></tr>
       ${o.discount ? `<tr><td class="muted">Discount${o.coupon ? ' (' + esc(o.coupon) + ')' : ''}</td><td>− ${money(o.discount)}</td></tr>` : ''}
       <tr><td class="muted">Delivery</td><td>${money(o.delivery)}</td></tr><tr><td><b>Total</b></td><td><b>${money(o.total)}</b></td></tr></table></div>
@@ -619,7 +624,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224181133')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224181302')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -768,7 +773,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224181133')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224181302')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -781,7 +786,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224181133');
+    const { shrinkImage } = await import('../js/util.js?v=20261224181302');
     for (const f of picked) {
       try {
         let url = '';
@@ -912,15 +917,15 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224181133').then((m) => m.init(ctx));
-import('./calls.js?v=20261224181133').then((m) => m.init(ctx));
-import('./crm.js?v=20261224181133').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224181133').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224181133').then((m) => m.init(ctx));
-import('./connect.js?v=20261224181133').then((m) => m.init(ctx));
-import('./courier.js?v=20261224181133').then((m) => m.init(ctx));
-import('./ops.js?v=20261224181133').then((m) => m.init(ctx));
-import('./hub.js?v=20261224181133').then((m) => m.init(ctx));
-import('./content.js?v=20261224181133').then((m) => m.init(ctx));
-import('./media.js?v=20261224181133').then((m) => m.init(ctx));
-import('./extra.js?v=20261224181133').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224181302').then((m) => m.init(ctx));
+import('./calls.js?v=20261224181302').then((m) => m.init(ctx));
+import('./crm.js?v=20261224181302').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224181302').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224181302').then((m) => m.init(ctx));
+import('./connect.js?v=20261224181302').then((m) => m.init(ctx));
+import('./courier.js?v=20261224181302').then((m) => m.init(ctx));
+import('./ops.js?v=20261224181302').then((m) => m.init(ctx));
+import('./hub.js?v=20261224181302').then((m) => m.init(ctx));
+import('./content.js?v=20261224181302').then((m) => m.init(ctx));
+import('./media.js?v=20261224181302').then((m) => m.init(ctx));
+import('./extra.js?v=20261224181302').then((m) => m.init(ctx));

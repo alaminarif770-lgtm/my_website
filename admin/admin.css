@@ -376,3 +376,6 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .risk-stats b { display: block; font-size: 18px; } .risk-stats b.ok { color: var(--ok); } .risk-stats b.no { color: var(--bad); }
 .risk-stats span { font-size: 12px; color: var(--mute); }
 .risk p { margin: 10px 0; font-size: 13.5px; }
+.oi { display: flex; gap: 10px; align-items: flex-start; text-align: left; }
+.oi img { width: 52px; height: 52px; flex: none; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.oi .btn { margin-top: 6px; }
