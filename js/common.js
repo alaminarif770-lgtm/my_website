@@ -1,18 +1,18 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
-import './i18n.js?v=20261224163623';
-import './track.js?v=20261224163623';
-import './ratings.js?v=20261224163623';
-import { CONFIG } from './config.js?v=20261224163623';
-import * as db from './db.js?v=20261224163623';
-import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224163623';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224163623';
-import { mountBag } from './bag.js?v=20261224163623';
-import { getLang, setLang } from './lang.js?v=20261224163623';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224163623';
-import { searchProducts } from './search.js?v=20261224163623';
-import * as reco from './reco.js?v=20261224163623';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224163623';
-import { icon, catIcon } from './icons.js?v=20261224163623';
+import './i18n.js?v=20261224165850';
+import './track.js?v=20261224165850';
+import './ratings.js?v=20261224165850';
+import { CONFIG } from './config.js?v=20261224165850';
+import * as db from './db.js?v=20261224165850';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224165850';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224165850';
+import { mountBag } from './bag.js?v=20261224165850';
+import { getLang, setLang } from './lang.js?v=20261224165850';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224165850';
+import { searchProducts } from './search.js?v=20261224165850';
+import * as reco from './reco.js?v=20261224165850';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224165850';
+import { icon, catIcon } from './icons.js?v=20261224165850';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -42,7 +42,7 @@ const HINT = 'kk_user_hint';
 const saveHint = (u, profile) => {
   if (db.isDemo) return;
   try {
-    if (u) localStorage.setItem(HINT, JSON.stringify({ user: u, profile: { name: profile.name || '', photo: profile.photo || '' } }));
+    if (u) localStorage.setItem(HINT, JSON.stringify({ user: u, profile: Object.fromEntries(['name', 'photo', 'supportId', 'phone', 'address', 'upazila', 'district', 'addresses'].filter((k) => profile[k]).map((k) => [k, profile[k]])) }));
     else localStorage.removeItem(HINT);
   } catch {
     /* ignore */
@@ -386,6 +386,10 @@ let booted = false;
 export function hideBoot() {
   if (booted) return;
   booted = true;
+  // The loading screen is for the first page only. Moving between pages afterwards shows the page at once.
+  const seen = document.documentElement.classList.contains('seen');
+  try { sessionStorage.setItem('kk_seen', '1'); } catch { /* ignore */ }
+  if (seen) { document.getElementById('boot')?.remove(); document.body.classList.remove('booting'); return; }
   const done = () => {
     const el = document.getElementById('boot');
     if (!el) return;

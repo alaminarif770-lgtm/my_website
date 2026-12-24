@@ -21,12 +21,14 @@
     @keyframes bootpulse{50%{transform:scale(1.08)}}
     @keyframes bootbar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
   </style>
+  <script>try{if(sessionStorage.getItem("kk_seen"))document.documentElement.classList.add("seen")}catch(e){}</script>
+  <style>html.seen #boot{display:none}html.seen body.booting{overflow:auto}</style>
   <noscript><style>#boot{display:none}body.booting{overflow:auto}</style></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261224163623">
-  <link rel="modulepreload" href="js/common.js?v=20261224163623">
+  <link rel="stylesheet" href="css/style.css?v=20261224165850">
+  <link rel="modulepreload" href="js/common.js?v=20261224165850">
   <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 </head>
 <body class="booting" data-page="cart">
@@ -36,6 +38,6 @@
   <main class="wrap cartpage" id="cartMain"></main>
   <div id="chromeFoot"></div>
   <div id="chromeBnav"></div>
-  <script type="module" src="js/cartpage.js?v=20261224163623"></script>
+  <script type="module" src="js/cartpage.js?v=20261224165850"></script>
 </body>
 </html>

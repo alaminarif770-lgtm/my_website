@@ -20,8 +20,44 @@ function searches() {
   return `<section class="card p"><h2>Searches with no result <span class="muted">${list.length}</span></h2><div class="tools"><span class="muted">Customers looked for these and found nothing. A word that appears often may be a product to stock, or a nickname for a product you already sell.</span></div>
   ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Search</th><th>Times</th><th class="hm">Last</th><th></th></tr></thead><tbody>${list.map((x) => `<tr><td><b>${esc(x.q)}</b></td><td data-l="Times">${x.n || 1}</td><td class="hm" data-l="Last">${esc(c.ago(x.at))}</td><td class="r"><button class="btn sm danger" data-act="sm-del" data-id="${esc(x.id)}">Clear</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No missed searches</b>Good sign, or no one has searched yet.</div>'}</section>`;
 }
+// The automatic daily copies, asked from our server. Filled in after the page is drawn so typing is never interrupted.
+let bkHtml = '<p class="muted">Checking the automatic backup…</p>';
+let bkAt = 0;
+const when = (t) => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+const note = (text) => `<p class="muted">${c.esc(text)}</p>`;
+async function backupStatus() {
+  if (c.db.isDemo) return note('Automatic daily backup runs on the live shop, not in demo mode.');
+  const url = c.S.settings.serverUrl;
+  if (!url) return note('Save the Render server address in Integrations to see the automatic backup here.');
+  try {
+    const token = await c.db.idToken();
+    const r = await fetch(url + '/backups', { headers: { Authorization: 'Bearer ' + token } });
+    if (r.status === 404) return note('The server has not been updated yet. Wait a few minutes and open this page again.');
+    if (r.status === 401) return note('The server did not accept this login. Sign in with the admin email.');
+    const d = await r.json();
+    if (!d.ok) return note(d.error || 'The server could not read the backups.');
+    if (!d.ready) return note('Automatic backup is not set up yet. See docs/EXTRAS.md.');
+    const warn = d.error ? `<div class="banner" style="margin:0 0 12px">${c.esc(d.error)}</div>` : '';
+    if (!d.list.length) return warn + note('No automatic backup has been saved yet.');
+    const top = d.list[0];
+    const late = Date.now() - new Date(top.time) > 36 * 3600000;
+    return `${warn}<p style="margin:0 0 10px"><span class="pill ${late ? 'off' : 'on'}">${late ? 'Late' : 'Working'}</span> Last backup: <b>${c.esc(when(top.time))}</b></p>
+      <div>${d.list.map((b) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)"><b>${c.esc(when(b.time))}</b><span class="muted">${b.docs} records · ${Math.max(1, Math.round(b.size / 1024))} KB</span></div>`).join('')}</div>
+      <p class="muted" style="margin-top:10px">The last 7 days are kept.</p>`;
+  } catch {
+    return note('Could not reach the server. Wait a minute if it was asleep, then open this page again.');
+  }
+}
+async function fillBackup() {
+  if (Date.now() - bkAt < 30000) return;
+  bkAt = Date.now();
+  bkHtml = await backupStatus();
+  const el = document.getElementById('bkStatus');
+  if (el) el.innerHTML = bkHtml;
+}
 function backup() {
-  return `<section class="card"><h2>Backup</h2><div style="padding:16px 20px"><p class="muted">Downloads everything in one file: products, orders, customers, coupons, messages, reviews, calls, expenses and settings. Keep a copy on your computer or Google Drive every week. Private keys are not included.</p><button class="btn primary" data-act="bk-run">Download backup</button></div></section>`;
+  setTimeout(fillBackup, 0);
+  return `<section class="card"><h2>Backup</h2><div style="padding:16px 20px"><div id="bkStatus">${bkHtml}</div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><p class="muted">Downloads everything in one file: products, orders, customers, coupons, messages, reviews, calls, expenses and settings. Keep a copy on your computer or Google Drive every week. Private keys are not included.</p><button class="btn primary" data-act="bk-run">Download backup</button></div></section>`;
 }
 
 export function init(ctx) {

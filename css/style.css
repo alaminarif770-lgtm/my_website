@@ -5907,3 +5907,6 @@ body[data-page='product'] .pd-thumbs .pd-vbtn { font-size: 10px; }
   .me-id h1 { padding-right: 40px; overflow-wrap: anywhere; }
   .me-sid { max-width: 100%; }
 }
+/* the header's place is held while a page starts, so nothing jumps */
+#chromeTop { min-height: 49px; }
+@media (min-width: 761px) { #chromeTop { min-height: 144px; } }

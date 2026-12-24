@@ -3,7 +3,7 @@ import http from 'node:http';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
 import { telegramReady, smsReady, allow, orderText, telegram, sms } from './notify.js';
-import { backupReady, startBackups, state as backup } from './backup.js';
+import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
 
 const PORT = process.env.PORT || 10000;
 const PROJECT = process.env.FIREBASE_PROJECT_ID || '';
@@ -71,6 +71,16 @@ http.createServer(async (req, res) => {
   const read = req.method === 'GET' || req.method === 'HEAD';
   if (read && (path === '/' || path === '/health')) return send(200, { ok: true, service: 'kenakata-server', media: mediaReady, telegram: telegramReady, sms: smsReady, backup: backupReady, lastBackup: backup.last, backupError: backup.error });
   if (read && path === '/admin/check') return (await isAdmin(req)) ? send(200, { ok: true }) : send(401, { ok: false, error: 'not admin' });
+  if (read && path === '/backups') {
+    if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
+    if (!backupReady) return send(200, { ok: true, ready: false, list: [], error: '' });
+    try {
+      return send(200, { ok: true, ready: true, list: await listBackups(), error: backup.error });
+    } catch (e) {
+      console.error('backups', e.message);
+      return send(502, { ok: false, error: 'Could not reach the backup storage.' });
+    }
+  }
   if (path === '/media' || path === '/media/sign') {
     try {
       const { code, ...data } = await media(req, path);

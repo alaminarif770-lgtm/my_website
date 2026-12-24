@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224163623';
-import { IC } from './icons.js?v=20261224163623';
-import { profitOf } from './ops.js?v=20261224163623';
-import * as db from '../js/db.js?v=20261224163623';
+import { CONFIG } from '../js/config.js?v=20261224165850';
+import { IC } from './icons.js?v=20261224165850';
+import { profitOf } from './ops.js?v=20261224165850';
+import * as db from '../js/db.js?v=20261224165850';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -518,7 +518,7 @@ function settings() {
       ${['facebook', 'instagram', 'youtube', 'tiktok'].map((k) => `<label class="fld"><span>${k[0].toUpperCase() + k.slice(1)}</span><input name="${k}" type="url" value="${soc(k)}" placeholder="https://"></label>`).join('')}</section>
     <section class="card p"><h2>Delivery charge (Tk)</h2><div class="row2"><label class="fld"><span>Inside Dhaka</span><input name="deliveryDhaka" type="number" min="0" value="${esc(dh)}"></label><label class="fld"><span>Outside Dhaka</span><input name="deliveryOutside" type="number" min="0" value="${esc(dout)}"></label></div></section>
     <section class="card p"><h2>Notice bar on the home page</h2><label class="fld"><span>One message per line</span><textarea name="notices" style="min-height:110px">${esc(notices.join('\n'))}</textarea></label></section>
-    <section class="card p"><h2>Product page</h2><div class="toggle"><div><b>Show how many people saved a product</b><small>"12 people have saved this to their wishlist" on the product page.</small></div><button type="button" class="sw" id="showWish" role="switch" aria-checked="${st.showWishCount !== false}"></button></div></section>
+    <section class="card p"><h2>Product page</h2><div class="toggle"><div><b>Show how many people saved a product</b><small>"12 people have saved this to their wishlist" on the product page.</small></div><button type="button" class="sw" id="showWish" aria-label="Show wishlist count" role="switch" aria-checked="${st.showWishCount !== false}"></button></div></section>
     </div><button class="btn primary block" type="submit" id="saveSet" style="margin-top:4px">Save settings</button>
   </form>
   <section class="card p" style="margin-top:16px"><h2>Security checklist</h2><p class="muted">Admin email check: ${CONFIG.adminEmail ? '<b>on</b> (' + esc(CONFIG.adminEmail) + ')' : '<b>off</b>. Set <code>adminEmail</code> in js/config.js.'}<br>Firestore rules: publish <code>firestore.rules.secure</code> (with your admin email) before real customers use the shop.</p></section>`;
@@ -533,12 +533,12 @@ function payments() {
   const prov = gw.provider || 'sslcommerz';
   return `<form id="payForm"><div class="set-grid">
     <section class="card p"><h2>Pay by mobile banking (manual)</h2>
-      <div class="toggle"><div><b>Accept bKash, Nagad and Rocket</b><small>The customer sends money to your number, then types the TrxID. You check it in Orders and tap "Payment received".</small></div><button type="button" class="sw" id="payOnline" role="switch" aria-checked="${online}"></button></div>
+      <div class="toggle"><div><b>Accept bKash, Nagad and Rocket</b><small>The customer sends money to your number, then types the TrxID. You check it in Orders and tap "Payment received".</small></div><button type="button" class="sw" id="payOnline" aria-label="Accept bKash, Nagad and Rocket" role="switch" aria-checked="${online}"></button></div>
       <div id="pmRows">${meths.map((m) => pmRow(m)).join('')}</div>
       <button type="button" class="btn sm" data-act="addpm">+ Add method</button>
       ${meths.some((m) => FAKE.test(m.number || '')) ? '<div class="banner" style="margin:14px 0 0;box-shadow:none">These look like sample numbers. Replace them with your real bKash, Nagad and Rocket numbers.</div>' : ''}</section>
     <section class="card p"><h2>Payment gateway (automatic)</h2>
-      <div class="toggle"><div><b>Let customers pay on a secure payment page</b><small>Needs a small server of yours that talks to the provider. Your secret keys stay on that server, never here.</small></div><button type="button" class="sw" id="gwOn" role="switch" aria-checked="${!!gw.enabled}"></button></div>
+      <div class="toggle"><div><b>Let customers pay on a secure payment page</b><small>Needs a small server of yours that talks to the provider. Your secret keys stay on that server, never here.</small></div><button type="button" class="sw" id="gwOn" aria-label="Payment gateway" role="switch" aria-checked="${!!gw.enabled}"></button></div>
       <label class="fld"><span>Provider</span><select id="gwProv">${[['sslcommerz', 'SSLCommerz'], ['bkash', 'bKash (tokenized)'], ['nagad', 'Nagad'], ['aamarpay', 'aamarPay'], ['stripe', 'Stripe'], ['custom', 'Other / custom']].map(([k, l]) => `<option value="${k}"${prov === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="fld"><span>Button text at checkout</span><input id="gwLabel" maxlength="40" value="${esc(gw.label || 'Card or mobile banking')}"></label>
       <div class="row2"><label class="fld"><span>Mode</span><select id="gwMode"><option value="sandbox"${gw.mode !== 'live' ? ' selected' : ''}>Test (sandbox)</option><option value="live"${gw.mode === 'live' ? ' selected' : ''}>Live</option></select></label>
@@ -728,7 +728,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224163623')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224165850')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -741,7 +741,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224163623');
+    const { shrinkImage } = await import('../js/util.js?v=20261224165850');
     for (const f of picked) {
       try {
         let url = '';
@@ -872,14 +872,14 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224163623').then((m) => m.init(ctx));
-import('./calls.js?v=20261224163623').then((m) => m.init(ctx));
-import('./crm.js?v=20261224163623').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224163623').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224163623').then((m) => m.init(ctx));
-import('./courier.js?v=20261224163623').then((m) => m.init(ctx));
-import('./ops.js?v=20261224163623').then((m) => m.init(ctx));
-import('./hub.js?v=20261224163623').then((m) => m.init(ctx));
-import('./content.js?v=20261224163623').then((m) => m.init(ctx));
-import('./media.js?v=20261224163623').then((m) => m.init(ctx));
-import('./extra.js?v=20261224163623').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224165850').then((m) => m.init(ctx));
+import('./calls.js?v=20261224165850').then((m) => m.init(ctx));
+import('./crm.js?v=20261224165850').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224165850').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224165850').then((m) => m.init(ctx));
+import('./courier.js?v=20261224165850').then((m) => m.init(ctx));
+import('./ops.js?v=20261224165850').then((m) => m.init(ctx));
+import('./hub.js?v=20261224165850').then((m) => m.init(ctx));
+import('./content.js?v=20261224165850').then((m) => m.init(ctx));
+import('./media.js?v=20261224165850').then((m) => m.init(ctx));
+import('./extra.js?v=20261224165850').then((m) => m.init(ctx));

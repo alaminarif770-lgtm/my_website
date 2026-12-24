@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224163623';
-import { CONFIG } from './config.js?v=20261224163623';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224163623';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224163623';
-import { icon } from './icons.js?v=20261224163623';
-import { areaOf, districtOptions } from './bd.js?v=20261224163623';
-import { getLang } from './lang.js?v=20261224163623';
+import * as db from './db.js?v=20261224165850';
+import { CONFIG } from './config.js?v=20261224165850';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224165850';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224165850';
+import { icon } from './icons.js?v=20261224165850';
+import { areaOf, districtOptions } from './bd.js?v=20261224165850';
+import { getLang } from './lang.js?v=20261224165850';
 
 mountChrome({ page: 'account' });
 
@@ -143,6 +143,7 @@ async function loadData() {
       })
       .catch(() => {});
     orders = await db.getMyOrders(u.uid);
+    try { sessionStorage.setItem('kk_my_orders', JSON.stringify({ uid: u.uid, orders })); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     loadFailed = String(err.code || err.message || 'error');
@@ -311,7 +312,10 @@ function statsHtml() {
   statsShown = true;
   return html;
 }
+let counted = false;
 function countUp() {
+  if (counted) return; // count up once, not again every time the page is redrawn
+  if (loaded) counted = true;
   document.querySelectorAll('.stats [data-count]').forEach((el) => {
     const to = Number(el.dataset.count) || 0;
     if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -643,17 +647,29 @@ function downloadInvoice(o) {
 
 /* ---------- শুরু ---------- */
 // আগের বার লগইন থাকলে ড্যাশবোর্ড সঙ্গে সঙ্গে দেখাই, লগইন ফর্মের ঝলক ছাড়াই
+// the orders seen a moment ago show at once, and are refreshed quietly behind
+if (state.user) {
+  try {
+    const c = JSON.parse(sessionStorage.getItem('kk_my_orders') || 'null');
+    if (c && c.uid === state.user.uid) { orders = c.orders; loaded = true; counted = true; }
+  } catch { /* ignore */ }
+  render();
+}
 hideBoot();
-if (state.user) render();
+let fetched = false;
 whenUser(async (u) => {
   if (u) {
     render();
-    if (!loaded) {
+    if (!fetched) {
+      fetched = true;
       await loadData();
       render();
     }
   } else {
     loaded = false;
+    fetched = false;
+    orders = [];
+    try { sessionStorage.removeItem('kk_my_orders'); } catch { /* ignore */ }
     render();
   }
 });
