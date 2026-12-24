@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224162629';
-import * as db from './db.js?v=20261224162629';
-import { $, $$, esc, num, bn, money, debounce } from './util.js?v=20261224162629';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224162629';
-import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224162629';
-import { searchProducts, matchesQuery } from './search.js?v=20261224162629';
-import * as reco from './reco.js?v=20261224162629';
-import { icon, catIcon } from './icons.js?v=20261224162629';
+import { CONFIG } from './config.js?v=20261224162944';
+import * as db from './db.js?v=20261224162944';
+import { $, $$, esc, num, bn, money, debounce } from './util.js?v=20261224162944';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224162944';
+import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224162944';
+import { searchProducts, matchesQuery } from './search.js?v=20261224162944';
+import * as reco from './reco.js?v=20261224162944';
+import { icon, catIcon } from './icons.js?v=20261224162944';
 
 mountChrome({ page: 'home' });
 hydrate();
@@ -143,7 +143,7 @@ function renderGrid() {
     if (query && products.length) {
       const asked = query;
       clearTimeout(window.__miss);
-      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224162629').then((d) => d.logMiss(asked)); }, 2500);
+      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224162944').then((d) => d.logMiss(asked)); }, 2500);
     }
     $('#grid').innerHTML = products.length
       ? `<div class="empty-state"><div class="empty-ico">${icon('search', 38)}</div><p><strong>কিছু পাওয়া যায়নি</strong></p><p class="meta">ফিল্টার বদলে বা অন্য নাম লিখে খুঁজুন।</p><button class="btn ghost small" type="button" id="resetF2">সব ফিল্টার মুছুন</button></div>`

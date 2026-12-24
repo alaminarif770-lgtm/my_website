@@ -48,7 +48,10 @@ service cloud.firestore {
     // ইউজারের প্রোফাইল (নাম, ফোন, ঠিকানা, উইশলিস্ট): শুধু নিজে, আর অ্যাডমিন পড়তে পারবে
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid;
+      // সাপোর্ট আইডি একবার বসলে আর বদলানো যাবে না
+      allow update: if signedIn() && request.auth.uid == uid
+        && (!('supportId' in resource.data) || request.resource.data.supportId == resource.data.supportId);
       allow delete: if isAdmin();
     }
 

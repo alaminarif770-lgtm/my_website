@@ -1,8 +1,9 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224162629';
-import { SEED, starterProducts } from './catalog.js?v=20261224162629';
-import { loadFeeds } from './feeds.js?v=20261224162629';
+import { newSupportId } from './sid.js?v=20261224162944';
+import { CONFIG } from './config.js?v=20261224162944';
+import { SEED, starterProducts } from './catalog.js?v=20261224162944';
+import { loadFeeds } from './feeds.js?v=20261224162944';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -396,6 +397,23 @@ export async function logoutUser() {
 }
 
 /* ---------- প্রোফাইল: নাম, ফোন, ছবি, ঠিকানা, উইশলিস্ট ---------- */
+// Gives the account its support ID the first time, and never changes it afterwards.
+export async function ensureSupportId(userId) {
+  if (isDemo) {
+    const p = LS.get('kk_profile_' + userId, {});
+    if (!p.supportId) LS.set('kk_profile_' + userId, { ...p, supportId: newSupportId() });
+    return LS.get('kk_profile_' + userId, {}).supportId;
+  }
+  const { fs, db } = await fb();
+  const ref = fs.doc(db, 'users', userId);
+  return fs.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists() && snap.data().supportId) return snap.data().supportId;
+    const supportId = newSupportId();
+    tx.set(ref, { supportId }, { merge: true });
+    return supportId;
+  });
+}
 export async function getProfile(userId) {
   if (isDemo) return LS.get('kk_profile_' + userId, {});
   const { fs, db } = await fb();
@@ -619,7 +637,7 @@ export async function deleteOrder(orderId) {
 }
 
 export async function getUsers() {
-  if (isDemo) return Object.values(LS.get('kk_users', {})).map((u) => ({ uid: u.uid || u.id, name: u.name, email: u.email, phone: u.phone }));
+  if (isDemo) return Object.values(LS.get('kk_users', {})).map((u) => ({ uid: u.uid || u.id, name: u.name, email: u.email, phone: u.phone, supportId: LS.get('kk_profile_' + u.uid, {}).supportId }));
   const { fs, db } = await fb();
   const snap = await fs.getDocs(fs.collection(db, 'users'));
   return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));

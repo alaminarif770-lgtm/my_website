@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224162629';
-import { CONFIG } from './config.js?v=20261224162629';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224162629';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224162629';
-import { icon } from './icons.js?v=20261224162629';
-import { areaOf, districtOptions } from './bd.js?v=20261224162629';
-import { getLang } from './lang.js?v=20261224162629';
+import * as db from './db.js?v=20261224162944';
+import { CONFIG } from './config.js?v=20261224162944';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224162944';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224162944';
+import { icon } from './icons.js?v=20261224162944';
+import { areaOf, districtOptions } from './bd.js?v=20261224162944';
+import { getLang } from './lang.js?v=20261224162944';
 
 mountChrome({ page: 'account' });
 
@@ -160,7 +160,7 @@ function avatarHtml(size = '') {
   const photo = newPhoto || state.profile.photo || u.photo || '';
   return photo
     ? `<img class="avatar ${size}" src="${esc(photo)}" alt="">`
-    : `<span class="avatar ${size}">${esc(initials(name || u.email))}</span>`;
+    : `<span class="avatar ${size}">${esc(initials(name || 'Customer'))}</span>`;
 }
 
 function steps(o) {
@@ -338,7 +338,7 @@ function profileCard() {
         <span id="profAvatar">${avatarHtml('big')}</span>
         <div class="me-id">
           <h1>${esc((p.name || state.user.name || '').trim() || 'Customer')}</h1>
-          <p>${esc(state.user.email)}</p>
+          ${p.supportId ? `<button class="me-sid" type="button" data-copy="${esc(p.supportId)}" aria-label="Copy support ID">Support ID: <b>${esc(p.supportId)}</b> ${icon('copy', 14)}</button>` : ''}
           <p>${p.phone ? '+88 ' + esc(p.phone) : '<span class="muted">Add your phone number</span>'}</p>
         </div>
         <button class="btn ghost small" type="button" data-tab="edit">${icon('edit', 16)} Edit</button>
@@ -394,7 +394,9 @@ function paymentsHtml() {
 }
 
 function settingsHtml() {
+  const sid = state.profile.supportId;
   return `
+    ${sid ? `<section class="card-form form"><h2 class="mini-h">Support ID</h2><p class="meta">Tell us this code when you contact support, so we can find your account.</p><button class="btn ghost" type="button" data-copy="${esc(sid)}"><b>${esc(sid)}</b> ${icon('copy', 16)}</button></section>` : ''}
     <form class="form card-form" id="mailForm" novalidate>
       <h2 class="mini-h">Email</h2>
       <div class="field"><label for="pfMail">Email</label><input id="pfMail" type="email" inputmode="email" value="${esc(state.user.email)}"></div>
@@ -462,6 +464,13 @@ function go(next) {
   render();
   scrollTo({ top: 0 });
 }
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (!c) return;
+  const v = c.dataset.copy;
+  if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => toast('Copied'), () => toast(v));
+  else toast(v);
+});
 window.addEventListener('popstate', () => {
   const h = location.hash.slice(1);
   tab = TABS.some(([k]) => k === h) ? h : 'home';

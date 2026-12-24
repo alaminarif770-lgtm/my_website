@@ -103,7 +103,7 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .tabbar [hidden], .tabbar a[hidden] { display: none; }
 #appView[hidden] ~ .tabbar { display: none; }
 
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .side { transform: none; visibility: visible; width: var(--side); box-shadow: none !important; }
   .main { margin-left: var(--side); }
   .menu, .tabbar, .side.open ~ .scrim { display: none !important; }
@@ -122,7 +122,7 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
   body.slim .nav { justify-content: center; padding: 0; position: relative; }
   body.slim .nav .badge { position: absolute; top: 0; right: 4px; }
 }
-@media (max-width: 999px) { #slimBtn { display: none; } }
+@media (max-width: 899px) { #slimBtn { display: none; } }
 @media (max-width: 560px) { .demo-tag, #shopBtn { display: none; } }
 
 /* blocks */
@@ -314,7 +314,7 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 30px); z-index: 90; width: max-content; max-width: 90vw; padding: 11px 18px; border-radius: 10px; background: var(--ink); color: var(--card); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { background: var(--bad); color: #fff; }
-@media (min-width: 1000px) { .toast { bottom: 24px; } }
+@media (min-width: 900px) { .toast { bottom: 24px; } }
 
 /* setup guide */
 .guide { overflow: hidden; }
