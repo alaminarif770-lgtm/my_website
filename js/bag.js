@@ -1,9 +1,9 @@
 // Floating bag (item count + running total) and the slide-in "Shopping Cart" panel.
-import * as db from './db.js?v=20261224130616';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224130616';
-import { loadCart, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261224130616';
-import { icon } from './icons.js?v=20261224130616';
-import { productUrl, inStock } from './ui.js?v=20261224130616';
+import * as db from './db.js?v=20261224130932';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224130932';
+import { loadCart, splitKey, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261224130932';
+import { icon } from './icons.js?v=20261224130932';
+import { productUrl, inStock } from './ui.js?v=20261224130932';
 
 let catalog = null;
 let coupons = [];
@@ -11,7 +11,7 @@ let couponsLoaded = false;
 
 const lines = () =>
   Object.entries(loadCart())
-    .map(([id, qty]) => ({ id, qty, p: catalog.byId(id) }))
+    .map(([id, qty]) => { const [pid, v] = splitKey(id); return { id, v, qty, p: catalog.byId(pid) }; })
     .filter((l) => l.p);
 const subtotal = () => lines().reduce((s, l) => s + l.qty * Number(l.p.price), 0);
 
@@ -41,7 +41,7 @@ function paintFab() {
 }
 
 function suggestions(ls) {
-  const inCart = new Set(ls.map((l) => l.id));
+  const inCart = new Set(ls.map((l) => l.p.id));
   const cats = new Set(ls.map((l) => l.p.category));
   const pool = catalog.list.filter((p) => !inCart.has(p.id) && inStock(p));
   return [...pool.filter((p) => cats.has(p.category)), ...pool.filter((p) => !cats.has(p.category))].slice(0, 8);
@@ -58,21 +58,21 @@ function paintSheet() {
   }
   $('#csBody').innerHTML = `<ul class="cs-lines">${ls
     .map(
-      ({ p, qty }) => `
+      ({ p, qty, id, v }) => `
       <li class="cs-line">
         <a class="cs-img" href="${productUrl(p.id)}"><img src="${esc(p.image)}" alt="" width="64" height="64"></a>
         <div class="cs-info">
-          <a class="cs-name" href="${productUrl(p.id)}">${esc(p.name)}</a>
+          <a class="cs-name" href="${productUrl(p.id)}">${esc(p.name)}</a>${v ? `<small class="meta">${esc(v)}</small>` : ''}
           <div class="cs-row">
             <div class="mini-step" role="group" aria-label="Quantity">
-              <button type="button" data-dec="${esc(p.id)}" aria-label="Decrease">${icon('minus', 14)}</button>
+              <button type="button" data-dec="${esc(id)}" aria-label="Decrease">${icon('minus', 14)}</button>
               <span>${num(qty)}</span>
-              <button type="button" data-inc="${esc(p.id)}" aria-label="Increase" >${icon('plus', 14)}</button>
+              <button type="button" data-inc="${esc(id)}" aria-label="Increase" >${icon('plus', 14)}</button>
             </div>
             <span class="cs-calc"><i>×</i> ${money(p.price)} <i>=</i> <b>${money(p.price * qty)}</b></span>
           </div>
         </div>
-        <button class="cs-rm" type="button" data-rm="${esc(p.id)}" aria-label="Remove">${icon('x', 18)}</button>
+        <button class="cs-rm" type="button" data-rm="${esc(id)}" aria-label="Remove">${icon('x', 18)}</button>
       </li>`
     )
     .join('')}</ul>`;
@@ -188,7 +188,7 @@ export function mountBag(ctx) {
     if (t.dataset.inc) setQty(id, (loadCart()[id] || 0) + 1);
     else if (t.dataset.dec) setQty(id, (loadCart()[id] || 0) - 1);
     else if (t.dataset.rm) {
-      const name = catalog.byId(id)?.name || 'Item';
+      const name = catalog.byId(splitKey(id)[0])?.name || 'Item';
       setQty(id, 0);
       toast(`${name} removed`);
     } else if (t.hasAttribute('data-coupon-remove')) setCouponCode('');

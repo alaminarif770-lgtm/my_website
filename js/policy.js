@@ -1,12 +1,13 @@
-import { CONFIG } from './config.js?v=20261224130616';
-import { $, esc, money } from './util.js?v=20261224130616';
-import { mountChrome, hideBoot } from './common.js?v=20261224130616';
-import { icon } from './icons.js?v=20261224130616';
+import * as db from './db.js?v=20261224130932';
+import { CONFIG } from './config.js?v=20261224130932';
+import { $, esc, money } from './util.js?v=20261224130932';
+import { mountChrome, hideBoot } from './common.js?v=20261224130932';
+import { icon } from './icons.js?v=20261224130932';
 
 mountChrome({ page: 'policy' });
 
 const D = CONFIG.delivery;
-const NAME = 'Kenakata';
+const NAME = CONFIG.siteName;
 const UPDATED = '19 December 2026';
 
 // Plain starting texts. Review them with your own business rules before real customers rely on them.
@@ -57,7 +58,18 @@ const PAGES = {
 };
 
 const key = new URLSearchParams(location.search).get('p');
-const pg = PAGES[key] || PAGES.terms;
+const pg = { ...(PAGES[key] || PAGES.terms) };
+// Text written in Admin > Site content replaces the starting text. "## " starts a new heading.
+const own = String((db.cachedSettings().pages || {})[PAGES[key] ? key : 'terms'] || '').trim();
+if (own) {
+  pg.intro = '';
+  pg.sections = [];
+  own.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    if (l.startsWith('## ')) pg.sections.push([l.slice(3), []]);
+    else if (pg.sections.length) pg.sections[pg.sections.length - 1][1].push(l);
+    else pg.intro += l + ' ';
+  });
+}
 document.title = `${pg.title} | ${NAME}`;
 
 $('#policyMain').innerHTML = `

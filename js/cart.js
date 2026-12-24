@@ -20,9 +20,13 @@ export function saveCart(cart) {
 
 export const cartCount = (cart) => Object.values(cart).reduce((s, q) => s + q, 0);
 
-export function addToCart(product) {
+// A product with a colour or size is kept as "id~choice", so each choice is its own cart line.
+export const lineKey = (id, variant) => (variant ? `${id}~${variant}` : id);
+export const splitKey = (key) => { const i = key.indexOf('~'); return i < 0 ? [key, ''] : [key.slice(0, i), key.slice(i + 1)]; };
+export function addToCart(product, variant = '') {
   const cart = loadCart();
-  cart[product.id] = (cart[product.id] || 0) + 1;
+  const key = lineKey(product.id, variant);
+  cart[key] = (cart[key] || 0) + 1;
   saveCart(cart);
 }
 

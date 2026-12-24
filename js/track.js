@@ -1,5 +1,5 @@
 // Facebook Pixel and Google Analytics from the IDs saved in Admin > Integrations. Runs in the visitor's browser.
-import * as db from './db.js?v=20261224130616';
+import * as db from './db.js?v=20261224130932';
 let done = '';
 function load() {
   const s = db.cachedSettings(), key = (s.fbPixel || '') + '|' + (s.gaId || '');
@@ -26,7 +26,7 @@ function load() {
 let last = -1;
 addEventListener('kk:cart', () => {
   try {
-    const n = JSON.parse(localStorage.getItem('kk_cart') || '[]').reduce((t, l) => t + (Number(l.qty) || 1), 0);
+    const n = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((t, q) => t + (Number(q) || 0), 0);
     if (last >= 0 && n > last && window.fbq) window.fbq('track', 'AddToCart');
     last = n;
   } catch { /* ignore */ }

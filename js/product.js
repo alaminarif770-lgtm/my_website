@@ -1,15 +1,16 @@
-import { CONFIG } from './config.js?v=20261224130616';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224130616';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224130616';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224130616';
-import { icon } from './icons.js?v=20261224130616';
+import * as db from './db.js?v=20261224130932';
+import { CONFIG } from './config.js?v=20261224130932';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224130932';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224130932';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224130932';
+import { icon } from './icons.js?v=20261224130932';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224130616');
+  const db = await import('./db.js?v=20261224130932');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -42,7 +43,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224130616');
+        const { shrinkImage } = await import('./util.js?v=20261224130932');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -114,6 +115,7 @@ function render(p) {
         <div class="pd-meta">${wcHtml(p.id, true)}<span class="meta">Product code: ${esc(String(p.id).toUpperCase())}</span></div>
         ${p.description ? `<p class="pd-short">${esc(p.description)}</p>` : ''}
 
+        ${optHtml('Color', p.colors)}${optHtml('Size', p.sizes)}
         <div class="pd-buy">
           <div class="qty lg" role="group" aria-label="Quantity">
             <button type="button" id="qDec" aria-label="Decrease" ${ok ? '' : 'disabled'}>${icon('minus', 18)}</button>
@@ -139,10 +141,10 @@ function render(p) {
         <summary>${icon('truck', 20)}<span>Delivery &amp; return</span>${icon('down', 20)}</summary>
         <div class="pd-panel">
           <ul class="plain-list">
-            <li>After confirmation, orders usually arrive in 1–2 days inside Dhaka and 3–5 days outside Dhaka.</li>
+            ${(db.cachedSettings().deliveryInfo || '').trim() ? db.cachedSettings().deliveryInfo.split('\n').filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join('') : `<li>After confirmation, orders usually arrive in 1–2 days inside Dhaka and 3–5 days outside Dhaka.</li>
             <li>Delivery charge: inside Dhaka ${money(CONFIG.delivery.dhaka)}, outside Dhaka ${money(CONFIG.delivery.outside)}.</li>
             <li>Payment: Cash on Delivery. Pay after you receive and check the item.</li>
-            <li>If the size or model does not fit, tell us within 7 days of delivery and we will exchange it.</li>
+            <li>If the size or model does not fit, tell us within 7 days of delivery and we will exchange it.</li>`}
           </ul>
         </div>
       </details>
@@ -300,8 +302,21 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '-') vwZoom(-0.4);
 });
 
+// The chosen colour and size as one label. null means the customer has not picked yet.
+function chosen() {
+  const picks = [];
+  for (const g of $$('.pd-opt')) {
+    const on = g.querySelector('[aria-pressed="true"]');
+    if (!on) { toast(`Please choose a ${g.dataset.kind.toLowerCase()}`); g.scrollIntoView({ block: 'center' }); return null; }
+    picks.push(on.dataset.opt);
+  }
+  return picks.join(' / ');
+}
+const optHtml = (kind, list) => ((list || []).length ? `<div class="pd-opt" data-kind="${kind}"><b>${kind}</b>${list.map((o) => `<button type="button" data-opt="${esc(o)}" aria-pressed="${list.length === 1}">${esc(o)}</button>`).join('')}</div>` : '');
+
 const addQty = () => {
-  if (addProduct(current.id, qty)) flyToBag($('#pdTrack img'));
+  const v = chosen();
+  if (v !== null && addProduct(current.id, qty, v)) flyToBag($('#pdTrack img'));
 };
 
 document.addEventListener('click', async (e) => {
@@ -321,10 +336,13 @@ document.addEventListener('click', async (e) => {
   } else if (t.id === 'qDec') {
     qty = Math.max(1, qty - 1);
     $('#qVal').textContent = num(qty);
+  } else if (t.dataset.opt !== undefined) {
+    t.parentElement.querySelectorAll('[data-opt]').forEach((b) => b.setAttribute('aria-pressed', b === t));
   } else if (t.id === 'pAdd') {
     addQty();
   } else if (t.id === 'pBuy') {
-    if (addProduct(current.id, qty)) location.href = 'cart.html';
+    const v = chosen();
+    if (v !== null && addProduct(current.id, qty, v)) location.href = 'cart.html';
   } else if (t.id === 'shareBtn') {
     const data = { title: current.name, text: current.name + ' - ' + money(current.price), url: location.href };
     try {

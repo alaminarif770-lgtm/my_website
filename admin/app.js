@@ -1,7 +1,7 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224130616';
-import { profitOf } from './ops.js?v=20261224130616';
-import * as db from '../js/db.js?v=20261224130616';
+import { CONFIG } from '../js/config.js?v=20261224130932';
+import { profitOf } from './ops.js?v=20261224130932';
+import * as db from '../js/db.js?v=20261224130932';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -129,13 +129,15 @@ async function loadAll() {
 const NAV = [
   ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
   ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['media', 'Media', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
+  ['Shop', [['content', 'Site content', 'shop'], ['landings', 'Landing pages', 'tag']]],
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'mail'], ['searches', 'Search misses', 'search']]],
   ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
   ['Stock', [['inventory', 'Inventory', 'wh']]],
-  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog']]]
+  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['guide', 'Guide', 'mail']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  content: 'Banners, texts, search words and old links.', landings: 'Pages made for your ads.', guide: 'Step by step help.',
   media: 'Upload photos and videos and get their links.',
   reviews: 'Approve, reply to or hide customer reviews.', searches: 'Words customers searched for and did not find.',
   finance: 'Real profit after buying price, courier and expenses.', abandoned: 'People who typed a phone number but did not order.', trash: 'Deleted orders stay here for 30 days.',
@@ -346,6 +348,7 @@ function productSheet(id) {
     <div class="toggle"><div><b>Count stock for this product</b><small>Off means it is always available. On shows "Out of stock" in the shop at zero.</small></div><button type="button" class="sw" id="trackSw" role="switch" aria-checked="${!!p.trackStock}"></button></div>
     <div id="stockBox" ${p.trackStock ? '' : 'hidden'}><div class="row2"><label class="fld"><span>In stock</span><input name="stock" type="number" step="1" value="${esc(p.stock ?? 0)}"></label><label class="fld"><span>Warn me below</span><input name="lowStock" type="number" min="0" value="${esc(p.lowStock ?? 5)}"></label></div>
     <div class="row2"><label class="fld"><span>Supplier</span><input name="supplier" list="supList" value="${esc(p.supplier || '')}"><datalist id="supList">${S.suppliers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label><label class="fld"><span>Warehouse</span><input name="warehouse" list="whList" value="${esc(p.warehouse || '')}"><datalist id="whList">${S.warehouses.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label></div></div>
+    <div class="row2"><label class="fld"><span>Colours (optional)</span><input name="colors" maxlength="200" value="${esc((p.colors || []).join(', '))}" placeholder="Black, White"></label><label class="fld"><span>Sizes (optional)</span><input name="sizes" maxlength="200" value="${esc((p.sizes || []).join(', '))}" placeholder="M, L, XL"></label></div>
     <label class="fld"><span>Label on the card</span><select name="badge">${[['', 'None'], ['best', 'Best seller'], ['trend', 'Trending'], ['new', 'New']].map(([k, l]) => `<option value="${k}"${(p.badge || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="fld"><span>Photos (first one is the main photo)</span><div class="imgs" id="imgs">${imgsHtml()}</div>
       <div class="actions"><label class="btn sm" style="cursor:pointer">Upload from phone<input id="imgFile" type="file" accept="image/*" multiple hidden></label></div>
@@ -365,7 +368,7 @@ function categories() {
   const rows = catNames();
   return `<section class="card p"><h2>Categories <span class="muted">${rows.length}</span></h2>
   <form id="newCatForm" class="tools"><input name="n" required maxlength="40" placeholder="New category name"><button class="btn primary" type="submit">+ Add category</button></form>
-  ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Category</th><th>Products</th><th class="r"></th></tr></thead><tbody>${rows.map((c) => `<tr><td><b>${esc(c)}</b></td><td data-l="Products">${count(c)}</td><td class="r"><button class="btn sm" data-act="renamecat" data-c="${esc(c)}">Rename</button>${count(c) ? '' : ` <button class="btn sm danger" data-act="delcat" data-c="${esc(c)}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No categories yet</b>Add one here, then pick it when you add a product.</div>'}</section>`;
+  ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Category</th><th>Products</th><th class="r"></th></tr></thead><tbody>${rows.map((c, i) => `<tr><td>${(S.settings.catImages || {})[c] ? `<img src="${esc(S.settings.catImages[c])}" alt="" style="width:36px;height:36px;object-fit:cover;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(c)}</b></td><td data-l="Products">${count(c)}</td><td class="r">${i ? `<button class="btn sm" data-act="catup" data-c="${esc(c)}" aria-label="Move up">↑</button> ` : ''}<label class="btn sm" style="cursor:pointer">Picture<input type="file" accept="image/*" class="catpic" data-c="${esc(c)}" hidden></label> <button class="btn sm" data-act="renamecat" data-c="${esc(c)}">Rename</button>${count(c) ? '' : ` <button class="btn sm danger" data-act="delcat" data-c="${esc(c)}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No categories yet</b>Add one here, then pick it when you add a product.</div>'}</section>`;
 }
 
 /* ======================= CUSTOMERS ======================= */
@@ -591,6 +594,9 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'renamecat') {
       const old = el.dataset.c;
       openSheet('Rename category', `<form id="catForm" data-old="${esc(old)}"><label class="fld"><span>New name</span><input name="n" required maxlength="40" value="${esc(old)}"></label><button class="btn primary block" type="submit">Rename</button></form>`);
+    } else if (act === 'catup') {
+      const names = catNames(), i = names.indexOf(el.dataset.c);
+      if (i > 0) { [names[i - 1], names[i]] = [names[i], names[i - 1]]; await saveCats(names); render(); }
     } else if (act === 'delcat') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again'; return; }
       await saveCats(catNames().filter((c) => c !== el.dataset.c));
@@ -645,12 +651,24 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', async (e) => {
   const t = e.target;
+  if (t.classList.contains('catpic') && t.files[0]) {
+    const file = t.files[0], name = t.dataset.c;
+    t.value = '';
+    try {
+      toast('Uploading…');
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224130932')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const catImages = { ...(S.settings.catImages || {}), [name]: url };
+      await db.saveSettings({ catImages }); S.settings.catImages = catImages;
+      toast('Picture saved'); render();
+    } catch (ex) { toast(ex.message, true); }
+    return;
+  }
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224130616');
+    const { shrinkImage } = await import('../js/util.js?v=20261224130932');
     for (const f of picked) {
       try {
         let url = '';
@@ -693,6 +711,7 @@ document.addEventListener('submit', async (e) => {
         oldPrice: Number(f.get('oldPrice')) || 0, badge: String(f.get('badge') || ''), description: String(f.get('description')).trim(),
         cost: Number(f.get('cost')) || 0, sku: String(f.get('sku') || '').trim(), trackStock: $('#trackSw').getAttribute('aria-checked') === 'true',
         ...($('#trackSw').getAttribute('aria-checked') === 'true' ? { stock: Math.trunc(Number(f.get('stock')) || 0), lowStock: Number(f.get('lowStock')) || 5, supplier: String(f.get('supplier') || '').trim(), warehouse: String(f.get('warehouse') || '').trim() } : {}),
+        colors: list(f.get('colors')), sizes: list(f.get('sizes')),
         image: images[0] || '', images, video: String(f.get('video') || '').trim(), active: $('#activeSw').getAttribute('aria-checked') === 'true'
       };
       if (!data.image) { toast('Add at least one photo', true); return; }
@@ -721,6 +740,8 @@ document.addEventListener('submit', async (e) => {
       const names = [...new Set(catNames().map((c) => (c === old ? nu : c)))];
       for (const p of S.products.filter((x) => (x.category || '') === old)) await db.saveProduct({ id: p.id, category: nu });
       await saveCats(names);
+      const pics = { ...(S.settings.catImages || {}) };
+      if (pics[old] && nu !== old) { pics[nu] = pics[old]; delete pics[old]; await db.saveSettings({ catImages: pics }); S.settings.catImages = pics; }
       await refreshProducts();
       toast('Category renamed'); closeSheet(); render();
     } else if (form.id === 'setForm' || form.id === 'payForm') await saveSettings(form, btn);
@@ -740,6 +761,9 @@ document.addEventListener('submit', async (e) => {
     toast('Failed (' + errCode(ex) + ')', true);
   }
 });
+
+// "Black, White" becomes ['Black', 'White']. "~" is kept for the cart, so it is removed here.
+const list = (v) => [...new Set(String(v || '').split(',').map((x) => x.replace(/[~"<>]/g, '').trim()).filter(Boolean))];
 
 async function refreshProducts() {
   S.products = await db.getProducts(true);
@@ -768,13 +792,14 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224130616').then((m) => m.init(ctx));
-import('./calls.js?v=20261224130616').then((m) => m.init(ctx));
-import('./crm.js?v=20261224130616').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224130616').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224130616').then((m) => m.init(ctx));
-import('./courier.js?v=20261224130616').then((m) => m.init(ctx));
-import('./ops.js?v=20261224130616').then((m) => m.init(ctx));
-import('./hub.js?v=20261224130616').then((m) => m.init(ctx));
-import('./media.js?v=20261224130616').then((m) => m.init(ctx));
-import('./extra.js?v=20261224130616').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224130932').then((m) => m.init(ctx));
+import('./calls.js?v=20261224130932').then((m) => m.init(ctx));
+import('./crm.js?v=20261224130932').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224130932').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224130932').then((m) => m.init(ctx));
+import('./courier.js?v=20261224130932').then((m) => m.init(ctx));
+import('./ops.js?v=20261224130932').then((m) => m.init(ctx));
+import('./hub.js?v=20261224130932').then((m) => m.init(ctx));
+import('./content.js?v=20261224130932').then((m) => m.init(ctx));
+import('./media.js?v=20261224130932').then((m) => m.init(ctx));
+import('./extra.js?v=20261224130932').then((m) => m.init(ctx));

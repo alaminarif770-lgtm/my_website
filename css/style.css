@@ -5729,3 +5729,13 @@ img.ld { opacity: 0; filter: blur(8px); }
 .bag-fab { width: auto !important; min-width: 50px; max-width: 110px; padding-inline: 6px; box-sizing: border-box; }
 .bag-fab #bfTotal, .bag-fab #bfCount { white-space: nowrap; }
 .bag-fab #bfTotal { font-size: 11.5px; }
+
+/* colour and size choices */
+.pd-opt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.pd-opt b { min-width: 52px; }
+.pd-opt button { padding: 8px 14px; border: 1px solid #d5d9e6; border-radius: 10px; background: #fff; color: inherit; cursor: pointer; }
+.pd-opt button[aria-pressed='true'] { border-color: #5b3fd9; background: #5b3fd9; color: #fff; }
+
+.slide .slide-art a, .slide .slide-art a img { display: block; width: 100%; height: 100%; max-height: 300px; object-fit: contain; }
+.slide.pic { grid-template-columns: 1fr; }
+.slide.pic .slide-art a img { object-fit: cover; border-radius: 14px; }

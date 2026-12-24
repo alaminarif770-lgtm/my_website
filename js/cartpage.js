@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224130616';
-import * as db from './db.js?v=20261224130616';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224130616';
-import { loadCart, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224130616';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224130616';
-import { productUrl } from './ui.js?v=20261224130616';
-import { icon } from './icons.js?v=20261224130616';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224130616';
+import { CONFIG } from './config.js?v=20261224130932';
+import * as db from './db.js?v=20261224130932';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224130932';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224130932';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224130932';
+import { productUrl } from './ui.js?v=20261224130932';
+import { icon } from './icons.js?v=20261224130932';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224130932';
 
 mountChrome({ page: 'cart' });
 document.title = 'Checkout | ' + CONFIG.siteName;
@@ -17,7 +17,7 @@ let placing = false;
 
 const lines = () =>
   Object.entries(cart)
-    .map(([id, qty]) => ({ p: catalog.byId(id), id, qty }))
+    .map(([id, qty]) => { const [pid, v] = splitKey(id); return { p: catalog.byId(pid), id, v, qty }; })
     .filter((l) => l.p);
 const subtotal = () => lines().reduce((s, l) => s + l.qty * Number(l.p.price), 0);
 const discountFor = (sub) => {
@@ -152,21 +152,22 @@ function paintLines() {
   $('#cpGrid').classList.toggle('hide', !ls.length);
   $('#lines').innerHTML = ls
     .map(
-      ({ p, qty }) => `
+      ({ p, qty, id, v }) => `
       <li class="line">
         <a href="${productUrl(p.id)}" class="line-img"><img src="${esc(p.image)}" alt="" width="84" height="84"></a>
         <div class="line-main">
           <a class="line-name" href="${productUrl(p.id)}">${esc(p.name)}</a>
+          ${v ? `<div class="meta">${esc(v)}</div>` : ''}
           <div class="line-price">${money(p.price)}</div>
           <div class="qty" role="group" aria-label="${esc(p.name)} পরিমাণ">
-            <button type="button" data-dec="${esc(p.id)}" aria-label="কমান">${icon('minus', 16)}</button>
+            <button type="button" data-dec="${esc(id)}" aria-label="কমান">${icon('minus', 16)}</button>
             <span>${num(qty)}</span>
-            <button type="button" data-inc="${esc(p.id)}" aria-label="বাড়ান" >${icon('plus', 16)}</button>
+            <button type="button" data-inc="${esc(id)}" aria-label="বাড়ান" >${icon('plus', 16)}</button>
           </div>
         </div>
         <div class="line-side">
           <strong>${money(p.price * qty)}</strong>
-          <button class="rm" type="button" data-rm="${esc(p.id)}" aria-label="${esc(p.name)} কার্ট থেকে সরান">${icon('trash', 18)}<span>সরান</span></button>
+          <button class="rm" type="button" data-rm="${esc(id)}" aria-label="${esc(p.name)} কার্ট থেকে সরান">${icon('trash', 18)}<span>সরান</span></button>
         </div>
       </li>`
     )
@@ -295,7 +296,7 @@ function saveLead() {
       const ls = lines();
       if (!ls.length) return;
       const phone = normalizePhone(f.phone.value);
-      db.colSave('abandoned', phone, { phone, name: f.name.value.trim().slice(0, 100), items: ls.map((l) => ({ id: l.p.id, name: l.p.name, price: Number(l.p.price), qty: l.qty })), total: subtotal(), updatedAt: Date.now() }).catch(() => {});
+      db.colSave('abandoned', phone, { phone, name: f.name.value.trim().slice(0, 100), items: ls.map((l) => ({ id: l.p.id, name: l.v ? `${l.p.name} (${l.v})` : l.p.name, price: Number(l.p.price), qty: l.qty })), total: subtotal(), updatedAt: Date.now() }).catch(() => {});
     } catch { /* never block checkout */ }
   }, 800);
 }
@@ -338,7 +339,7 @@ async function submitOrder(e) {
     thana: form.thana.value.trim(),
     area,
     note: form.note.value.trim(),
-    items: ls.map((l) => ({ id: l.p.id, name: l.p.name, price: Number(l.p.price), qty: l.qty })),
+    items: ls.map((l) => ({ id: l.p.id, name: l.v ? `${l.p.name} (${l.v})` : l.p.name, price: Number(l.p.price), qty: l.qty })),
     subtotal: sub,
     discount,
     delivery,
@@ -381,12 +382,17 @@ async function submitOrder(e) {
     toast('Sorry, we cannot take this order online. Please call us.');
     return;
   }
+  const limit = Number(db.cachedSettings().orderLimit) || 0;
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem('kk_otimes') || '[]').filter((t) => Date.now() - t < 36e5); } catch { /* ignore */ }
+  if (limit && recent.length >= limit) { toast('Too many orders in one hour. Please call us.'); return; }
   placing = true;
   btn.disabled = true;
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { (await import('./track.js?v=20261224130616')).trackPurchase(order); } catch { /* ignore */ }
+    try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224130932')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

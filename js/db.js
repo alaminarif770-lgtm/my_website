@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224130616';
-import { SEED, starterProducts } from './catalog.js?v=20261224130616';
-import { loadFeeds } from './feeds.js?v=20261224130616';
+import { CONFIG } from './config.js?v=20261224130932';
+import { SEED, starterProducts } from './catalog.js?v=20261224130932';
+import { loadFeeds } from './feeds.js?v=20261224130932';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -428,7 +428,7 @@ export function applySettings(st) {
   if (Array.isArray(st.payMethods) && st.payMethods.length) CONFIG.payment = { ...CONFIG.payment, methods: st.payMethods };
   if (st.gateway && typeof st.gateway === 'object') CONFIG.payment = { ...CONFIG.payment, gateway: st.gateway };
   if (Array.isArray(st.feeds)) CONFIG.feeds = st.feeds.filter((f) => f && f.url && f.enabled !== false);
-  ['hotline', 'email', 'whatsapp', 'address'].forEach((k) => { if (st[k]) CONFIG[k] = st[k]; });
+  ['siteName', 'hotline', 'email', 'whatsapp', 'address'].forEach((k) => { if (st[k]) CONFIG[k] = st[k]; });
 }
 export const cachedSettings = () => ({ ...DEFAULT_SETTINGS, ...LS.get('kk_settings', {}) });
 try { applySettings(LS.get('kk_settings', {})); } catch { /* ignore */ }

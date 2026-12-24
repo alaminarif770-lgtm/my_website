@@ -2,15 +2,15 @@
 import './i18n.js';
 import './track.js?v=0';
 import './ratings.js?v=0';
-import { CONFIG } from './config.js?v=20261224130616';
-import * as db from './db.js?v=20261224130616';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224130616';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224130616';
-import { mountBag } from './bag.js?v=20261224130616';
-import { getLang, setLang } from './lang.js?v=20261224130616';
-import { inStock, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224130616';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224130616';
-import { icon, catIcon } from './icons.js?v=20261224130616';
+import { CONFIG } from './config.js?v=20261224130932';
+import * as db from './db.js?v=20261224130932';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224130932';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224130932';
+import { mountBag } from './bag.js?v=20261224130932';
+import { getLang, setLang } from './lang.js?v=20261224130932';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224130932';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224130932';
+import { icon, catIcon } from './icons.js?v=20261224130932';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -156,10 +156,11 @@ export function flyToBag(src) {
   };
 }
 
-export function addProduct(id, qty = 1) {
+export function addProduct(id, qty = 1, variant = '') {
   const p = catalog.byId(id);
   if (!p || !inStock(p)) return false;
-  for (let i = 0; i < qty; i++) addToCart(p);
+  if (hasOptions(p) && !variant) { location.href = productUrl(id); return false; }
+  for (let i = 0; i < qty; i++) addToCart(p, variant);
   toast('Added to cart');
   return true;
 }
@@ -478,7 +479,7 @@ export function mountChrome({ page = '' } = {}) {
       <div class="wrap foot-grid">
         <div class="foot-brand">
           <a class="logo light" href="index.html">${LOGO_MARK}<span>${esc(CONFIG.siteName)}</span></a>
-          <p>Quality products, delivered to your door. Order online and pay when it arrives.</p>
+          <p>${esc(db.cachedSettings().footText || 'Quality products, delivered to your door. Order online and pay when it arrives.')}</p>
           <ul class="foot-contact" id="footContact"></ul>
           <div class="foot-social" id="footSocial"></div>
         </div>

@@ -1,13 +1,14 @@
 // দোকান, উইশলিস্ট, অ্যাকাউন্ট সব পাতায় একই পণ্যের কার্ড
-import { esc, num, money, BADGES } from './util.js?v=20261224130616';
-import { icon } from './icons.js?v=20261224130616';
-import { qtyOf } from './cart.js?v=20261224130616';
-import { CONFIG } from './config.js?v=20261224130616';
+import { esc, num, money, BADGES } from './util.js?v=20261224130932';
+import { icon } from './icons.js?v=20261224130932';
+import { qtyOf } from './cart.js?v=20261224130932';
+import { CONFIG } from './config.js?v=20261224130932';
 
 export const productUrl = (id) => 'product.html?id=' + encodeURIComponent(id);
 // No stock tracking: every listed product can be ordered
 // A product is sold out only when the admin turned on stock tracking for it and the count reached zero.
 export const inStock = (p) => !(p && p.trackStock && Number(p.stock) <= 0);
+export const hasOptions = (p) => Boolean(p && ((p.colors || []).length || (p.sizes || []).length));
 export const hasOffer = (p) => Number(p.oldPrice) > Number(p.price);
 export const discountPct = (p) => (hasOffer(p) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
 
@@ -15,6 +16,7 @@ export const discountPct = (p) => (hasOffer(p) ? Math.round(((p.oldPrice - p.pri
 export function actHtml(p, qty = 0) {
   const id = esc(p.id);
   if (!inStock(p)) return `<button class="btn card-add" type="button" disabled><span>Out of stock</span></button>`;
+  if (hasOptions(p)) return `<a class="btn card-add" href="${productUrl(p.id)}">${icon('cart', 18)}<span>Choose options</span></a>`;
   if (qty > 0)
     return `<div class="qty-step" role="group" aria-label="Quantity"><button type="button" data-dec="${id}" aria-label="Decrease">${icon('minus', 18)}</button><span>${num(qty)}</span><button type="button" data-inc="${id}" aria-label="Increase" >${icon('plus', 18)}</button></div>`;
   return `<button class="btn card-add" type="button" data-add="${id}">${icon('cart', 18)}<span>Add to Cart</span></button>`;

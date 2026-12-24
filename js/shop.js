@@ -1,9 +1,9 @@
-import { CONFIG } from './config.js?v=20261224130616';
-import * as db from './db.js?v=20261224130616';
-import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js?v=20261224130616';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224130616';
-import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224130616';
-import { icon, catIcon } from './icons.js?v=20261224130616';
+import { CONFIG } from './config.js?v=20261224130932';
+import * as db from './db.js?v=20261224130932';
+import { $, $$, esc, num, bn, money, debounce, matchesQuery } from './util.js?v=20261224130932';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, refreshMarks } from './common.js?v=20261224130932';
+import { cardHtml, hasOffer, inStock, discountPct, productUrl } from './ui.js?v=20261224130932';
+import { icon, catIcon } from './icons.js?v=20261224130932';
 
 mountChrome({ page: 'home' });
 hydrate();
@@ -20,7 +20,12 @@ let onlyOffer = false;
 let visible = PAGE;
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const categories = () => [...new Set(products.map((p) => p.category).filter(Boolean))];
+// Order and pictures come from Admin > Categories.
+const categories = () => {
+  const order = db.cachedSettings().categories || [];
+  const rank = (c) => (order.includes(c) ? order.indexOf(c) : order.length);
+  return [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) => rank(a) - rank(b));
+};
 
 /* ---------- ঠিকানার সাথে ফিল্টার মেলানো (রিফ্রেশ দিলেও একই জায়গায় থাকে) ---------- */
 function syncUrl() {
@@ -53,7 +58,7 @@ function readUrl() {
 }
 
 /* ---------- ক্যাটাগরি ---------- */
-const catPhoto = (c) => products.find((x) => x.category === c && x.image)?.image;
+const catPhoto = (c) => (db.cachedSettings().catImages || {})[c] || products.find((x) => x.category === c && x.image)?.image;
 
 function renderCats() {
   const cats = categories();
@@ -119,7 +124,7 @@ function renderGrid() {
     if (query && products.length) {
       const asked = query;
       clearTimeout(window.__miss);
-      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224130616').then((d) => d.logMiss(asked)); }, 2500);
+      window.__miss = setTimeout(() => { if (asked === query) import('./db.js?v=20261224130932').then((d) => d.logMiss(asked)); }, 2500);
     }
     $('#grid').innerHTML = products.length
       ? `<div class="empty-state"><div class="empty-ico">${icon('search', 38)}</div><p><strong>কিছু পাওয়া যায়নি</strong></p><p class="meta">ফিল্টার বদলে বা অন্য নাম লিখে খুঁজুন।</p><button class="btn ghost small" type="button" id="resetF2">সব ফিল্টার মুছুন</button></div>`
@@ -184,19 +189,32 @@ function renderRecent() {
 }
 
 /* ---------- ব্যানার: নিজে নিজে ঘোরে ---------- */
+// Banners saved in Admin > Site content replace the built-in slides.
+let bannerKey = '';
+function applyBanners() {
+  const list = (db.cachedSettings().banners || []).filter((b) => b && (b.image || b.title));
+  const key = JSON.stringify(list);
+  if (!list.length || key === bannerKey) return false;
+  bannerKey = key;
+  const link = (u) => (/^(https?:\/\/|[\w-]+\.html)/i.test(u || '') ? u : 'index.html#shop');
+  $('#track').innerHTML = list.map((b, i) => `<article class="slide s${(i % 4) + 1}${b.image && !b.title ? ' pic' : ''}">${b.title || b.text ? `<div class="slide-txt"><h2>${esc(b.title || '')}</h2><p>${esc(b.text || '')}</p><a class="btn light" href="${esc(link(b.link))}">${esc(b.button || 'দেখুন')}</a></div>` : ''}${b.image ? `<div class="slide-art"><a href="${esc(link(b.link))}"><img src="${esc(b.image)}" alt="${esc(b.title || 'অফার')}"></a></div>` : ''}</article>`).join('');
+  return true;
+}
 function initSlider() {
+  applyBanners();
   const box = $('#heroBox');
   const track = $('#track');
-  const slides = $$('.slide', track);
+  const slides = () => $$('.slide', track);
   const dots = $('#dots');
-  dots.innerHTML = slides.map((_, i) => `<button type="button" aria-label="অফার ${num(i + 1)}"><i></i></button>`).join('');
+  const paintDots = () => (dots.innerHTML = slides().map((_, i) => `<button type="button" aria-label="অফার ${num(i + 1)}"><i></i></button>`).join(''));
+  paintDots();
   let idx = 0;
   let timer = null;
   const DELAY = 5000;
   const width = () => track.clientWidth;
   const mark = () => $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', i === idx));
   const go = (i, smooth = true) => {
-    idx = (i + slides.length) % slides.length;
+    idx = (i + slides().length) % slides().length;
     track.scrollTo({ left: idx * width(), behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
     mark();
     box.style.setProperty('--tick', '0');
@@ -243,6 +261,13 @@ function initSlider() {
   addEventListener('resize', debounce(() => go(idx, false), 150));
   mark();
   play();
+  addEventListener('kk:settings', () => {
+    if (!applyBanners()) return;
+    idx = 0;
+    paintDots();
+    go(0, false);
+    renderCats();
+  });
 }
 
 /* ---------- নোটিশ: একটু পরপর বদলায় ---------- */

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>পাতা পাওয়া যায়নি</title>
+<style>body{font-family:sans-serif;text-align:center;padding:60px 20px}</style></head>
+<body>
+<h1>পাতাটি পাওয়া যায়নি</h1><p><a id="home" href="/">দোকানে যান</a></p>
+<script type="module">
+// Old links listed in Admin > Site content are sent to their new address.
+const base = location.hostname.endsWith('github.io') ? '/' + location.pathname.split('/')[1] + '/' : '/';
+document.getElementById('home').href = base;
+try {
+  const db = await import(base + 'js/db.js');
+  const s = await db.getSettings();
+  const clean = (x) => x.trim().replace(/^https?:\/\/[^/]+/, '').replace(/^\/+/, '');
+  const asked = decodeURIComponent(location.pathname + location.search).replace(base, '').replace(/^\/+/, '');
+  for (const line of String(s.redirects || '').split('\n')) {
+    const [from, to] = line.split('=>').map((x) => (x || '').trim());
+    if (from && to && clean(from) === asked) { location.replace(/^https?:\/\//.test(to) ? to : base + to.replace(/^\/+/, '')); break; }
+  }
+} catch { /* show the not found page */ }
+</script>
+</body>
+</html>
