@@ -5,7 +5,7 @@ let info = null;
 let asked = 0;
 const st = () => c.S.settings;
 
-async function call(path, method = 'GET', data) {
+export async function call(path, method = 'GET', data) {
   if (c.db.isDemo) throw new Error('This works on the live shop, not in demo mode.');
   const url = st().serverUrl;
   if (!url) throw new Error('The developer has not saved the server address yet.');

@@ -1,9 +1,9 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { addressProblems } from '../js/addresscheck.js?v=20261224190025';
-import { CONFIG } from '../js/config.js?v=20261224190025';
-import { IC } from './icons.js?v=20261224190025';
-import { profitOf } from './ops.js?v=20261224190025';
-import * as db from '../js/db.js?v=20261224190025';
+import { addressProblems } from '../js/addresscheck.js?v=20261224191241';
+import { CONFIG } from '../js/config.js?v=20261224191241';
+import { IC } from './icons.js?v=20261224191241';
+import { profitOf } from './ops.js?v=20261224191241';
+import * as db from '../js/db.js?v=20261224191241';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,7 +130,7 @@ const NAV = [
   ['', [['dashboard', 'Dashboard', 'home'], ['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['media', 'Media', 'image'], ['inventory', 'Inventory', 'wh']]],
   ['Customers', [['customers', 'Customers', 'users'], ['abandoned', 'Lost carts', 'cart'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'star'], ['searches', 'Search misses', 'searchx']]],
   ['Marketing', [['landings', 'Landing pages', 'page'], ['content', 'Site content', 'layout'], ['coupons', 'Coupons', 'gift']]],
-  ['Money', [['analytics', 'Analytics', 'chart'], ['finance', 'Profit and expenses', 'trend'], ['transactions', 'Transactions', 'receipt'], ['payments', 'Payment setup', 'card']]],
+  ['Money', [['analytics', 'Analytics', 'chart'], ['finance', 'Profit and expenses', 'trend'], ['transactions', 'Transactions', 'receipt'], ['gateway', 'My gateway', 'phone'], ['payments', 'Payment setup', 'card']]],
   ['System', [['staff', 'Staff', 'staff'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['trash', 'Trash', 'trash'], ['guide', 'Guide', 'help']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
@@ -143,7 +143,7 @@ const SUBS = {
   analytics: 'Sales, profit and growth for any period.', calls: 'Take orders over the phone and follow up.', transactions: 'Every payment, verified and reconciled.', inventory: 'Stock, suppliers, warehouses and purchases.',
   dashboard: 'Here is how your shop is doing.', orders: 'Confirm, ship and track every order.', products: 'Add, edit and hide what you sell.', categories: 'Group your products so customers find them.',
   coupons: 'Discount codes for your customers.', customers: 'People who ordered or created an account.', messages: 'Questions sent from the Help page.',
-  payments: 'How customers pay you.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
+  payments: 'How customers pay you.', gateway: 'Payments read from your own phones.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
 };
 const PERIODS = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All time']];
 let period = '30';
@@ -155,7 +155,7 @@ const ACTIONS = {
 };
 // What each staff role may open. The owner (no role) opens everything.
 const ROLES = {
-  manager: (k) => !['settings', 'integrations', 'payments', 'staff', 'trash'].includes(k),
+  manager: (k) => !['settings', 'integrations', 'payments', 'gateway', 'staff', 'trash'].includes(k),
   orders: (k) => ['dashboard', 'orders', 'calls', 'customers', 'abandoned', 'messages', 'guide'].includes(k),
   content: (k) => ['dashboard', 'products', 'categories', 'media', 'content', 'landings', 'reviews', 'searches', 'guide'].includes(k)
 };
@@ -666,7 +666,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224190025')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224191241')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -822,7 +822,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224190025')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224191241')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -835,7 +835,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224190025');
+    const { shrinkImage } = await import('../js/util.js?v=20261224191241');
     for (const f of picked) {
       try {
         let url = '';
@@ -966,16 +966,17 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224190025').then((m) => m.init(ctx));
-import('./calls.js?v=20261224190025').then((m) => m.init(ctx));
-import('./crm.js?v=20261224190025').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224190025').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224190025').then((m) => m.init(ctx));
-import('./connect.js?v=20261224190025').then((m) => m.init(ctx));
-import('./courier.js?v=20261224190025').then((m) => m.init(ctx));
-import('./ops.js?v=20261224190025').then((m) => m.init(ctx));
-import('./orderedit.js?v=20261224190025').then((m) => m.init(ctx));
-import('./hub.js?v=20261224190025').then((m) => m.init(ctx));
-import('./content.js?v=20261224190025').then((m) => m.init(ctx));
-import('./media.js?v=20261224190025').then((m) => m.init(ctx));
-import('./extra.js?v=20261224190025').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224191241').then((m) => m.init(ctx));
+import('./calls.js?v=20261224191241').then((m) => m.init(ctx));
+import('./crm.js?v=20261224191241').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224191241').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224191241').then((m) => m.init(ctx));
+import('./connect.js?v=20261224191241').then((m) => m.init(ctx));
+import('./courier.js?v=20261224191241').then((m) => m.init(ctx));
+import('./ops.js?v=20261224191241').then((m) => m.init(ctx));
+import('./orderedit.js?v=20261224191241').then((m) => m.init(ctx));
+import('./hub.js?v=20261224191241').then((m) => m.init(ctx));
+import('./content.js?v=20261224191241').then((m) => m.init(ctx));
+import('./media.js?v=20261224191241').then((m) => m.init(ctx));
+import('./extra.js?v=20261224191241').then((m) => m.init(ctx));
+import('./gateway.js?v=20261224191241').then((m) => m.init(ctx));

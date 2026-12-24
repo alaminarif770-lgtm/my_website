@@ -1,11 +1,11 @@
 // A page made for one ad: either one product with its order form, or a set of products. Set up in Admin > Landing pages.
-import { CONFIG } from './config.js?v=20261224190025';
-import * as db from './db.js?v=20261224190025';
-import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224190025';
-import { cardHtml, productUrl, inStock } from './ui.js?v=20261224190025';
-import { addToCart } from './cart.js?v=20261224190025';
-import { upazilaField, getUpazila } from './upazilas.js?v=20261224190025';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224190025';
+import { CONFIG } from './config.js?v=20261224191241';
+import * as db from './db.js?v=20261224191241';
+import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224191241';
+import { cardHtml, productUrl, inStock } from './ui.js?v=20261224191241';
+import { addToCart } from './cart.js?v=20261224191241';
+import { upazilaField, getUpazila } from './upazilas.js?v=20261224191241';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224191241';
 
 const box = $('#lp');
 const brand = () => {
@@ -38,7 +38,7 @@ async function start() {
   if (!page) return missing();
   const products = (await db.getProducts()).filter((x) => x.active !== false);
   document.title = `${page.title} | ${CONFIG.siteName}`;
-  import('./track.js?v=20261224190025').catch(() => {});
+  import('./track.js?v=20261224191241').catch(() => {});
 
   if (page.type === 'collection') {
     const list = (page.ids || []).map((id) => products.find((x) => x.id === id)).filter(Boolean);

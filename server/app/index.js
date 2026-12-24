@@ -6,6 +6,7 @@ import { telegramCreds, smsUrl, allow, orderText, telegram, sms, news, adminLink
 import { get } from './firestore.js';
 import { connect } from './connect.js';
 import { trackOrder } from './public.js';
+import * as gateway from './gateway.js';
 import { startPayment, paymentBack } from './pay.js';
 import { syncCouriers, startTracking } from './track.js';
 import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
@@ -63,6 +64,8 @@ async function alerts(req, path) {
     return news('cancel', `❌ Cancelled by the customer: order ${data.orderId}\n${o.name || ''} · ${o.phone || ''}\nTotal: Tk ${Number(o.total) || 0}`);
   }
   if (!data.orderId) return { code: 400, error: 'no order' };
+  // the money may have come before the order was placed
+  if (/^[\w-]{4,30}$/.test(data.orderId)) gateway.matchOrder(data.orderId).catch((e) => console.error('match', e.message));
   return telegram(orderText({ ...data, link: adminLink(req.headers.origin, data.page, data.orderId) }));
 }
 
@@ -107,6 +110,34 @@ http.createServer(async (req, res) => {
     } catch (e) {
       console.error('connect', e.message);
       return send(502, { ok: false, error: 'Could not reach the service. Try again.' });
+    }
+  }
+  // the payment phones: no browser, so no origin; each request is signed by the phone
+  const phone = req.method === 'POST' && /^\/sms-app\/(pair|push|ping)$/.exec(path);
+  if (phone) {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim();
+    const pairing = phone[1] === 'pair';
+    if (!allow(phone[1] + ' ' + ip, pairing ? 5 : 60) || !allow('phone ' + phone[1], pairing ? 20 : 300)) return send(429, { ok: false, error: 'too many' });
+    try {
+      let raw = '';
+      for await (const chunk of req) { raw += chunk; if (raw.length > 60000) return send(413, { ok: false, error: 'too big' }); }
+      let data = {};
+      if (pairing) { try { data = JSON.parse(raw) || {}; } catch { data = {}; } }
+      const { code, ...out } = pairing ? await gateway.pair(data) : await gateway[phone[1]](req.headers, raw);
+      return send(code, { ok: code === 200, ...out });
+    } catch (e) {
+      console.error('sms-app', e.message);
+      return send(502, { ok: false, error: 'Try again.' });
+    }
+  }
+  if (path.startsWith('/gateway/')) {
+    if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
+    try {
+      const { code, ...data } = await gateway.admin(req.method, path, req.method === 'POST' ? await body(req) : {}, new URL(req.url, 'http://x').searchParams);
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('gateway', e.message);
+      return send(502, { ok: false, error: 'Could not reach the database. Try again.' });
     }
   }
   if (req.method === 'POST' && path === '/track') {
@@ -180,3 +211,4 @@ http.createServer(async (req, res) => {
 }).listen(PORT, () => console.log('listening on', PORT));
 startBackups();
 startTracking();
+if (gateway) gateway.startGateway();
