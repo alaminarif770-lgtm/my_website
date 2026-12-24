@@ -1,9 +1,9 @@
 // Floating bag (item count + running total) and the slide-in "Shopping Cart" panel.
-import * as db from './db.js?v=20261224204722';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224204722';
-import { loadCart, splitKey, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261224204722';
-import { icon } from './icons.js?v=20261224204722';
-import { productUrl, inStock } from './ui.js?v=20261224204722';
+import * as db from './db.js?v=20261224211114';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224211114';
+import { loadCart, splitKey, cartCount, setQty, getCouponCode, setCouponCode, evalCoupon, addToCart } from './cart.js?v=20261224211114';
+import { icon } from './icons.js?v=20261224211114';
+import { productUrl, inStock } from './ui.js?v=20261224211114';
 
 let catalog = null;
 let coupons = [];
@@ -215,20 +215,28 @@ export function mountBag(ctx) {
 }
 
 
-/* Press and hold the floating bag for ~0.5 s, then drag it anywhere. Position is remembered. */
+/* Press and hold the floating bag for ~0.5 s, then drag it anywhere. Position is remembered as a share of the screen,
+   so a tab left at the right edge stays there when the screen gets wider or turns (desktop mode, rotation). */
 function enableDrag(fab) {
-  const KEY = 'kk_bagpos';
+  const KEY = 'kk_bagpos2'; // the old key held pixels, which landed mid-screen on a wider screen
   const clamp = (x, y) => [Math.min(Math.max(4, x), innerWidth - fab.offsetWidth - 4), Math.min(Math.max(60, y), innerHeight - fab.offsetHeight - 70)];
   const place = (x, y) => {
     [x, y] = clamp(x, y);
     fab.style.cssText += `;left:${x}px;top:${y}px;right:auto;border-radius:16px`;
   };
+  const room = () => [Math.max(1, innerWidth - fab.offsetWidth - 8), Math.max(1, innerHeight - fab.offsetHeight - 130)];
+  let saved = null;
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (p) place(p.x, p.y);
+    saved = JSON.parse(localStorage.getItem(KEY) || 'null');
   } catch {
     /* ignore */
   }
+  const restore = () => {
+    if (!saved) return;
+    const [w, h] = room();
+    place(4 + saved.x * w, 60 + saved.y * h);
+  };
+  restore();
   let timer;
   let on = false;
   let off = [0, 0];
@@ -257,8 +265,11 @@ function enableDrag(fab) {
       on = false;
       fab.classList.remove('dragging');
       try {
-        const r = fab.getBoundingClientRect();
-        localStorage.setItem(KEY, JSON.stringify({ x: r.left, y: r.top }));
+        const [w, h] = room();
+        const share = (v) => Math.min(1, Math.max(0, v));
+        // the inline left/top, not the on-screen box, which is slightly enlarged while dragging
+        saved = { x: share((parseFloat(fab.style.left) - 4) / w), y: share((parseFloat(fab.style.top) - 60) / h) };
+        localStorage.setItem(KEY, JSON.stringify(saved));
       } catch {
         /* ignore */
       }
@@ -274,8 +285,5 @@ function enableDrag(fab) {
       e.preventDefault();
     }
   }, true);
-  addEventListener('resize', () => {
-    const r = fab.getBoundingClientRect();
-    if (fab.style.left) place(r.left, r.top);
-  });
+  addEventListener('resize', restore);
 }
