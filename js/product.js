@@ -1,31 +1,30 @@
-import * as db from './db.js?v=20261224162055';
-import { CONFIG } from './config.js?v=20261224162055';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224162055';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224162055';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224162055';
-import * as reco from './reco.js?v=20261224162055';
-import { icon } from './icons.js?v=20261224162055';
+import * as db from './db.js?v=20261224162629';
+import { CONFIG } from './config.js?v=20261224162629';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224162629';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224162629';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224162629';
+import * as reco from './reco.js?v=20261224162629';
+import { icon } from './icons.js?v=20261224162629';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224162055');
+  const db = await import('./db.js?v=20261224162629');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
-  const sec = document.createElement('section');
-  sec.className = 'sec reviews';
+  const sec = document.createElement('details');
+  sec.className = 'reviews';
   sec.id = 'reviews';
   const one = list[0];
   const imgs = (r) => (r.images || []).length ? `<div class="rv-imgs">${r.images.map((s) => `<img src="${esc(s)}" alt="Photo from ${esc(r.name || 'a customer')}" loading="lazy">`).join('')}</div>` : '';
-  sec.innerHTML = `<div class="sec-head"><h2>Customer reviews${list.length ? ` <span class="meta">${avg.toFixed(1)} ★ · ${num(list.length)}</span>` : ''}</h2></div>
+  sec.innerHTML = `<summary><b class="em" aria-hidden="true">⭐</b><span>Verified customer reviews${list.length ? ` <small class="meta">${avg.toFixed(1)} ★ · ${num(list.length)}</small>` : ''}</span>${icon('down', 20)}</summary><div class="pd-panel">
     ${one ? `<article class="rv"><div class="rv-top"><b>${esc(one.name || 'Customer')}</b><span class="rv-stars" aria-label="${one.rating} out of 5">${stars(one.rating)}</span></div><p>${esc(one.text)}</p>${imgs(one)}${one.reply ? `<p class="rv-reply"><b>Shop reply:</b> ${esc(one.reply)}</p>` : ''}</article>` : '<p class="meta">No reviews yet. Be the first to share how you like it.</p>'}
     ${list.length > 1 ? `<a class="btn ghost small" href="reviews.html?id=${encodeURIComponent(p.id)}">See all ${num(list.length)} reviews</a>` : ''}
-    <div id="rvGate" class="rv-form"></div>`;
-  const after = host.querySelector('.pd-acc');
-  if (after) after.after(sec); else host.appendChild(sec);
+    <div id="rvGate" class="rv-form"></div></div>`;
+  (host.querySelector('.pd-acc') || host).appendChild(sec);
   const gate = $('#rvGate');
   const say = (t) => { gate.innerHTML = `<p class="meta">${t}</p>`; };
   db.onUser(async (u) => {
@@ -44,7 +43,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224162055');
+        const { shrinkImage } = await import('./util.js?v=20261224162629');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -99,16 +98,20 @@ function render(p) {
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a>${icon('right', 14)}${p.category ? `<a href="index.html?cat=${encodeURIComponent(p.category)}#shop">${esc(p.category)}</a>${icon('right', 14)}` : ''}<span aria-current="page">${esc(p.name)}</span></nav>
     <div class="pd-top">
       <div class="pd-gallery">
+        <div class="pd-rail">
+          <button class="pd-up" type="button" data-slide="-1" aria-label="Previous picture">${icon('down', 16)}</button>
+          <div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}${video ? `<button type="button" class="pd-vbtn" data-video aria-pressed="false" aria-label="Play video"><i aria-hidden="true">▶</i>Video</button>` : ''}</div>
+          <button class="pd-down" type="button" data-slide="1" aria-label="Next picture">${icon('down', 16)}</button>
+        </div>
         <div class="pd-main media-box" id="pdMain">
           <div class="pd-track" id="pdTrack" tabindex="0" aria-label="Product pictures, swipe left or right">${gallery.map((g, i) => `<button class="pd-slide" type="button" data-zoom="${i}" aria-label="Open picture ${num(i + 1)} full screen"><img src="${esc(g)}" alt="${esc(p.name)}" decoding="async" draggable="false" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
           ${gallery.length > 1 ? `<button class="pd-arrow prev" type="button" data-slide="-1" aria-label="Previous picture">${icon('left', 20)}</button><button class="pd-arrow next" type="button" data-slide="1" aria-label="Next picture">${icon('right', 20)}</button>` : ''}
           ${video ? `<video class="pd-video" id="pdVideo" data-src="${esc(video)}" controls playsinline hidden></video>` : ''}
           ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
           ${ok ? '' : '<span class="soldmark">Out of stock</span>'}
-          <span class="zoom-hint">${icon('plus', 16)} Tap to zoom</span>
+          <span class="zoom-hint">${icon('search', 15)} Click to zoom</span>
           ${gallery.length > 1 ? `<span class="gdots" id="gdots">${gallery.map((_, i) => `<i ${i === 0 ? 'class="on"' : ''}></i>`).join('')}</span>` : ''}
         </div>
-        ${gallery.length > 1 || video ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}${video ? `<button type="button" class="pd-vbtn" data-video aria-pressed="false" aria-label="Play video"><i aria-hidden="true">▶</i>Video</button>` : ''}</div>` : ''}
       </div>
 
       <div class="pd-info">
@@ -136,12 +139,12 @@ function render(p) {
     </div>
 
     <section class="pd-acc" aria-label="Details">
-      <details open>
-        <summary>${icon('package', 20)}<span>Product details</span>${icon('down', 20)}</summary>
+      <details>
+        <summary><b class="em" aria-hidden="true">📦</b><span>Product details</span>${icon('down', 20)}</summary>
         <div class="pd-panel"><p>${esc(p.description || 'More details will be added soon.')}</p>${specsHtml(p)}</div>
       </details>
       <details>
-        <summary>${icon('truck', 20)}<span>Delivery &amp; return</span>${icon('down', 20)}</summary>
+        <summary><b class="em" aria-hidden="true">🔄</b><span>Delivery &amp; returns</span>${icon('down', 20)}</summary>
         <div class="pd-panel">
           <ul class="plain-list">
             ${(db.cachedSettings().deliveryInfo || '').trim() ? db.cachedSettings().deliveryInfo.split('\n').filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join('') : `<li>After confirmation, orders usually arrive in 1–2 days inside Dhaka and 3–5 days outside Dhaka.</li>
@@ -167,6 +170,7 @@ function render(p) {
       <div class="vw-stage" id="vwStage"><img id="vwImg" alt="${esc(p.name)}" draggable="false"></div>
       <button class="vw-nav prev" type="button" data-vw="prev" aria-label="Previous image">${icon('left', 26)}</button>
       <button class="vw-nav next" type="button" data-vw="next" aria-label="Next image">${icon('right', 26)}</button>
+      <div class="vw-thumbs">${gallery.length > 1 ? gallery.map((g, i) => `<button type="button" data-vw="pick" data-i="${i}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" loading="lazy"></button>`).join('') : ''}</div>
     </div>`;
 
   const bar = $('#pdBar');
@@ -247,6 +251,7 @@ function vwShow(i) {
   $('#vwImg').src = gallery[gi];
   $('#vwCount').textContent = `${num(gi + 1)} / ${num(gallery.length)}`;
   $('#viewer').classList.toggle('single', gallery.length < 2);
+  $$('.vw-thumbs button').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.i) === gi)));
   vw.scale = 1;
   vw.x = vw.y = 0;
   vwApply();
@@ -342,6 +347,7 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.vw) {
     const a = t.dataset.vw;
     if (a === 'close') vwClose();
+    else if (a === 'pick') vwShow(Number(t.dataset.i));
     else if (a === 'in') vwZoom(0.5);
     else if (a === 'out') vwZoom(-0.5);
     else if (a === 'next') vwShow(gi + 1);

@@ -12,6 +12,7 @@ def stamp_html(s):
 def stamp_js(s):
     s = re.sub(r"""(from\s+['"]\./[^'"?]+\.js)(?:\?v=\w+)?(['"])""", rf'\1?v={V}\2', s)
     s = re.sub(r"""(import\(\s*['"]\./[^'"?]+\.js)(?:\?v=\w+)?(['"])""", rf'\1?v={V}\2', s)
+    s = re.sub(r"""(?m)^(import\s+['"]\./[^'"?]+\.js)(?:\?v=\w+)?(['"])""", rf'\1?v={V}\2', s)
     return s
 
 for f in glob.glob('*.html'):

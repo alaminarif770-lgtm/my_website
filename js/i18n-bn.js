@@ -134,6 +134,9 @@ Zoom out|জুম আউট
 Close|বন্ধ করুন
 Product details|পণ্যের বিবরণ
 Delivery & return|ডেলিভারি ও রিটার্ন
+Delivery & returns|ডেলিভারি ও রিটার্ন
+Click to zoom|জুম করতে চাপুন
+Verified customer reviews|যাচাই করা ক্রেতার রিভিউ
 Delivery &amp; return|ডেলিভারি ও রিটার্ন
 More details will be added soon.|বিস্তারিত শীঘ্রই যোগ হবে।
 Category|ক্যাটাগরি
