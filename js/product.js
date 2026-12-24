@@ -1,17 +1,17 @@
-import * as db from './db.js?v=20261224161547';
-import { CONFIG } from './config.js?v=20261224161547';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224161547';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224161547';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224161547';
-import * as reco from './reco.js?v=20261224161547';
-import { icon } from './icons.js?v=20261224161547';
+import * as db from './db.js?v=20261224162055';
+import { CONFIG } from './config.js?v=20261224162055';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224162055';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224162055';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224162055';
+import * as reco from './reco.js?v=20261224162055';
+import { icon } from './icons.js?v=20261224162055';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224161547');
+  const db = await import('./db.js?v=20261224162055');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -44,7 +44,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224161547');
+        const { shrinkImage } = await import('./util.js?v=20261224162055');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -91,6 +91,7 @@ function render(p) {
   gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image];
   gi = 0;
   document.title = p.seoTitle || `${p.name} | ${CONFIG.siteName}`;
+  const video = /^https:\/\/\S+\.(mp4|webm)$/i.test(p.video || '') ? p.video : '';
   const rel = reco.similar(p, catalog.list, 4);
   const save = hasOffer(p) ? p.oldPrice - p.price : 0;
 
@@ -101,13 +102,13 @@ function render(p) {
         <div class="pd-main media-box" id="pdMain">
           <div class="pd-track" id="pdTrack" tabindex="0" aria-label="Product pictures, swipe left or right">${gallery.map((g, i) => `<button class="pd-slide" type="button" data-zoom="${i}" aria-label="Open picture ${num(i + 1)} full screen"><img src="${esc(g)}" alt="${esc(p.name)}" decoding="async" draggable="false" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
           ${gallery.length > 1 ? `<button class="pd-arrow prev" type="button" data-slide="-1" aria-label="Previous picture">${icon('left', 20)}</button><button class="pd-arrow next" type="button" data-slide="1" aria-label="Next picture">${icon('right', 20)}</button>` : ''}
+          ${video ? `<video class="pd-video" id="pdVideo" data-src="${esc(video)}" controls playsinline hidden></video>` : ''}
           ${hasOffer(p) && ok ? `<span class="off">−${num(discountPct(p))}%</span>` : ''}
           ${ok ? '' : '<span class="soldmark">Out of stock</span>'}
           <span class="zoom-hint">${icon('plus', 16)} Tap to zoom</span>
           ${gallery.length > 1 ? `<span class="gdots" id="gdots">${gallery.map((_, i) => `<i ${i === 0 ? 'class="on"' : ''}></i>`).join('')}</span>` : ''}
         </div>
-        ${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}</div>` : ''}
-        ${/^https:\/\/\S+\.(mp4|webm)$/i.test(p.video || '') ? `<video class="pd-video" src="${esc(p.video)}" controls preload="metadata" playsinline style="width:100%;margin-top:12px;max-height:480px;background:#000"></video>` : ''}
+        ${gallery.length > 1 || video ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}${video ? `<button type="button" class="pd-vbtn" data-video aria-pressed="false" aria-label="Play video"><i aria-hidden="true">▶</i>Video</button>` : ''}</div>` : ''}
       </div>
 
       <div class="pd-info">
@@ -193,7 +194,20 @@ function render(p) {
   bindSwipe();
 }
 
+function showVideo(on) {
+  const v = $('#pdVideo');
+  if (!v) return;
+  if (on) {
+    if (!v.src) v.src = v.dataset.src;
+    v.play().catch(() => {});
+    $$('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  } else v.pause();
+  v.hidden = !on;
+  $('[data-video]')?.setAttribute('aria-pressed', String(on));
+}
+
 function show(i) {
+  showVideo(false);
   gi = (i + gallery.length) % gallery.length;
   const tr = $('#pdTrack');
   if (tr) tr.scrollTo({ left: tr.clientWidth * gi, behavior: 'smooth' });
@@ -356,6 +370,8 @@ document.addEventListener('click', async (e) => {
     } catch {
       /* cancelled */
     }
+  } else if (t.hasAttribute('data-video')) {
+    showVideo(true);
   } else if (t.dataset.thumb !== undefined && t.hasAttribute('data-thumb')) {
     show(Number(t.dataset.thumb));
   } else if (t.dataset.slide) {
