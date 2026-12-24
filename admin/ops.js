@@ -23,16 +23,25 @@ export function risk(phone) {
 }
 const RISK = { safe: ['delivered', 'Safe'], warn: ['pending', 'Careful'], high: ['cancelled', 'High risk'], blocked: ['cancelled', 'Blocked'], new: ['new', 'No history'] };
 
-/* ---------- order sheet extras: risk, profit, notes, timeline, invoice, block ---------- */
+/* ---------- customer risk: first thing in an order, readable at a glance ---------- */
+const VERDICT = { safe: 'Most orders were received.', warn: 'Call and check before confirming.', high: 'Many orders failed. Ask for advance payment or do not send.', blocked: 'You blocked this number.', new: 'No finished order yet. Call to confirm.' };
+function riskBox(o) {
+  const { esc } = c;
+  const r = risk(o.phone), [, lbl] = RISK[r.level];
+  return `<div class="card risk ${r.level}"><div class="risk-top"><div class="risk-num">${r.rate === null ? '–' : r.rate + '%'}</div><div><small>Customer risk</small><b>${lbl}</b></div></div>
+    <div class="risk-bar"><i style="width:${r.rate ?? 0}%"></i></div>
+    <div class="risk-stats"><div><b>${r.n}</b><span>Orders</span></div><div><b class="ok">${r.ok}</b><span>Delivered</span></div><div><b class="no">${r.bad}</b><span>Failed</span></div></div>
+    <p>${VERDICT[r.level]} <span class="muted">From your shop's orders only.</span></p>
+    <button class="btn sm danger" data-act="ops-block" data-p="${esc(norm(o.phone))}">${r.level === 'blocked' ? 'Unblock this number' : 'Block this number'}</button></div>`;
+}
+
+/* ---------- order sheet extras: profit, notes, timeline, invoice ---------- */
 function orderBox(o) {
   const { esc, money, when } = c;
-  const r = risk(o.phone), [cls, lbl] = RISK[r.level];
   const p = profitOf(o);
   const tl = (o.timeline || []).slice().reverse();
   const notes = (o.notes || []).slice().reverse();
-  return `<div class="card"><h2>Customer risk <span class="pill ${cls}">${lbl}</span></h2><p class="muted" style="margin:0 0 8px">${r.n ? `${r.n} order${r.n > 1 ? 's' : ''} from this number: ${r.ok} delivered, ${r.bad} cancelled or returned${r.rate !== null ? ` (${r.rate}% success)` : ''}. Based on your own orders only.` : 'First order from this number.'}</p>
-    <div class="actions"><button class="btn sm danger" data-act="ops-block" data-p="${esc(norm(o.phone))}">${r.level === 'blocked' ? 'Unblock this number' : 'Block this number'}</button></div></div>
-  <div class="card"><h2>Profit on this order <span class="muted">${money(p)}</span></h2>
+  return `<div class="card"><h2>Profit on this order <span class="muted">${money(p)}</span></h2>
     <dl class="kv"><dt>Customer paid</dt><dd>${money(o.total)}</dd><dt>Buying price</dt><dd>− ${money(cogs(o))}</dd><dt>Courier cost</dt><dd>− ${money(o.courierCost || 0)}</dd><dt>Packaging</dt><dd>− ${money(o.packingCost || 0)}</dd><dt><b>Profit</b></dt><dd><b style="color:${p < 0 ? 'var(--bad)' : 'var(--ok)'}">${money(p)}</b></dd></dl>
     ${missingCost(o) ? '<p class="muted">Some products have no buying price, so profit looks higher than it is. Add buying prices in Products.</p>' : ''}
     <form id="costForm" data-id="${esc(o.orderId)}" class="row2"><label class="fld"><span>Courier cost (Tk)</span><input name="cc" type="number" min="0" value="${esc(o.courierCost || '')}"></label><label class="fld"><span>Packaging (Tk)</span><input name="pc" type="number" min="0" value="${esc(o.packingCost || '')}"></label><button class="btn sm" type="submit" style="grid-column:1/-1">Save costs</button></form></div>
@@ -112,6 +121,7 @@ export function init(ctx) {
   c.X.load.push(['expenses', () => c.db.colList('expenses')], ['abandoned', () => c.db.colList('abandoned')], ['trash', () => c.db.colList('trash')]);
   if (c.S.loaded) setTimeout(() => c.loadAll(), 0);
   c.X.views.finance = finance; c.X.views.abandoned = abandoned; c.X.views.trash = trash;
+  c.X.orderTop.push(riskBox);
   c.X.orderExtra.unshift(orderBox);
   c.X.beforeDelete = async (o) => { if (o) { const id = await c.db.colSave('trash', o.orderId, { ...o, deletedAt: Date.now() }); c.S.trash.unshift({ ...o, id, deletedAt: Date.now() }); } };
   const prev = c.X.onStatus;
