@@ -17,6 +17,7 @@ const month = (ms) => new Date(ms + 6 * 36e5).toISOString().slice(0, 7);
 let line = Promise.resolve();
 const queued = (fn) => { const run = line.then(fn, fn); line = run.catch(() => {}); return run; };
 
+const shopName = async () => text((await get('settings/site').catch(() => null))?.siteName, 60);
 const devices = async () => structuredClone((await read('sms_devices')) || { list: [] });
 const index = async () => structuredClone((await read('sms_index')) || { months: {} });
 const partName = (m, n) => `sms_${m}_${n}`;
@@ -118,7 +119,7 @@ export const pair = (body) => queued(async () => {
   d.model = text(body.model, 60);
   d.lastSeen = Date.now();
   await write('sms_devices', store);
-  return { code: 200, deviceId: d.id, secret: d.secret, name: d.name, wallets: d.wallets, serverTime: Date.now() };
+  return { code: 200, shop: await shopName(), deviceId: d.id, secret: d.secret, name: d.name, wallets: d.wallets, serverTime: Date.now() };
 });
 
 // The request is signed with the secret only this phone and the server know.
@@ -174,15 +175,17 @@ let rematched = 0;
 export const ping = (headers, raw) => queued(async () => {
   const { d, store, ...refused } = await who(headers, raw);
   if (!d) return refused;
-  d.lastSeen = Date.now();
-  await write('sms_devices', store);
+  if (!(Date.now() - d.lastSeen < 4 * 60000)) {
+    d.lastSeen = Date.now();
+    await write('sms_devices', store);
+  }
   if (Date.now() - rematched > 2 * 60000) { rematched = Date.now(); await rematch().catch((e) => console.error('rematch', e.message)); }
   const recent = [];
   await eachPart(month(Date.now() - 40 * 864e5), (part) => {
     recent.push(...part.list.filter((r) => r.device === d.id && r.type === 'in').reverse());
     return recent.length >= 30;
   });
-  return { code: 200, name: d.name, wallets: d.wallets, serverTime: Date.now(),
+  return { code: 200, shop: await shopName(), name: d.name, wallets: d.wallets, serverTime: Date.now(),
     recent: recent.sort((a, b) => b.at - a.at).slice(0, 30).map(({ wallet, amount, trx, from, at, state, orderId }) => ({ wallet, amount, trx, from, at, state, orderId })) };
 });
 
