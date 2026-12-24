@@ -5616,30 +5616,12 @@ input, select, textarea { transition: border-color .15s; }
 :root { --ease: cubic-bezier(.22, .8, .24, 1); }
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 a, button, input, select, textarea, label { touch-action: manipulation; }
-@view-transition { navigation: auto; }
-::view-transition-old(root) { animation: vtOut .16s ease both; }
-::view-transition-new(root) { animation: vtIn .32s var(--ease) both; }
-@keyframes vtOut { to { opacity: 0; } }
-@keyframes vtIn { from { opacity: 0; transform: translateY(6px); } }
-main { animation: pageIn .35s var(--ease) backwards; } /* opacity only: a transform here would trap position:fixed children (full-screen viewer) */
-@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
-img { transition: opacity .45s var(--ease), filter .45s var(--ease); }
-img.ld { opacity: 0; filter: blur(8px); }
 .card, .cat-tile, .deal { transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
 .card:active, .cat-tile:active, .deal:active { transform: scale(.975); }
 .btn, button { transition: transform .15s var(--ease), background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
 .btn:active, button:active { transform: scale(.97); }
-.grid > .card, .products > .card { animation: cardIn .5s var(--ease) both; }
-.grid > .card:nth-child(2), .products > .card:nth-child(2) { animation-delay: .05s; }
-.grid > .card:nth-child(3), .products > .card:nth-child(3) { animation-delay: .1s; }
-.grid > .card:nth-child(4), .products > .card:nth-child(4) { animation-delay: .15s; }
-.grid > .card:nth-child(n+5), .products > .card:nth-child(n+5) { animation-delay: .2s; }
-@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  main, .grid > .card, .products > .card { animation: none !important; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-  img { transition: none; }
 }
 
 /* v19: card grows a little under finger or mouse */
@@ -5957,10 +5939,3 @@ body.search-open #chromeTop { z-index: 80; }
 .a2hs .btn { flex: none; }
 .a2hs-x { flex: none; border: 0; background: none; font-size: 22px; line-height: 1; padding: 4px; cursor: pointer; color: inherit; }
 @media (min-width: 761px) { .a2hs { bottom: 20px; left: 20px; right: auto; margin: 0; width: 380px; } }
-
-/* the header stays still while one page fades into the next */
-#chromeTop { view-transition-name: chrome; }
-::view-transition-old(chrome) { display: none; }
-::view-transition-new(chrome) { animation: none; }
-/* the logo is on every page: no blur-to-sharp effect there */
-#chromeTop img, #chromeTop img.ld { opacity: 1; filter: none; transition: none; }

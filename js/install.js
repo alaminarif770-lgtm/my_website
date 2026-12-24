@@ -1,6 +1,6 @@
 // Lets a visitor put the shop on the home screen (a web app: no file to download, updates by itself).
-import { CONFIG } from './config.js?v=20261224211857';
-import { $, esc } from './util.js?v=20261224211857';
+import { CONFIG } from './config.js?v=20261224212550';
+import { $, esc } from './util.js?v=20261224212550';
 
 const LATER = 'kk_install_later';
 let offer = null;
