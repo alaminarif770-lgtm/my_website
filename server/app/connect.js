@@ -83,7 +83,7 @@ async function bookSteadfast(o) {
 export async function connect(method, path, body) {
   if (method === 'GET' && path === '/config') return status();
   if (method === 'POST' && path === '/courier/steadfast') return bookSteadfast(body);
-  if (method === 'POST' && path === '/fraud/check') return checkPhone(body.phone, !!body.fresh, body.orderId);
+  if (method === 'POST' && path === '/fraud/check') return checkPhone(body.phone, !!body.fresh, body.orderId, !!body.peek);
   if (method === 'POST' && path === '/config/sms/test') return sms({ phone: body.phone, message: 'Test message from your shop.' });
   if (!vaultReady) return bad('The developer has not set up the server key (FIREBASE_SERVICE_ACCOUNT) yet.', 503);
   if (method === 'POST' && path === '/config/telegram') return tgStart(body);

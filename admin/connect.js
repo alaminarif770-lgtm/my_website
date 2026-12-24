@@ -51,7 +51,7 @@ function telegramCard() {
 const SERVICES = { bdcourier: ['BD Courier', 'https://api.bdcourier.com/courier-check'], fraudbd: ['FraudBD', 'https://fraudbd.com/api/check-courier-info'], other: ['Other', ''] };
 function fraudCard() {
   const x = info?.fraud || {}, now = x.provider || 'bdcourier';
-  return card('Fraud check (all couriers)', 'fraud', `<p class="muted">Open an account at a fraud check service, copy your API key and paste it here. Every order will then show how often this number received parcels from all couriers. The customer's phone number is sent to that service.</p>
+  return card('Fraud check (all couriers)', 'fraud', `<p class="muted">Open an account at a fraud check service, copy your API key and paste it here. Every order then gets a Check button that shows how often this number received parcels from all couriers. The customer's phone number is sent to that service.</p>
   <form id="cnFraud"><label class="fld"><span>Service</span><select name="provider" id="cnFraudP">${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label>
   ${input('API address', 'url', 'url', `value="${c.esc(x.url || SERVICES[now][1])}" placeholder="https://…" required`)}${input('API key', 'apiKey', 'password')}
   <div class="actions"><button class="btn primary" type="submit">Save</button>${off('fraud')}</div></form>
@@ -64,20 +64,23 @@ function fraudBox(o) {
   if (c.db.isDemo || !st().serverUrl) return '';
   const phone = String(o.phone || '').replace(/\D/g, '').replace(/^88/, '');
   const id = String(o.orderId || '');
-  setTimeout(() => loadFraud(id, phone), 0);
-  return `<div class="card risk new" data-fraud="${c.esc(id)}"><p class="muted">Checking all couriers…</p></div>`;
+  setTimeout(() => loadFraud(id, phone, 'peek'), 0);
+  return `<div class="card risk new" data-fraud="${c.esc(id)}"><p class="muted">All couriers…</p></div>`;
 }
-async function loadFraud(id, phone, fresh) {
-  const key = id + ' ' + phone;
-  // one request per order, even when the sheet is redrawn while it is still running
-  if (fresh || !checks.has(key)) checks.set(key, call('/fraud/check', 'POST', { orderId: id, phone, fresh: !!fresh }).catch((e) => { checks.delete(key); return { error: e.message }; }));
+// Opening an order only shows a saved result. A search is spent only when the owner taps the button.
+async function loadFraud(id, phone, mode) {
+  const key = id + ' ' + phone + ' ' + mode;
+  // one request at a time, even when the sheet is redrawn while it is still running
+  if (!checks.has(key)) checks.set(key, call('/fraud/check', 'POST', { orderId: id, phone, peek: mode === 'peek', fresh: mode === 'fresh' }).catch((e) => ({ error: e.message })).finally(() => checks.delete(key)));
   const r = await checks.get(key);
   document.querySelectorAll(`[data-fraud="${CSS.escape(id)}"]`).forEach((el) => paintFraud(el, id, phone, r));
 }
 function paintFraud(el, id, phone, r) {
-  const again = `<button class="btn sm" data-act="cn-fraud" data-id="${c.esc(id)}" data-p="${c.esc(phone)}">Check again</button>`;
+  const button = (mode, text, cls = '') => `<button class="btn sm ${cls}" data-act="cn-fraud" data-mode="${mode}" data-id="${c.esc(id)}" data-p="${c.esc(phone)}">${text}</button>`;
+  const again = button('fresh', 'Check again');
   if (r.set === false) { el.remove(); return; }
-  if (r.error) { el.className = 'card risk new'; el.innerHTML = `<small class="muted">All couriers</small><p>${c.esc(r.error)}</p>${again}`; return; }
+  if (r.none) { el.className = 'card risk new'; el.innerHTML = `<small class="muted">All couriers</small><p>Not checked yet. One check uses one search from your daily limit.</p>${button('check', 'Check', 'primary')}`; return; }
+  if (r.error) { el.className = 'card risk new'; el.innerHTML = `<small class="muted">All couriers</small><p>${c.esc(r.error)}</p>${button('check', 'Try again')}`; return; }
   const level = r.rate === null ? 'new' : r.rate >= 70 ? 'safe' : r.rate >= 40 ? 'warn' : 'high';
   const word = { new: 'No history', safe: 'Safe', warn: 'Careful', high: 'High risk' }[level];
   el.className = 'card risk ' + level;
@@ -113,7 +116,7 @@ export function init(ctx) {
   c.X.extra.integrations_fraud = fraudCard;
   c.X.extra.integrations_c = smsCard;
   c.X.orderTop.push(fraudBox);
-  c.X.acts['cn-fraud'] = async (el) => { c.busy(el, true); await loadFraud(el.dataset.id, el.dataset.p, true); };
+  c.X.acts['cn-fraud'] = async (el) => { c.busy(el, true); await loadFraud(el.dataset.id, el.dataset.p, el.dataset.mode); };
   c.X.extra.integrations_courier = courierCards;
   const run = async (btn, job, done) => {
     c.busy(btn, true);
@@ -133,7 +136,6 @@ export function init(ctx) {
   c.X.forms.cnFraud = async (form, btn) => {
     if (!(await run(btn, () => call('/config/fraud', 'POST', Object.fromEntries(new FormData(form))), 'Saved and locked'))) return;
     form.elements.apiKey.value = '';
-    checks.clear();
     refresh(true);
   };
   c.X.forms.cnFraudTest = async (form, btn) => {

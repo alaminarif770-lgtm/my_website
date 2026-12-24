@@ -58,7 +58,8 @@ export function parse(j) {
   return { ...all, rate: all.total ? Math.round((all.ok / all.total) * 100) : null, couriers: couriers.slice(0, 10), reports };
 }
 
-export async function checkPhone(raw, fresh, orderId) {
+// peek: only show what is already saved, never spend a search
+export async function checkPhone(raw, fresh, orderId, peek) {
   const k = vaultReady ? await read('fraud') : null;
   if (!k) return { code: 200, set: false };
   const phone = String(raw || '').replace(/\D/g, '').replace(/^88/, '');
@@ -70,6 +71,7 @@ export async function checkPhone(raw, fresh, orderId) {
     if (id) await write('fraudres_' + id, { phone, value, at }).catch((e) => console.error('fraud save', e.message));
     return { code: 200, set: true, ...value, at };
   };
+  if (peek) return { code: 200, set: true, none: true };
   const hit = cache.get(phone);
   if (hit && !fresh && Date.now() - hit.at < 6 * 3600000) return keep(hit.value, hit.at);
   const p = PROVIDERS[k.provider] || PROVIDERS.other;
