@@ -14,11 +14,13 @@ const card = (title, body) => `<section class="card"><h2>${title}</h2><div style
 const banners = () => st().banners || [];
 function content() {
   const s = st(), pages = s.pages || {};
-  return card('Home page banners', `<p class="muted">With no banner here the shop shows its starting banners. Wide pictures look best.</p>
+  const brand = (k, title, hint) => `<div class="fld"><span>${title}</span>${s[k] ? `<img src="${e(s[k])}" alt="" style="max-height:64px;max-width:min(220px,100%);object-fit:contain;justify-self:start;border:1px solid var(--line);border-radius:10px;padding:6px">` : ''}<div class="actions"><label class="btn sm" style="cursor:pointer">${s[k] ? 'Change' : 'Upload'}<input type="file" accept="image/*" class="brandpic" data-k="${k}" hidden></label>${s[k] ? `<button type="button" class="btn sm danger" data-act="brand-del" data-k="${k}">Remove</button>` : ''}</div><small>${hint}</small></div>`;
+  return card('Shop name, logo and icon', `<form id="brandForm">${fld('Shop name', 'siteName', s.siteName, `placeholder="${e(c.CONFIG.siteName)}" maxlength="30"`)}<button class="btn primary" type="submit" style="margin-bottom:18px">Save name</button></form>
+      <div style="display:grid;gap:18px">${brand('logo', 'Logo', 'Shown at the top of the shop in place of the name. A wide picture with a clear background looks best.')}${brand('favicon', 'Icon', 'The small square picture on the browser tab.')}</div>`)
+    + card('Home page banners', `<p class="muted">With no banner here the shop shows its starting banners. Wide pictures look best.</p>
     ${banners().map((b, i) => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">${b.image ? `<img src="${e(b.image)}" alt="" style="width:72px;height:44px;object-fit:cover">` : ''}<b style="flex:1;min-width:0">${e(b.title || 'Picture only')}</b><button class="btn sm" data-act="bn-edit" data-i="${i}">Edit</button><button class="btn sm danger" data-act="bn-del" data-i="${i}">Delete</button></div>`).join('')}
     <div class="actions"><button class="btn primary" data-act="bn-edit" data-i="">+ Add banner</button></div>`)
-    + card('Shop name and texts', `<form id="siteForm">${fld('Shop name', 'siteName', s.siteName, `placeholder="${e(c.CONFIG.siteName)}" maxlength="30"`)}
-      ${area('Footer text', 'footText', s.footText, '', 2)}
+    + card('Shop texts', `<form id="siteForm">${area('Footer text', 'footText', s.footText, '', 2)}
       ${area('Delivery and return lines on the product page', 'deliveryInfo', s.deliveryInfo, 'One line each. Empty keeps the starting text.')}
       ${[['terms', 'Terms and Conditions'], ['privacy', 'Privacy Policy'], ['shipping', 'Shipping Policy'], ['return', 'Return and Refund Policy']].map(([k, l]) => `<details><summary>${l}</summary>${area(l, 'pg_' + k, pages[k], 'Empty keeps the starting text. Start a heading line with ## ', 8)}</details>`).join('')}
       <button class="btn primary" type="submit">Save texts</button></form>`)
@@ -105,6 +107,27 @@ const GUIDE = [
 ];
 const guide = () => card('How to use this panel', GUIDE.map(([t, d], i) => `<details${i ? '' : ' open'}><summary><b>${t}</b></summary><p class="muted">${d}</p></details>`).join(''));
 
+// Small PNG (keeps a clear background), stored with the settings. An icon is made square.
+async function brandImage(file, square) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    let w = square ? 128 : 420;
+    for (;;) {
+      const cv = document.createElement('canvas'), k = Math.min(1, w / img.width, (square ? w : w / 3) / img.height);
+      cv.width = square ? w : Math.max(1, Math.round(img.width * k));
+      cv.height = square ? w : Math.max(1, Math.round(img.height * k));
+      const s = square ? Math.min(w / img.width, w / img.height) : k;
+      cv.getContext('2d').drawImage(img, (cv.width - img.width * s) / 2, (cv.height - img.height * s) / 2, img.width * s, img.height * s);
+      const out = cv.toDataURL('image/png');
+      if (out.length < 90000 || w < 100) return out;
+      w = Math.round(w * 0.8);
+    }
+  } finally { URL.revokeObjectURL(url); }
+}
+
 export function init(ctx) {
   c = ctx;
   Object.assign(c.X.views, { content, landings, guide, staff });
@@ -143,9 +166,21 @@ export function init(ctx) {
   c.X.forms.siteForm = async (form, btn) => {
     const v = obj(form);
     c.busy(btn, true);
-    await save({ siteName: v.siteName, footText: v.footText, deliveryInfo: v.deliveryInfo, pages: { terms: v.pg_terms, privacy: v.pg_privacy, shipping: v.pg_shipping, return: v.pg_return } });
+    await save({ footText: v.footText, deliveryInfo: v.deliveryInfo, pages: { terms: v.pg_terms, privacy: v.pg_privacy, shipping: v.pg_shipping, return: v.pg_return } });
     c.toast('Saved'); c.render();
   };
+  c.X.forms.brandForm = async (form, btn) => { c.busy(btn, true); await save({ siteName: obj(form).siteName }); c.toast('Name saved'); c.render(); };
+  c.X.acts['brand-del'] = async (el) => { await save({ [el.dataset.k]: '' }); c.toast('Removed'); c.render(); };
+  document.addEventListener('change', async (ev) => {
+    const t = ev.target;
+    if (!t.classList.contains('brandpic') || !t.files[0]) return;
+    const k = t.dataset.k, file = t.files[0];
+    t.value = '';
+    try {
+      await save({ [k]: await brandImage(file, k === 'favicon') });
+      c.toast('Saved'); c.render();
+    } catch { c.toast('Could not use that picture. Try a PNG or JPG.', true); }
+  });
   c.X.forms.toolsForm = async (form, btn) => { const v = obj(form); c.busy(btn, true); await save({ synonyms: v.synonyms, redirects: v.redirects, orderLimit: Number(v.orderLimit) || 0 }); c.toast('Saved'); c.render(); };
   c.X.forms.bannerForm = async (form, btn) => {
     const v = obj(form);
@@ -174,7 +209,7 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224134938'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224135419'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }

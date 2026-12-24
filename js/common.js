@@ -2,15 +2,15 @@
 import './i18n.js';
 import './track.js?v=0';
 import './ratings.js?v=0';
-import { CONFIG } from './config.js?v=20261224134938';
-import * as db from './db.js?v=20261224134938';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224134938';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224134938';
-import { mountBag } from './bag.js?v=20261224134938';
-import { getLang, setLang } from './lang.js?v=20261224134938';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224134938';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224134938';
-import { icon, catIcon } from './icons.js?v=20261224134938';
+import { CONFIG } from './config.js?v=20261224135419';
+import * as db from './db.js?v=20261224135419';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224135419';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224135419';
+import { mountBag } from './bag.js?v=20261224135419';
+import { getLang, setLang } from './lang.js?v=20261224135419';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224135419';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224135419';
+import { icon, catIcon } from './icons.js?v=20261224135419';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -502,6 +502,7 @@ export function mountChrome({ page = '' } = {}) {
     <button class="to-top" id="toTop" type="button" aria-label="উপরে যান">${icon('up', 22)}</button>
     ${helpPopHtml()}
     <div id="drawerMount">${drawerHtml()}</div>`;
+  paintBrand();
 
   const cur = (k) => (page === k ? ' aria-current="page"' : '');
   $('#chromeBnav').innerHTML = `
@@ -671,3 +672,22 @@ export const refreshAccount = paintAccount;
   document.addEventListener('touchstart', warm, { passive: true });
   document.addEventListener('mouseover', warm, { passive: true });
 })();
+
+// The logo and icon chosen in Admin > Site content, wherever the shop shows its mark.
+function paintBrand() {
+  const st = db.cachedSettings();
+  const logo = db.safeImage(st.logo), icon = db.safeImage(st.favicon);
+  document.querySelectorAll('a.logo').forEach((a) => {
+    a.dataset.plain ??= a.innerHTML;
+    const name = esc(CONFIG.siteName);
+    if (logo) a.innerHTML = `<img class="logo-img" src="${logo}" alt="${name}">`;
+    else {
+      a.innerHTML = a.dataset.plain;
+      const text = a.querySelector('span');
+      if (text) text.textContent = CONFIG.siteName;
+      const mark = a.querySelector('.logo-mark');
+      if (icon && mark) mark.outerHTML = `<img class="logo-mark" src="${icon}" alt="" width="42" height="42">`;
+    }
+  });
+}
+addEventListener('kk:settings', paintBrand);
