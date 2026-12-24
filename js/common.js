@@ -2,17 +2,17 @@
 import './i18n.js';
 import './track.js?v=0';
 import './ratings.js?v=0';
-import { CONFIG } from './config.js?v=20261224143235';
-import * as db from './db.js?v=20261224143235';
-import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224143235';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224143235';
-import { mountBag } from './bag.js?v=20261224143235';
-import { getLang, setLang } from './lang.js?v=20261224143235';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224143235';
-import { searchProducts } from './search.js?v=20261224143235';
-import * as reco from './reco.js?v=20261224143235';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224143235';
-import { icon, catIcon } from './icons.js?v=20261224143235';
+import { CONFIG } from './config.js?v=20261224143817';
+import * as db from './db.js?v=20261224143817';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224143817';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224143817';
+import { mountBag } from './bag.js?v=20261224143817';
+import { getLang, setLang } from './lang.js?v=20261224143817';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224143817';
+import { searchProducts } from './search.js?v=20261224143817';
+import * as reco from './reco.js?v=20261224143817';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224143817';
+import { icon, catIcon } from './icons.js?v=20261224143817';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -64,7 +64,7 @@ document.addEventListener(
   true
 );
 
-export const LOGO_MARK = `<img class="logo-mark" src="${CONFIG.logo}" alt="" width="42" height="42">`;
+export const LOGO_MARK = `<img class="logo-mark" src="${CONFIG.mark}" alt="" width="42" height="42">`;
 
 /* ---------- আইকন আর ব্যানারের ছবি বসানো ---------- */
 export function hydrate(root = document) {
@@ -692,12 +692,15 @@ export const refreshAccount = paintAccount;
 // The logo and icon chosen in Admin > Site content, wherever the shop shows its mark.
 function paintBrand() {
   const st = db.cachedSettings();
-  const logo = db.safeImage(st.logo), icon = db.safeImage(st.favicon);
+  const own = db.safeImage(st.logo), icon = db.safeImage(st.favicon);
+  const drawn = !st.siteName || [CONFIG.logoName, 'কেনাকাটা'].includes(st.siteName);
+  const logo = own || (drawn ? CONFIG.logo : '');
   document.querySelectorAll('a.logo').forEach((a) => {
     a.dataset.plain ??= a.innerHTML;
     const name = esc(CONFIG.siteName);
     if (logo) {
       // A square-ish logo gets the name beside it. A wide one usually has the name drawn in it already.
+      if (!own) { a.innerHTML = `<img class="logo-img" src="${logo}" alt="${name}">`; return; }
       a.innerHTML = `<img class="logo-img" src="${logo}" alt=""><span class="logo-text">${name}</span>`;
       const img = a.firstChild;
       const fit = () => { if (img.naturalWidth > img.naturalHeight * 2) { img.alt = CONFIG.siteName; img.nextSibling?.remove(); } };

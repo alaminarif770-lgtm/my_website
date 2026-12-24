@@ -1,15 +1,15 @@
 // A page made for one ad: either one product with its order form, or a set of products. Set up in Admin > Landing pages.
-import { CONFIG } from './config.js?v=20261224143235';
-import * as db from './db.js?v=20261224143235';
-import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224143235';
-import { cardHtml, productUrl, inStock } from './ui.js?v=20261224143235';
-import { addToCart } from './cart.js?v=20261224143235';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224143235';
+import { CONFIG } from './config.js?v=20261224143817';
+import * as db from './db.js?v=20261224143817';
+import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224143817';
+import { cardHtml, productUrl, inStock } from './ui.js?v=20261224143817';
+import { addToCart } from './cart.js?v=20261224143817';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224143817';
 
 const box = $('#lp');
 const brand = () => {
   const st = db.cachedSettings();
-  return `<a class="lp-brand" href="index.html"><img src="${esc(db.safeImage(st.logo) || CONFIG.logo)}" alt=""><b>${esc(st.siteName || CONFIG.siteName)}</b></a>`;
+  return `<a class="lp-brand" href="index.html"><img src="${esc(db.safeImage(st.logo) || CONFIG.mark)}" alt=""><b>${esc(st.siteName || CONFIG.siteName)}</b></a>`;
 };
 box.insertAdjacentHTML('beforebegin', brand());
 const slug = new URLSearchParams(location.search).get('p');
@@ -37,7 +37,7 @@ async function start() {
   if (!page) return missing();
   const products = (await db.getProducts()).filter((x) => x.active !== false);
   document.title = `${page.title} | ${CONFIG.siteName}`;
-  import('./track.js?v=20261224143235').catch(() => {});
+  import('./track.js?v=20261224143817').catch(() => {});
 
   if (page.type === 'collection') {
     const list = (page.ids || []).map((id) => products.find((x) => x.id === id)).filter(Boolean);

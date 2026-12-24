@@ -5749,9 +5749,6 @@ img.logo-mark{object-fit:contain;border-radius:10px}
 @media (max-width: 360px) { .hdr .logo-img { max-width: 110px; } .hdr .logo-text { font-size: 15px; } }
 @media (max-width: 760px) { .hdr .logo-text { font-size: 17px; } }
 
-/* shop name on its own plate, to the right of the logo */
-.logo .logo-text, .foot .logo > span { background: linear-gradient(120deg, #1e1a44, var(--brand-d)); -webkit-background-clip: border-box; background-clip: border-box; color: #fff; padding: 5px 12px 6px; border-radius: 4px 12px 4px 12px; box-shadow: inset 0 -3px 0 #ffb400; font-size: .8em; line-height: 1.25; letter-spacing: .2px; }
-.foot .logo > span { background: #fff; color: #1e1a44; }
 .logo-mark { object-fit: contain; flex-shrink: 0; }
 .lp-brand { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 12px; background: #fff; border-bottom: 1px solid #e3e6f0; color: #1e1a44; font-size: 18px; text-decoration: none; }
 .lp-brand img { height: 34px; width: auto; max-width: 150px; object-fit: contain; }
@@ -5766,3 +5763,8 @@ img.logo-mark{object-fit:contain;border-radius:10px}
   .hdr-row .hdr-actions { gap: 0; }
   .hdr .iconbtn, .hdr .cartbtn { min-width: 34px; width: 34px; padding-inline: 0; }
 }
+/* the long logo */
+.hdr .logo-img { height: auto; width: auto; max-height: 52px; max-width: 240px; }
+.logo.light .logo-img { height: auto; max-width: 240px; padding: 8px 12px; }
+@media (max-width: 760px) { .hdr .logo-img { max-height: 44px; max-width: min(200px, 100%); } }
+@media (max-width: 360px) { .hdr .logo-img { max-width: 150px; } }
