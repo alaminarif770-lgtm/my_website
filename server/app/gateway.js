@@ -79,8 +79,11 @@ async function match(rec, order) {
     rec.state = 'short';
     rec.note = `Order total is Tk ${total}, only Tk ${rec.amount} came.`;
     await news('paid', `⚠️ Order ${o.id}: Tk ${total} needed but Tk ${rec.amount} came by ${rec.wallet} (TrxID ${rec.trx})`).catch(() => {});
-  } else if (rec.state === 'check' || (fair !== null && total < fair - 1)) {
-    if (rec.state !== 'check') rec.note = `Order total Tk ${total} is less than the shop's price Tk ${fair}.`;
+  } else if (rec.state === 'check' || fair === null || total < fair - 1) {
+    // fair is null when a product is not in our own list (another site's API, or hidden since), so the price is unproven
+    if (rec.state !== 'check') rec.note = fair === null
+      ? `The price of this order could not be checked (Tk ${total}). See the items, then accept it.`
+      : `Order total Tk ${total} is less than the shop's price Tk ${fair}.`;
     rec.state = 'check';
     await news('paid', `⚠️ Order ${o.id}: check the ${rec.wallet} payment before accepting it (TrxID ${rec.trx})`).catch(() => {});
   } else {
