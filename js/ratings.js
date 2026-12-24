@@ -1,5 +1,5 @@
 // Star ratings on product cards and the product page, from approved reviews.
-import * as db from './db.js?v=20261224131120';
+import * as db from './db.js?v=20261224133823';
 let map = null;
 let raf = 0;
 const html = (r) => `<span class="stars" title="${r.avg.toFixed(1)} out of 5"><i style="--p:${Math.round((r.avg / 5) * 100)}%" aria-hidden="true">★★★★★</i><b>${r.avg.toFixed(1)}</b><small>(${r.n})</small></span>`;

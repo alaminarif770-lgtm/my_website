@@ -1,7 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224131120';
-import { profitOf } from './ops.js?v=20261224131120';
-import * as db from '../js/db.js?v=20261224131120';
+import { CONFIG } from '../js/config.js?v=20261224133823';
+import { IC } from './icons.js?v=20261224133823';
+import { profitOf } from './ops.js?v=20261224133823';
+import * as db from '../js/db.js?v=20261224133823';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,17 +17,8 @@ const STATUS = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', deliver
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 
 
-const IC = {
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
-  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>', orders: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
-  box: '<path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>', tag: '<path d="M12.6 2.6 3 12.2a2 2 0 0 0 0 2.8l6 6a2 2 0 0 0 2.8 0l9.6-9.6V3h-8.4Z"/><circle cx="16.5" cy="7.5" r="1.2"/>',
-  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6"/>', gift: '<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8a3 3 0 1 1 3-3c0 1.7-3 3-3 3Zm0 0a3 3 0 1 0-3-3c0 1.7 3 3 3 3Z"/>',
-  mail: '<rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
-  shop: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', wh: '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z"/><path d="M9 8h6M9 12h6"/>', truck: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0V8Z"/><path d="M12 18v4"/>', cash: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'
-};
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
-const paintIcons = (r = document) => r.querySelectorAll('[data-i]:not([data-d])').forEach((e) => { e.innerHTML = ico(e.dataset.i); e.dataset.d = '1'; e.style.display = 'inline-flex'; });
+const paintIcons = (r = document) => r.querySelectorAll('span[data-i]:not([data-d])').forEach((e) => { e.innerHTML = ico(e.dataset.i); e.dataset.d = '1'; e.style.display = 'inline-flex'; });
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 const spark = (vals, color, w = 300, h = 90, fill = true) => {
   const max = Math.max(1, ...vals), n = vals.length;
@@ -91,7 +83,6 @@ $('#loginForm').addEventListener('submit', async (e) => {
   }
   busy($('#loginBtn'), false);
 });
-$('#logoutBtn').addEventListener('click', () => db.logout());
 
 
 /* ---------- data ---------- */
@@ -127,13 +118,11 @@ async function loadAll() {
 
 /* ---------- router ---------- */
 const NAV = [
-  ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
-  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['media', 'Media', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
-  ['Shop', [['content', 'Site content', 'shop'], ['landings', 'Landing pages', 'tag']]],
-  ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'mail'], ['searches', 'Search misses', 'search']]],
-  ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
-  ['Stock', [['inventory', 'Inventory', 'wh']]],
-  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['staff', 'Staff', 'users'], ['guide', 'Guide', 'mail']]]
+  ['', [['dashboard', 'Dashboard', 'home'], ['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['media', 'Media', 'image'], ['inventory', 'Inventory', 'wh']]],
+  ['Customers', [['customers', 'Customers', 'users'], ['abandoned', 'Lost carts', 'cart'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'star'], ['searches', 'Search misses', 'searchx']]],
+  ['Marketing', [['landings', 'Landing pages', 'page'], ['content', 'Site content', 'layout'], ['coupons', 'Coupons', 'gift']]],
+  ['Money', [['analytics', 'Analytics', 'chart'], ['finance', 'Profit and expenses', 'trend'], ['transactions', 'Transactions', 'receipt'], ['payments', 'Payment setup', 'card']]],
+  ['System', [['staff', 'Staff', 'staff'], ['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['trash', 'Trash', 'trash'], ['guide', 'Guide', 'help']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
@@ -147,9 +136,12 @@ const SUBS = {
   coupons: 'Discount codes for your customers.', customers: 'People who ordered or created an account.', messages: 'Questions sent from the Help page.',
   payments: 'How customers pay you.', integrations: 'Connect other websites and APIs.', settings: 'Contact details, delivery and notices.'
 };
+const PERIODS = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All time']];
+let period = '30';
 const ACTIONS = {
   get finance() { return X.actions.finance || ''; }, get calls() { return X.actions.calls || ''; }, get analytics() { return X.actions.analytics || ''; }, get transactions() { return X.actions.transactions || ''; }, get inventory() { return X.actions.inventory || ''; },
-  dashboard: '<a class="btn" href="../" target="_blank" rel="noopener">View shop</a>', orders: '<button class="btn" data-act="reload">Refresh</button>', products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
+  get dashboard() { return `<div class="seg" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" data-act="period" data-p="${k}" aria-pressed="${period === k}">${l}</button>`).join('')}</div>${can('calls') ? `<a class="btn primary from-dash" href="#calls">${ico('plus')}New order</a>` : ''}`; },
+  get orders() { return `<button class="btn" data-act="reload">${ico('refresh')}Refresh</button><button class="btn" data-act="ordcsv">${ico('download')}Export</button>${can('calls') ? `<a class="btn primary" href="#calls">${ico('plus')}New order</a>` : ''}`; }, products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
   coupons: '<button class="btn primary" data-act="newcoupon">+ New coupon</button>', integrations: '<button class="btn primary" data-act="newhook">+ Add connection</button>', customers: '<button class="btn" data-act="reload">Refresh</button>', messages: '<button class="btn" data-act="reload">Refresh</button>'
 };
 // What each staff role may open. The owner (no role) opens everything.
@@ -174,15 +166,18 @@ const toVerify = () => S.orders.filter((o) => (o.payment === 'online' || o.payme
 
 function paintShell() {
   const badge = { orders: newOrders(), messages: unreadMsgs() };
-  $('#tabs').innerHTML = NAV.map(([g, l]) => [g, l.filter(([k]) => can(k))]).filter(([, l]) => l.length).map(([g, l]) => `<span class="grp">${g}</span>${l.map(([k, t, i]) => `<a class="nav" href="#${k}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span>${t}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
-  $('#pgTitle').textContent = TITLES[cur()];
-  $('#pgCrumb').textContent = cur() === 'dashboard' ? `Welcome back. ${SUBS.dashboard}` : SUBS[cur()];
+  $('#tabs').innerHTML = NAV.map(([g, l]) => [g, l.filter(([k]) => can(k))]).filter(([, l]) => l.length).map(([g, l]) => `${g ? `<span class="grp">${g}</span>` : ''}${l.map(([k, t, i]) => `<a class="nav" href="#${k}" title="${t}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span><span class="t">${t}</span>${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
+  const who = ((S.user && S.user.email) || 'Admin').split('@')[0], hour = new Date().getHours();
+  $('#pgTitle').textContent = cur() === 'dashboard' ? `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${db.isDemo ? 'Admin' : who.charAt(0).toUpperCase() + who.slice(1)}` : TITLES[cur()];
+  const shop = S.settings.siteName || CONFIG.siteName || 'Shop';
+  $('#brandName').textContent = shop; $('#brandMark').textContent = [...shop][0];
+  $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  $('#pgCrumb').textContent = SUBS[cur()];
   $('#pgActions').innerHTML = ACTIONS[cur()] || '';
   const em = (S.user && S.user.email) || (db.isDemo ? 'demo' : 'admin');
   document.querySelectorAll('#tabbar a').forEach((a) => { a.classList.toggle('on', a.hash === '#' + cur()); a.hidden = !can(a.hash.slice(1)); });
+  $('#quickAdd').hidden = !can('products') && !can('calls');
   $('#meBtn').textContent = (em[0] || 'A').toUpperCase();
-  $('#sideAv').textContent = (em[0] || 'A').toUpperCase();
-  $('#sideName').textContent = em.split('@')[0];
   $('#mePop').innerHTML = `<div class="ph">Signed in as<br><b>${esc(em)}</b></div><a href="../" target="_blank" rel="noopener">View shop</a><button class="pi" type="button" data-act="logout">Sign out</button>`;
   const alerts = newOrders() + toVerify() + unreadMsgs();
   $('#ping').hidden = !alerts;
@@ -194,6 +189,14 @@ $('#themeBtn').addEventListener('click', () => {
   const dark = document.documentElement.classList.toggle('dark');
   try { localStorage.setItem('kk_dark', dark ? '1' : '0'); } catch { /* ignore */ }
 });
+try { document.body.classList.toggle('slim', localStorage.getItem('kk_slim') === '1'); } catch { /* ignore */ }
+$('#slimBtn').addEventListener('click', () => {
+  const slim = document.body.classList.toggle('slim');
+  try { localStorage.setItem('kk_slim', slim ? '1' : '0'); } catch { /* ignore */ }
+});
+const openMenu = () => { $('#side').classList.add('open'); $('#scrim').hidden = false; };
+$('#moreBtn').addEventListener('click', openMenu);
+$('#quickAdd').addEventListener('click', () => openSheet('Add new', `<div style="display:grid;gap:10px">${can('calls') ? `<a class="btn" href="#calls">${ico('phone')}Phone order</a>` : ''}${can('products') ? `<button class="btn primary" type="button" data-act="newprod">${ico('plus')}Product</button>` : ''}${can('categories') ? `<a class="btn" href="#categories">${ico('tag')}Category</a>` : ''}${can('landings') ? `<a class="btn" href="#landings">${ico('page')}Landing page</a>` : ''}</div>`));
 const closeMenu = () => { $('#side').classList.remove('open'); $('#scrim').hidden = true; };
 
 function render() {
@@ -210,23 +213,42 @@ function render() {
 }
 
 /* ======================= DASHBOARD ======================= */
+const sumOf = (l) => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+const dayStart = (ago = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ago); return d.getTime(); };
+const sinceOf = (p) => (p === 'all' ? 0 : dayStart(p === 'today' ? 0 : Number(p) - 1));
+const localDay = (ts) => new Date(ts).toLocaleDateString('en-CA');
+const lowStock = () => S.products.filter((p) => p.trackStock && Number(p.stock) <= (Number(p.lowStock) || 5)).length;
+const lostCarts = () => (S.abandoned || []).filter((a) => !a.contacted && !S.orders.some((o) => String(o.phone || '').slice(-10) === String(a.phone || '').slice(-10) && o.createdAt >= a.updatedAt - 60000)).length;
+
+function ring(parts) {
+  const total = parts.reduce((t, p) => t + p.n, 0), C = 2 * Math.PI * 52;
+  let off = 0;
+  const arcs = parts.map((p) => { const len = total ? (p.n / total) * C : 0; const a = `<circle cx="64" cy="64" r="52" fill="none" stroke="${p.c}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)"/>`; off += len; return a; }).join('');
+  return `<svg class="ring" viewBox="0 0 128 128" role="img" aria-label="${total} orders"><circle cx="64" cy="64" r="52" fill="none" stroke="var(--soft)" stroke-width="14"/>${arcs}<text x="64" y="66">${total}</text><text x="64" y="84">orders</text></svg>`;
+}
+
 function dashboard() {
-  const live = S.orders.filter((o) => o.status !== 'cancelled');
-  const sum = (l) => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
-  const revenue = sum(live);
+  const inP = S.orders.filter((o) => Number(o.createdAt) >= sinceOf(period));
+  const live = inP.filter((o) => o.status !== 'cancelled');
+  const allLive = S.orders.filter((o) => o.status !== 'cancelled');
+  const label = period === 'today' ? 'today' : period === 'all' ? 'all time' : `last ${period} days`;
+  const by = (s) => inP.filter((o) => o.status === s);
+  const confirmed = inP.filter((o) => ['confirmed', 'shipped', 'delivered'].includes(o.status));
+  const delivered = by('delivered').length, cancelled = by('cancelled').length;
+  const success = delivered + cancelled ? Math.round((delivered / (delivered + cancelled)) * 100) : 0;
+  const revenue = sumOf(live), profit = live.reduce((t, o) => t + profitOf(o), 0);
+  const noCost = S.products.filter((p) => !Number(p.cost)).length;
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+  const parts = [['New', 'new', 'var(--c-blue)'], ['Confirmed', 'confirmed', 'var(--c-orange)'], ['In transit', 'shipped', 'var(--c-violet)'], ['Delivered', 'delivered', 'var(--c-green)'], ['Cancelled', 'cancelled', 'var(--c-red)']].map(([l, k, c]) => ({ l, k, c, n: by(k).length, v: sumOf(by(k)) }));
+  const waitShip = S.orders.filter((o) => o.status === 'confirmed').length;
+  const attn = [['#orders', 'phone', 'To confirm by call', newOrders(), 'new'], ['#orders', 'truck', 'Send to courier', waitShip, 'confirmed'], ['#abandoned', 'cart', 'Lost carts', lostCarts()], ['#inventory', 'box', 'Low stock', lowStock()]].filter(([h]) => can(h.slice(1)));
+
   const DAYS = 14;
-  const keys = [...Array(DAYS)].map((_, i) => dayKey(Date.now() - (DAYS - 1 - i) * 864e5));
-  const perDayN = keys.map((k) => S.orders.filter((o) => o.createdAt && dayKey(o.createdAt) === k).length);
-  const perDayR = keys.map((k) => sum(live.filter((o) => o.createdAt && dayKey(o.createdAt) === k)));
-  const since = (d) => sum(live.filter((o) => Number(o.createdAt) >= Date.now() - d * 864e5));
-  const today = perDayR[DAYS - 1];
-  const running = S.orders.filter((o) => ['confirmed', 'shipped'].includes(o.status)).length;
-  const delivered = S.orders.filter((o) => o.status === 'delivered').length;
-  const cancelled = S.orders.filter((o) => o.status === 'cancelled').length;
-  const online = S.orders.filter((o) => o.payment === 'online').length;
-  const aov = live.length ? Math.round(revenue / live.length) : 0;
-  const cancelRate = S.orders.length ? Math.round((cancelled / S.orders.length) * 100) : 0;
-  const onlineShare = S.orders.length ? Math.round((online / S.orders.length) * 100) : 0;
+  const keys = [...Array(DAYS)].map((_, i) => localDay(dayStart(DAYS - 1 - i)));
+  const perDay = keys.map((k) => sumOf(allLive.filter((o) => o.createdAt && localDay(o.createdAt) === k)));
+  const max = Math.max(1, ...perDay);
+  const bars = perDay.map((v, i) => { const h = Math.max(3, Math.round((v / max) * 170)); return `<rect class="${i === DAYS - 1 ? '' : 'dim'}" x="${i * 50 + 12}" y="${190 - h}" width="28" height="${h}" rx="6"><title>${keys[i]}: ${money(v)}</title></rect><text x="${i * 50 + 26}" y="214" text-anchor="middle">${Number(keys[i].slice(8))}</text>`; }).join('');
+
   const sold = {};
   live.forEach((o) => (o.items || []).forEach((i) => { sold[i.name] = (sold[i.name] || 0) + (Number(i.qty) || 0); }));
   const top = Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -235,7 +257,6 @@ function dashboard() {
     ...S.orders.slice(0, 6).map((o) => ({ t: o.createdAt, c: o.status === 'cancelled' ? 'var(--c-red)' : 'var(--c-blue)', h: `${o.status === 'cancelled' ? 'Cancelled' : 'New'} order ${o.orderId}`, s: `${o.name} · ${money(o.total)}`, act: `data-act="order" data-id="${esc(o.orderId)}"` })),
     ...S.messages.slice(0, 4).map((m) => ({ t: m.createdAt, c: 'var(--c-orange)', h: 'Message from ' + m.name, s: String(m.text || '').slice(0, 50), act: `data-act="msg" data-id="${esc(m.id)}"` }))
   ].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 6);
-  const rows = S.orders.slice(0, 6);
   const st = S.settings || {};
   const meths = Array.isArray(st.payMethods) && st.payMethods.length ? st.payMethods : CONFIG.payment.methods;
   const steps = [
@@ -246,47 +267,82 @@ function dashboard() {
     ['Add your social media links', ['facebook', 'instagram', 'youtube', 'tiktok'].some((k) => st[k] || CONFIG.social?.[k]), '#settings']
   ];
   const done = steps.filter((x) => x[1]).length;
-  const guide = done === steps.length ? '' : `<section class="card guide"><h2>Get your shop ready <span class="muted">${done} of ${steps.length} done</span></h2><div class="gbar"><i style="width:${Math.round((done / steps.length) * 100)}%"></i></div><ul class="steps">${steps.map(([t, ok, h]) => `<li class="${ok ? 'ok' : ''}"><a href="${h}"><span class="tick">${ok ? '✓' : ''}</span>${t}<span class="go">${ok ? 'Done' : 'Set up →'}</span></a></li>`).join('')}</ul></section>`;
-  const profit = live.reduce((t, o) => t + profitOf(o), 0);
-  const noCost = S.products.filter((p) => !Number(p.cost)).length;
-  const low = S.products.filter((p) => p.trackStock && Number(p.stock) <= (Number(p.lowStock) || 5)).length;
-  const max = Math.max(1, ...perDayR);
-  const bars = perDayR.map((v, i) => { const h = Math.round((v / max) * 170); return `<rect x="${i * 50 + 12}" y="${190 - h}" width="26" height="${h}" rx="7"><title>${keys[i]}: ${money(v)}</title></rect><text x="${i * 50 + 25}" y="212" text-anchor="middle">${Number(keys[i].slice(8))}</text>`; }).join('');
-  const stat = (href, label, value, note, icon, tone) => `<a class="card st ${tone}" href="${href}"><div class="top">${label}<span class="ico" data-i="${icon}"></span></div><b>${value}</b><em>${note}</em></a>`;
-  const lost = (S.abandoned || []).filter((a) => !a.contacted && !S.orders.some((o) => String(o.phone || '').slice(-10) === String(a.phone || '').slice(-10) && o.createdAt >= a.updatedAt - 60000)).length;
-  const todo = [['#orders', 'Confirm new orders', newOrders(), '#4f46e5'], ['#orders', 'Send to courier', S.orders.filter((o) => o.status === 'confirmed').length, '#f59e0b'], ['#orders', 'On the way', S.orders.filter((o) => o.status === 'shipped').length, '#8b5cf6'], ['#abandoned', 'Lost carts to call', lost, '#ef4444'], ['#inventory', 'Low stock products', low, '#10b981']];
-  const margin = revenue ? Math.round((profit / revenue) * 100) : 0;
-  return `<div class="x4">
-    ${stat('#transactions', 'Sales', money(revenue), `${num(live.length)} orders`, 'receipt', 't1')}
-    ${stat('#finance', 'Real profit', money(profit), noCost ? `${noCost} products have no buying price` : `<i>${margin}%</i> margin`, 'cash', 't2')}
-    ${stat('#orders', 'New orders', newOrders(), 'waiting for a call', 'orders', 't3')}
-    ${stat('#orders', 'Delivered', delivered, `${cancelled} cancelled`, 'wh', 't4')}
+  const guide = done === steps.length || S.role ? '' : `<section class="card guide"><h2>Get your shop ready <span class="muted">${done} of ${steps.length} done</span></h2><div class="gbar"><i style="width:${Math.round((done / steps.length) * 100)}%"></i></div><ul class="steps">${steps.map(([t, ok, h]) => `<li class="${ok ? 'ok' : ''}"><a href="${h}"><span class="tick">${ok ? '✓' : ''}</span>${t}<span class="go">${ok ? 'Done' : 'Set up →'}</span></a></li>`).join('')}</ul></section>`;
+
+  return `<div class="d-top">
+    <section class="hero"><div class="row"><span class="ic">${ico('wallet')}</span><a class="btn sm" href="#orders">View orders</a></div>
+      <div><small>Sales, ${label}</small><b>${money(revenue)}</b></div>
+      <div class="two"><div><small>Real profit</small><b>${money(profit)}</b></div><div><small>This month</small><b>${money(sumOf(allLive.filter((o) => Number(o.createdAt) >= monthStart)))}</b></div></div></section>
+    <section class="card ost"><div class="hd"><h3>Order statistics</h3><small>${label}</small></div>${ring(parts)}<div class="leg">${parts.map((p) => `<a href="#orders" data-filter="${p.k}"><i style="background:${p.c}"></i><span>${p.l}</span><b>${p.n}</b><span>${money(p.v)}</span></a>`).join('')}</div></section>
+    <div class="duo">
+      <a class="card kpi" href="#orders"><span class="ic">${ico('check')}</span><div><span class="l">Confirmed, ${label}</span><br><b>${confirmed.length}</b> <em>${money(sumOf(confirmed))}</em><br><em>${waitShip} waiting to ship</em></div></a>
+      <a class="card kpi v" href="#orders"><span class="ic">${ico('truck')}</span><div><span class="l">Delivery success</span><br><b>${delivered + cancelled ? success + '%' : '–'}</b><br><em>${delivered} delivered, ${cancelled} cancelled</em></div></a>
+    </div>
   </div>
+  <section class="card"><div class="hd"><h3>Needs your attention</h3></div><div class="attn">${attn.map(([h, i, t, n, f]) => `<a href="${h}" class="${n ? 'hot' : ''}"${f ? ` data-filter="${f}"` : ''}>${ico(i)}<span>${t}</span><b>${n}</b></a>`).join('')}</div></section>
+  ${noCost && !S.role ? `<div class="banner">${noCost} product${noCost > 1 ? 's have' : ' has'} no buying price, so profit looks higher than it is. <a href="#products">Add buying prices</a></div>` : ''}
   <div class="x2">
-    <section class="card"><div class="hd"><h3>Sales</h3><small>Last 14 days</small></div><div class="chart14"><svg viewBox="0 0 712 220" role="img" aria-label="Sales for the last 14 days">${bars}</svg></div></section>
-    <section class="card"><div class="hd"><h3>To do today</h3></div><div class="todo">${todo.map(([h, t, n, c]) => `<a href="${h}"><span class="dot" style="background:${c}"></span>${t}<b>${n}</b></a>`).join('')}</div></section>
+    <section class="card"><div class="hd"><h3>Sales</h3><small>Last 14 days</small></div><div class="chart14"><svg viewBox="0 0 712 222" role="img" aria-label="Sales for the last 14 days">${bars}</svg></div></section>
+    <section class="card"><div class="hd"><h3>Best sellers</h3><small>${label}</small></div>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><span>${q} sold</span><div class="tr"><i style="width:${Math.round((q / topMax) * 100)}%"></i></div></div>`).join('') : '<div class="empty"><b>No sales yet</b>Best sellers show here after the first order.</div>'}</section>
   </div>
-    <section class="card p"><h2>Recent orders <a class="btn sm" href="#orders">All orders</a></h2>${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Order</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${rows.map((o) => `<tr data-act="order" data-id="${esc(o.orderId)}"><td><div class="who"><span class="av">${esc(initials(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.phone)}</small></div></div></td><td data-l="Order">${esc(o.orderId)}</td><td class="r" data-l="Total"><b>${money(o.total)}</b></td><td><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No orders yet</b>New orders from the shop appear here.</div>'}</section>
-  ${guide}
-  <div>
-    <section class="card p"><h2>Latest updates</h2>${feed.length ? `<ul class="tl">${feed.map((f) => `<li style="--dot:${f.c}"><span class="tm">${ago(f.t)}</span><div ${f.act} style="cursor:pointer"><b>${esc(f.h)}</b><small>${esc(f.s)}</small></div></li>`).join('')}</ul>` : '<div class="empty"><b>Quiet for now</b>Orders and messages show up here.</div>'}</section>
-  </div>
-  <section class="card p"><h2>Best sellers</h2>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><span>${q} sold</span><div class="tr"><i style="width:${Math.round((q / topMax) * 100)}%"></i></div></div>`).join('') : '<div class="empty"><b>No sales yet</b>Best sellers show here after the first order.</div>'}</section>`;
+  <section class="card p"><h2>Latest updates</h2>${feed.length ? `<ul class="tl">${feed.map((f) => `<li style="--dot:${f.c}"><span class="tm">${ago(f.t)}</span><div ${f.act} style="cursor:pointer"><b>${esc(f.h)}</b><small>${esc(f.s)}</small></div></li>`).join('')}</ul>` : '<div class="empty"><b>Quiet for now</b>Orders and messages show up here.</div>'}</section>
+  ${guide}`;
 }
 
 /* ======================= ORDERS ======================= */
 let ordFilter = 'all';
 let ordQuery = '';
+let ordDays = 'all';
+let ordSort = 'new';
 const payPill = (o) => (o.payment === 'gateway' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Gateway')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Awaiting'}</span>` : o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
 const itemsN = (o) => (o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0);
+const toCheck = (o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && o.status !== 'cancelled';
+const inFilter = (o, f) => (f === 'all' ? true : f === 'pay' ? toCheck(o) : o.status === f);
+const waNumber = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '880');
+
+function orderList() {
+  const q = ordQuery.trim().toLowerCase();
+  const list = S.orders.filter((o) => inFilter(o, ordFilter) && Number(o.createdAt) >= sinceOf(ordDays) && (!q || [o.orderId, o.name, o.phone, o.email, o.trxId].some((x) => String(x || '').toLowerCase().includes(q))));
+  const sorts = { new: (a, b) => b.createdAt - a.createdAt, old: (a, b) => a.createdAt - b.createdAt, big: (a, b) => b.total - a.total };
+  return list.sort(sorts[ordSort]);
+}
+
+function exportOrders() {
+  // a leading = + - @ would run as a formula in a spreadsheet
+  const cell = (v) => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
+  const rows = [['Order', 'Date', 'Name', 'Phone', 'Address', 'Items', 'Delivery', 'Total', 'Status'], ...orderList().map((o) => [o.orderId, when(o.createdAt), o.name, o.phone, o.address, (o.items || []).map((i) => `${i.name} x ${i.qty}`).join('; '), o.delivery, o.total, STATUS[o.status] || o.status])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = `orders-${localDay(Date.now())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function orders() {
-  const q = ordQuery.toLowerCase();
-  let list = S.orders.filter((o) => (ordFilter === 'all' ? true : ordFilter === 'pay' ? o.payment === 'online' && o.paymentStatus === 'pending' && o.status !== 'cancelled' : o.status === ordFilter));
-  if (q) list = list.filter((o) => [o.orderId, o.name, o.phone, o.email, o.trxId].some((x) => String(x || '').toLowerCase().includes(q)));
-  const opt = [['all', 'All orders'], ...Object.entries(STATUS), ['pay', 'Payments to verify']];
-  return `<section class="card p"><h2>Orders <span class="muted">${list.length} of ${S.orders.length}</span></h2>
-  <div class="tools"><input id="ordQ" type="search" placeholder="Search order ID, name, phone, TrxID" value="${esc(ordQuery)}"><select id="ordF">${opt.map(([k, l]) => `<option value="${k}"${ordFilter === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-  ${list.length ? `<div class="tw"><table class="rt"><thead><tr><th>Customer</th><th>Order</th><th>Date</th><th>Items</th><th>Payment</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${list.map((o) => `<tr data-act="order" data-id="${esc(o.orderId)}"><td><div class="who"><span class="av">${esc(initials(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.phone)}</small></div></div></td><td data-l="Order">${esc(o.orderId)}</td><td class="hm" data-l="Date">${esc(when(o.createdAt))}</td><td class="hm" data-l="Items">${itemsN(o)}</td><td class="hm" data-l="Payment">${payPill(o)}</td><td class="r" data-l="Total"><b>${money(o.total)}</b></td><td><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div>'}</section>`;
+  const list = orderList();
+  const shown = list.slice(0, 100);
+  const tabs = [['all', 'All orders'], ...Object.entries(STATUS), ['pay', 'Payments to verify']];
+  const pics = new Map(S.products.map((p) => [p.id, (p.images && p.images[0]) || p.image]));
+  const history = new Map();
+  S.orders.forEach((o) => { const k = String(o.phone || '').slice(-10); const h = history.get(k) || { n: 0, c: 0 }; h.n++; if (o.status === 'cancelled') h.c++; history.set(k, h); });
+  const opts = (l, v) => l.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('');
+  const card = (o) => {
+    const i = FLOW.indexOf(o.status), next = i >= 0 && i < FLOW.length - 1 ? FLOW[i + 1] : null;
+    const h = history.get(String(o.phone || '').slice(-10)) || { n: 1, c: 0 };
+    const d = new Date(o.createdAt);
+    return `<article class="o" data-act="order" data-id="${esc(o.orderId)}">
+      <div class="o-id"><b>#${esc(o.orderId)}</b><small>${isNaN(d) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}</small></div>
+      <div class="o-st"><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
+      <div class="o-cu"><b>${esc(o.name)}</b><div class="o-ph"><span>${esc(o.phone)}</span><a href="tel:${esc(o.phone)}" aria-label="Call ${esc(o.name)}">${ico('phone')}</a><a class="wa" href="https://wa.me/${waNumber(o.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">${ico('wa')}</a></div><small class="o-ad">${esc(o.address)}</small></div>
+      <div class="o-it">${(o.items || []).slice(0, 3).map((x) => `<span title="${esc(x.name)}">${pics.get(x.id) ? `<img src="${esc(pics.get(x.id))}" alt="${esc(x.name)}" loading="lazy">` : ico('box')}<em>×${num(x.qty)}</em></span>`).join('')}${(o.items || []).length > 3 ? `<small>+${o.items.length - 3}</small>` : ''}</div>
+      <div class="o-am"><b>${money(o.total)}</b><small>Delivery ${money(o.delivery)}</small></div>
+      <div class="o-hi">${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}</div>
+      <div class="o-ac">${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">${{ confirmed: 'Confirm', shipped: 'Ship', delivered: 'Delivered' }[next]}</button>` : ''}<button class="btn" data-act="order" data-id="${esc(o.orderId)}">${ico('eye')}Open</button></div>
+    </article>`;
+  };
+  return `<div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-filter="${k}" aria-selected="${ordFilter === k}">${l} <small>(${S.orders.filter((o) => inFilter(o, k)).length})</small></button>`).join('')}</div>
+  <div class="ofil"><input id="ordQ" type="search" placeholder="Order no, name, phone or TrxID" value="${esc(ordQuery)}"><select id="ordDays" aria-label="Date">${opts([['all', 'Any time'], ['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days']], ordDays)}</select><select id="ordSort" aria-label="Sort">${opts([['new', 'Newest'], ['old', 'Oldest'], ['big', 'Biggest total']], ordSort)}</select></div>
+  ${list.length ? `<div class="olist">${shown.map(card).join('')}</div>${list.length > shown.length ? `<p class="muted center" style="padding:14px">Showing the first ${shown.length} of ${list.length}. Search or filter to find others.</p>` : ''}` : '<section class="card"><div class="empty"><b>No orders here</b>Orders placed on the shop appear in this list.</div></section>'}`;
 }
 function orderSheet(id) {
   const o = S.orders.find((x) => x.orderId === id);
@@ -538,7 +594,7 @@ async function saveSettings(form, btn) {
 /* ======================= EVENTS ======================= */
 const flip = (el) => el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true');
 
-$('#menuBtn').addEventListener('click', () => { $('#side').classList.add('open'); $('#scrim').hidden = false; });
+$('#menuBtn').addEventListener('click', openMenu);
 $('#scrim').addEventListener('click', closeMenu);
 const togglePop = (btn, pop) => btn.addEventListener('click', (e) => { e.stopPropagation(); const open = pop.hidden; document.querySelectorAll('.pop').forEach((p) => (p.hidden = true)); pop.hidden = !open; });
 togglePop($('#bellBtn'), $('#bellPop'));
@@ -559,13 +615,17 @@ document.addEventListener('click', async (e) => {
   if (sw) { flip(sw); if (sw.id === 'trackSw') $('#stockBox').hidden = sw.getAttribute('aria-checked') !== 'true'; return; }
   if (e.target.closest('[data-close]')) return closeSheet();
   const kp = e.target.closest('[data-filter]');
-  if (kp) { ordFilter = kp.dataset.filter; ordQuery = ''; render(); return; }
+  if (kp) { ordFilter = kp.dataset.filter; ordQuery = ''; ordDays = 'all'; if (cur() === 'orders') render(); else if (kp.tagName !== 'A') location.hash = '#orders'; return; }
+  // call and WhatsApp links sit inside a clickable order: let the link work, do not open the order
+  if (e.target.closest('a[href^="tel:"], a[href^="https://wa.me/"]')) return;
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const { act, id } = el.dataset;
   try {
     if (X.acts[act]) { await X.acts[act](el, e); return; }
     if (act === 'logout') db.logout();
+    else if (act === 'period') { period = el.dataset.p; render(); }
+    else if (act === 'ordcsv') exportOrders();
     else if (act === 'reload') { await loadAll(); toast('Refreshed'); }
     else if (act === 'order') orderSheet(id);
     else if (act === 'status') {
@@ -666,19 +726,20 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224131120')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224133823')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
     } catch (ex) { toast(ex.message, true); }
     return;
   }
-  if (t.id === 'ordF') { ordFilter = t.value; render(); }
+  if (t.id === 'ordDays') { ordDays = t.value; render(); }
+  else if (t.id === 'ordSort') { ordSort = t.value; render(); }
   else if (t.id === 'imgFile') {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224131120');
+    const { shrinkImage } = await import('../js/util.js?v=20261224133823');
     for (const f of picked) {
       try {
         let url = '';
@@ -808,14 +869,14 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224131120').then((m) => m.init(ctx));
-import('./calls.js?v=20261224131120').then((m) => m.init(ctx));
-import('./crm.js?v=20261224131120').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224131120').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224131120').then((m) => m.init(ctx));
-import('./courier.js?v=20261224131120').then((m) => m.init(ctx));
-import('./ops.js?v=20261224131120').then((m) => m.init(ctx));
-import('./hub.js?v=20261224131120').then((m) => m.init(ctx));
-import('./content.js?v=20261224131120').then((m) => m.init(ctx));
-import('./media.js?v=20261224131120').then((m) => m.init(ctx));
-import('./extra.js?v=20261224131120').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224133823').then((m) => m.init(ctx));
+import('./calls.js?v=20261224133823').then((m) => m.init(ctx));
+import('./crm.js?v=20261224133823').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224133823').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224133823').then((m) => m.init(ctx));
+import('./courier.js?v=20261224133823').then((m) => m.init(ctx));
+import('./ops.js?v=20261224133823').then((m) => m.init(ctx));
+import('./hub.js?v=20261224133823').then((m) => m.init(ctx));
+import('./content.js?v=20261224133823').then((m) => m.init(ctx));
+import('./media.js?v=20261224133823').then((m) => m.init(ctx));
+import('./extra.js?v=20261224133823').then((m) => m.init(ctx));
