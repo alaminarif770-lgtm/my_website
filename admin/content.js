@@ -209,7 +209,7 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224173457'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224174306'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }

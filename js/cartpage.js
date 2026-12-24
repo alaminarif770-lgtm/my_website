@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224173457';
-import * as db from './db.js?v=20261224173457';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224173457';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224173457';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224173457';
-import { productUrl } from './ui.js?v=20261224173457';
-import { icon } from './icons.js?v=20261224173457';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224173457';
+import { CONFIG } from './config.js?v=20261224174306';
+import * as db from './db.js?v=20261224174306';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224174306';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224174306';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224174306';
+import { productUrl } from './ui.js?v=20261224174306';
+import { icon } from './icons.js?v=20261224174306';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224174306';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -300,7 +300,14 @@ function paintPay() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy]');
   if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.copy); toast('Number copied', 'ok'); }
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy);
+    // the button itself says it worked
+    b.classList.add('done');
+    b.innerHTML = `${icon('check', 16)} Copied`;
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { b.classList.remove('done'); b.innerHTML = `${icon('copy', 16)} Copy`; }, 2000);
+  }
   catch { toast('Could not copy. Press and hold the number to copy it.', 'err'); }
 });
 document.addEventListener('change', (e) => {
@@ -435,9 +442,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224173457'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224174306'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224173457')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224174306')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
