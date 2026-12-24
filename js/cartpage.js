@@ -1,12 +1,12 @@
-import { CONFIG } from './config.js?v=20261224191241';
-import * as db from './db.js?v=20261224191241';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224191241';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224191241';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224191241';
-import { productUrl } from './ui.js?v=20261224191241';
-import { icon } from './icons.js?v=20261224191241';
-import { upazilaField, getUpazila, setUpazila } from './upazilas.js?v=20261224191241';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224191241';
+import { CONFIG } from './config.js?v=20261224192249';
+import * as db from './db.js?v=20261224192249';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224192249';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224192249';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224192249';
+import { productUrl } from './ui.js?v=20261224192249';
+import { icon } from './icons.js?v=20261224192249';
+import { upazilaField, getUpazila, setUpazila } from './upazilas.js?v=20261224192249';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224192249';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -454,9 +454,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224191241'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224192249'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224191241')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224192249')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

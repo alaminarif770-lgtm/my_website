@@ -380,3 +380,6 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .oi { display: flex; gap: 10px; align-items: flex-start; text-align: left; }
 .oi img { width: 52px; height: 52px; flex: none; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .oi .btn { margin-top: 6px; }
+
+/* the thin scroll line at the side of the page is not wanted on phones */
+@media (max-width: 899px) { html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; } }

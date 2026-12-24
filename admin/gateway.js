@@ -1,5 +1,5 @@
 // Our own gateway: the payment phones and every bKash, Nagad and Rocket message they sent.
-import { call } from './connect.js?v=20261224191241';
+import { call } from './connect.js?v=20261224192249';
 
 let c;
 let devices = null, list = [], error = '', asked = 0, loading = false;
@@ -14,14 +14,18 @@ const ago = (ts) => {
 };
 const onPage = () => location.hash.startsWith('#gateway');
 
+let again = false, pressed = false, checked = 0;
 async function load(force) {
-  if (loading || (!force && Date.now() - asked < 20000)) return;
+  if (loading) { again = again || !!force; return; }
+  if (!force && Date.now() - asked < 20000) return;
   loading = true; asked = Date.now();
   try {
     const [a, b] = await Promise.all([call('/gateway/devices'), call('/gateway/tx?days=' + days)]);
-    devices = a.devices; list = b.list; error = '';
+    devices = a.devices; list = b.list; error = ''; checked = Date.now();
   } catch (e) { error = e.message; }
   loading = false;
+  if (again) { again = false; return load(true); }
+  if (pressed) { pressed = false; c.toast(error || `Updated. ${list.length} payment message${list.length === 1 ? '' : 's'}.`, !!error); }
   // a redraw would close the keyboard while the owner is typing
   if (onPage() && !document.activeElement?.closest?.('#gwAdd, #gwQ')) c.render();
 }
@@ -57,9 +61,9 @@ function view() {
     <label class="fld"><span>Wallet numbers in it (only a note for you)</span><input name="numbers" maxlength="100" placeholder="01XXXXXXXXX"></label>
     <p class="muted" style="margin:6px 0">Which wallets send messages to this phone?</p>${['bKash', 'Nagad', 'Rocket'].map((w) => `<label class="toggle" style="padding:6px 0"><span>${w}</span><input type="checkbox" name="w_${w}"></label>`).join('')}
     <div class="actions"><button class="btn primary" type="submit">Add and get the code</button></div></form></details></section>
-  <section class="card p"><h2>Payment messages <span class="muted">${rows.length} of ${list.length}</span></h2>
+  <section class="card p"><h2>Payment messages <span class="muted">${rows.length} of ${list.length}${checked ? ' · checked ' + new Date(checked).toLocaleTimeString('en-GB') : ''}</span></h2>
   <div class="seg" role="group" aria-label="Period" style="margin-bottom:8px;width:max-content">${[[30, '30 days'], [365, '1 year'], [0, 'All']].map(([d, t]) => `<button type="button" data-act="gw-days" data-d="${d}" aria-pressed="${days === d}">${t}</button>`).join('')}</div>
-  <div class="tools"><input id="gwQ" type="search" placeholder="Search TrxID, number, order, amount" value="${esc(q)}"><select id="gwW">${opt('all', wallet, 'All wallets')}${['bKash', 'Nagad', 'Rocket'].map((w) => opt(w, wallet, w)).join('')}</select><select id="gwS">${opt('all', state, 'All results')}${Object.entries(STATES).map(([k, [t]]) => opt(k, state, t)).join('')}</select><button class="btn sm" data-act="gw-reload">Refresh</button><button class="btn sm" data-act="gw-csv">Export CSV</button></div>
+  <div class="tools"><input id="gwQ" type="search" placeholder="Search TrxID, number, order, amount" value="${esc(q)}"><select id="gwW">${opt('all', wallet, 'All wallets')}${['bKash', 'Nagad', 'Rocket'].map((w) => opt(w, wallet, w)).join('')}</select><select id="gwS">${opt('all', state, 'All results')}${Object.entries(STATES).map(([k, [t]]) => opt(k, state, t)).join('')}</select><button class="btn sm" data-act="gw-reload"${pressed ? ' disabled' : ''}>${pressed ? 'Checking…' : 'Refresh'}</button><button class="btn sm" data-act="gw-csv">Export CSV</button></div>
   ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Payment</th><th>From</th><th class="hm">TrxID</th><th class="hm">Time</th><th class="r">Amount</th><th>Result</th></tr></thead><tbody>${rows.slice(0, 500).map((r) => `<tr data-act="gw-open" data-id="${esc(r.id)}"><td><b>${esc(r.wallet)}</b><small class="muted"> ${esc(r.orderId || r.deviceName)}</small></td><td data-l="From">${esc(r.from || '-')}</td><td class="hm" data-l="TrxID">${esc(r.trx)}</td><td class="hm" data-l="Time">${esc(c.when(r.at))}</td><td class="r" data-l="Amount"><b>${money(r.amount)}</b></td><td><span class="pill ${STATES[stateOf(r)][1]}">${STATES[stateOf(r)][0]}</span></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<p class="muted" style="padding:10px 20px">Showing the newest 500. Export CSV has all of them.</p>' : ''}` : '<div class="empty"><b>No payment messages</b>They show up here as soon as a phone sends one.</div>'}</section>`;
 }
 
@@ -100,7 +104,9 @@ async function mark(btn, data, done) {
 export function init(ctx) {
   c = ctx;
   c.X.views.gateway = view;
-  c.X.acts['gw-reload'] = () => load(true);
+  c.X.acts['gw-reload'] = () => { pressed = true; c.render(); load(true); };
+  // new payments appear by themselves while this page is open
+  setInterval(() => { if (devices !== null && onPage() && !document.hidden && document.getElementById('sheet').hidden) load(); }, 30000);
   c.X.acts['gw-days'] = (el) => { days = Number(el.dataset.d); c.render(); load(true); };
   c.X.acts['gw-open'] = (el) => sheet(el.dataset.id);
   c.X.acts['gw-ignore'] = (el) => mark(el, { action: 'ignore', id: el.dataset.id }, 'Ignored');

@@ -1,8 +1,8 @@
-import * as db from './db.js?v=20261224191241';
-import { CONFIG } from './config.js?v=20261224191241';
-import { $ } from './util.js?v=20261224191241';
-import { mountChrome, hideBoot } from './common.js?v=20261224191241';
-import { icon } from './icons.js?v=20261224191241';
+import * as db from './db.js?v=20261224192249';
+import { CONFIG } from './config.js?v=20261224192249';
+import { $ } from './util.js?v=20261224192249';
+import { mountChrome, hideBoot } from './common.js?v=20261224192249';
+import { icon } from './icons.js?v=20261224192249';
 
 mountChrome({ page: 'forgot' });
 document.title = 'Forgot password | ' + CONFIG.siteName;

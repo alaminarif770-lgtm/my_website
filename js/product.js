@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224191241';
-import { CONFIG } from './config.js?v=20261224191241';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224191241';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224191241';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224191241';
-import * as reco from './reco.js?v=20261224191241';
-import { icon } from './icons.js?v=20261224191241';
+import * as db from './db.js?v=20261224192249';
+import { CONFIG } from './config.js?v=20261224192249';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224192249';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224192249';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224192249';
+import * as reco from './reco.js?v=20261224192249';
+import { icon } from './icons.js?v=20261224192249';
 
 mountChrome({ page: 'product' });
 
@@ -50,7 +50,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224191241');
+        const { shrinkImage } = await import('./util.js?v=20261224192249');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
