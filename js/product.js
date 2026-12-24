@@ -1,39 +1,45 @@
-import * as db from './db.js?v=20261224174306';
-import { CONFIG } from './config.js?v=20261224174306';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224174306';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224174306';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224174306';
-import * as reco from './reco.js?v=20261224174306';
-import { icon } from './icons.js?v=20261224174306';
+import * as db from './db.js?v=20261224174756';
+import { CONFIG } from './config.js?v=20261224174756';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224174756';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224174756';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224174756';
+import * as reco from './reco.js?v=20261224174756';
+import { icon } from './icons.js?v=20261224174756';
 
 mountChrome({ page: 'product' });
 
-async function loadReviews(p) {
-  const host = $('#pd');
-  if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224174306');
-  const list = await db.getReviews(p.id);
+const REVIEW_RULE = 'Only customers who have received this product can write a review.';
+const savedReviews = (pid) => { try { return JSON.parse(sessionStorage.getItem('kk_rv_' + pid) || 'null'); } catch { return null; } };
+function reviewsBody(p, list) {
+  if (!list) return '<div class="sec-head"><h2>Customer reviews</h2></div><p class="meta">Loading reviews…</p>';
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
-  const sec = document.createElement('section');
-  sec.className = 'sec reviews';
-  sec.id = 'reviews';
   const one = list[0];
   const imgs = (r) => (r.images || []).length ? `<div class="rv-imgs">${r.images.map((s) => `<img src="${esc(s)}" alt="Photo from ${esc(r.name || 'a customer')}" loading="lazy">`).join('')}</div>` : '';
-  sec.innerHTML = `<div class="sec-head"><h2>Customer reviews${list.length ? ` <span class="meta">${avg.toFixed(1)} ★ · ${num(list.length)}</span>` : ''}</h2></div>
+  return `<div class="sec-head"><h2>Customer reviews${list.length ? ` <span class="meta">${avg.toFixed(1)} ★ · ${num(list.length)}</span>` : ''}</h2></div>
     ${one ? `<article class="rv"><div class="rv-top"><b>${esc(one.name || 'Customer')}</b><span class="rv-stars" aria-label="${one.rating} out of 5">${stars(one.rating)}</span></div><p>${esc(one.text)}</p>${imgs(one)}${one.reply ? `<p class="rv-reply"><b>Shop reply:</b> ${esc(one.reply)}</p>` : ''}</article>` : '<p class="meta">No reviews yet. Be the first to share how you like it.</p>'}
     ${list.length > 1 ? `<a class="btn ghost small" href="reviews.html?id=${encodeURIComponent(p.id)}">See all ${num(list.length)} reviews</a>` : ''}
-    <div id="rvGate" class="rv-form"></div>`;
-  const after = host.querySelector('.pd-acc');
-  if (after) after.after(sec); else host.appendChild(sec);
+    `;
+}
+async function loadReviews(p) {
+  const sec = $('#reviews');
+  if (!sec) return;
+  const paint = (list) => { sec.innerHTML = reviewsBody(p, list) + `<div id="rvGate" class="rv-form"><p class="meta">${REVIEW_RULE}</p></div>`; };
+  const saved = savedReviews(p.id);
+  paint(saved);
+  const list = await db.getReviews(p.id);
+  if (!sec.isConnected) return; // the product was drawn again meanwhile
+  try { sessionStorage.setItem('kk_rv_' + p.id, JSON.stringify(list.slice(0, 1).concat(list.slice(1).map((r) => ({ rating: r.rating }))))); } catch { /* full */ }
+  if (JSON.stringify(list[0]) !== JSON.stringify(saved?.[0]) || list.length !== saved?.length) paint(list);
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
   const gate = $('#rvGate');
   const say = (t) => { gate.innerHTML = `<p class="meta">${t}</p>`; };
   db.onUser(async (u) => {
-    if (!u) { say('Only customers who bought this product can write a review. <a href="account.html">Sign in</a> if you have ordered it.'); return; }
+    if (!u) return;
     let mine = [];
     try { mine = await db.getMyOrders(u.uid); } catch { /* ignore */ }
     const o = mine.find((x) => x.status === 'delivered' && (x.items || []).some((i) => i.id === p.id));
-    if (!o) { say('Only customers who have received this product can write a review.'); return; }
+    if (!o) return;
     gate.innerHTML = `<details><summary class="btn ghost small">Write a review</summary><form id="rvForm"><label class="field"><span>Your name</span><input name="name" maxlength="60" required value="${esc(u.name || (o.name || ''))}"></label>
       <label class="field"><span>Rating</span><select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${stars(n)}</option>`).join('')}</select></label>
       <label class="field"><span>Your review</span><textarea name="text" maxlength="800" required rows="3"></textarea></label>
@@ -44,7 +50,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224174306');
+        const { shrinkImage } = await import('./util.js?v=20261224174756');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -156,6 +162,8 @@ function render(p) {
         </div>
       </details>
     </section>
+
+    <section class="sec reviews" id="reviews"></section>
 
     ${rel.length ? `<section class="sec" aria-labelledby="relT"><div class="sec-head"><h2 id="relT">You may also like</h2></div><div class="grid">${rel.map((x) => cardHtml(x, isWished(x.id))).join('')}</div></section>` : ''}
 

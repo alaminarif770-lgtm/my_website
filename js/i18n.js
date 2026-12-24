@@ -1,6 +1,6 @@
-import { PAIRS } from './i18n-data.js?v=20261224174306';
-import { NEW } from './i18n-bn.js?v=20261224174306';
-import { getLang } from './lang.js?v=20261224174306';
+import { PAIRS } from './i18n-data.js?v=20261224174756';
+import { NEW } from './i18n-bn.js?v=20261224174756';
+import { getLang } from './lang.js?v=20261224174756';
 
 export const LANG = getLang();
 document.documentElement.lang = LANG === 'bn' ? 'bn' : 'en';
@@ -61,6 +61,8 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'content', 'data-lab
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE']);
 
 function node(n) {
+  // text marked translate="no" stays exactly as written
+  if ((n.nodeType === 1 ? n : n.parentElement)?.closest('[translate="no"]')) return;
   if (n.nodeType === 3) {
     if (SKIP.has(n.parentNode?.nodeName)) return;
     const v = tr(n.nodeValue);

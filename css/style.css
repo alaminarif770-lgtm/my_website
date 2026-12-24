@@ -5925,4 +5925,10 @@ body[data-page='product'] .pd-thumbs .pd-vbtn { font-size: 10px; }
 .om-num strong { font-size: 19px; letter-spacing: .5px; color: var(--ink); user-select: all; }
 .om-num button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--brand); color: #fff; font-weight: 600; }
 .om-num button { min-width: 104px; justify-content: center; transition: background .2s; }
-.om-num button.done { background: #15804a; }
+.om-num button.copied { background: #15804a; }
+.om-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: om; }
+.om-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px 10px; align-items: start; font-size: 14.5px; line-height: 1.55; counter-increment: om; }
+.om-steps li::before { content: counter(om, bengali); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; font-weight: 700; }
+.om-steps .om-num { grid-column: 1 / -1; }
+/* reviews keep their place while they load, so the page below does not move */
+.reviews .rv-form { min-height: 3.2em; }

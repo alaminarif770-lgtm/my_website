@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224174306';
-import * as db from './db.js?v=20261224174306';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224174306';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224174306';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224174306';
-import { productUrl } from './ui.js?v=20261224174306';
-import { icon } from './icons.js?v=20261224174306';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224174306';
+import { CONFIG } from './config.js?v=20261224174756';
+import * as db from './db.js?v=20261224174756';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224174756';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224174756';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224174756';
+import { productUrl } from './ui.js?v=20261224174756';
+import { icon } from './icons.js?v=20261224174756';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224174756';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -128,7 +128,7 @@ function shell() {
               <div class="field"><label for="fSender">Your mobile number</label><input id="fSender" inputmode="numeric" placeholder="01XXXXXXXXX"></div>
               <div class="field"><label for="fTrx">Transaction ID (TrxID)</label><input id="fTrx" placeholder="e.g. 9H7A5B2C" autocapitalize="characters"></div>
             </div>
-            <p class="hint">Send the total amount first, then enter the TrxID. We confirm your payment before shipping.</p>
+            <p class="hint" translate="no" lang="bn">পেমেন্ট যাচাই করার পর আমরা পণ্য পাঠাই।</p>
           </div>
 
           <div class="field coupon">
@@ -291,10 +291,15 @@ function paintPay() {
   if (!on || !m.id) return;
   document.querySelectorAll('[data-om]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.om === payId));
   const amount = money(Number(($('#sTot')?.textContent || '').replace(/[^\d]/g, '')));
-  $('#omHelp').innerHTML = m.number
-    ? `<p>Send <strong>${amount}</strong> with <em>Send Money</em> to this ${esc(m.name)} number:</p>
-       <div class="om-num"><strong>${esc(m.number)}</strong><button type="button" data-copy="${esc(m.number)}">${icon('copy', 16)} Copy</button></div>`
+  const help = m.number
+    ? `<ol class="om-steps" translate="no" lang="bn">
+         <li><span>নিচের ${esc(m.name)} নম্বরে <strong>${amount}</strong> <b>Send Money</b> করুন</span>
+           <div class="om-num"><strong>${esc(m.number)}</strong><button type="button" data-copy="${esc(m.number)}">${icon('copy', 16)} Copy</button></div></li>
+         <li><span>ফিরতি মেসেজ থেকে <b>TrxID</b> কপি করুন</span></li>
+         <li><span>নিচে আপনার ${esc(m.name)} নম্বর ও TrxID লিখে অর্ডার কনফার্ম করুন</span></li>
+       </ol>`
     : `<p>${esc(m.name)} number is not set yet.</p>`;
+  if ($('#omHelp').dataset.key !== payId + amount + m.number) { $('#omHelp').dataset.key = payId + amount + m.number; $('#omHelp').innerHTML = help; }
   $('#fSender').previousElementSibling.textContent = `Your ${m.name} number`;
 }
 document.addEventListener('click', async (e) => {
@@ -303,10 +308,10 @@ document.addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(b.dataset.copy);
     // the button itself says it worked
-    b.classList.add('done');
+    b.classList.add('copied');
     b.innerHTML = `${icon('check', 16)} Copied`;
     clearTimeout(b._t);
-    b._t = setTimeout(() => { b.classList.remove('done'); b.innerHTML = `${icon('copy', 16)} Copy`; }, 2000);
+    b._t = setTimeout(() => { b.classList.remove('copied'); b.innerHTML = `${icon('copy', 16)} Copy`; }, 2000);
   }
   catch { toast('Could not copy. Press and hold the number to copy it.', 'err'); }
 });
@@ -442,9 +447,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224174306'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224174756'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224174306')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224174756')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
