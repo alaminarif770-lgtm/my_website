@@ -43,21 +43,54 @@ async function readAll() {
   return out;
 }
 
+// Only the newest backup is kept, in the folder daily/. An older one is removed only after the new one
+// is safely stored. If the new one holds less than half as many records as an older one (data lost or wiped),
+// that older one is kept too. Nothing in the shop or admin panel can delete a backup.
+const FOLDER = 'daily/';
+const tag = (xml, name) => [...xml.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, 'g'))].map((m) => m[1]);
+
+async function removeOld(r2, root, keep, count) {
+  const list = await r2.fetch(`${root}?list-type=2&prefix=${encodeURIComponent(FOLDER)}`);
+  if (!list.ok) throw new Error('Could not list old backups (' + list.status + ')');
+  const old = [];
+  for (const key of tag(await list.text(), 'Key').filter((k) => k !== keep && /^daily\/backup-[\d-]+\.json\.gz$/.test(k))) {
+    const h = await r2.fetch(`${root}/${key}`, { method: 'HEAD' });
+    if (h.ok) old.push({ key, docs: Number(h.headers.get('x-amz-meta-docs')) || 0 });
+  }
+  const biggest = old.reduce((a, b) => (b.docs > (a?.docs || 0) ? b : a), null);
+  const saved = biggest && biggest.docs > count * 2 ? biggest.key : '';
+  for (const o of old) {
+    if (o.key === saved) continue;
+    const del = await r2.fetch(`${root}/${o.key}`, { method: 'DELETE' });
+    if (!del.ok) throw new Error('Could not remove an old backup (' + del.status + ')');
+  }
+  return saved;
+}
+
 export async function backupIfDue() {
   if (!backupReady) return;
-  const day = new Date().toISOString().slice(0, 10);
+  const day = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); // the date in Bangladesh
   if (state.last === day) return;
   try {
     const r2 = new AwsClient({ accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, service: 's3', region: 'auto' });
-    const url = `${env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`}/${bucket}/backup-${day}.json.gz`;
-    const head = await r2.fetch(url, { method: 'HEAD' });
+    const root = `${env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`}/${bucket}`;
+    const key = `${FOLDER}backup-${day}.json.gz`;
+    let head = await r2.fetch(`${root}/${key}`, { method: 'HEAD' });
+    let warning = '';
     if (!head.ok) {
-      const data = gzipSync(JSON.stringify({ time: new Date().toISOString(), collections: await readAll() }));
-      const put = await r2.fetch(url, { method: 'PUT', body: data, headers: { 'Content-Type': 'application/gzip' } });
+      const collections = await readAll();
+      const count = Object.values(collections).reduce((t, l) => t + l.length, 0);
+      if (!count) throw new Error('The database came back empty, so the old backup was kept');
+      const data = gzipSync(JSON.stringify({ time: new Date().toISOString(), collections }));
+      const put = await r2.fetch(`${root}/${key}`, { method: 'PUT', body: data, headers: { 'Content-Type': 'application/gzip', 'x-amz-meta-docs': String(count) } });
       if (!put.ok) throw new Error('Could not save to the backup bucket (' + put.status + ')');
+      head = await r2.fetch(`${root}/${key}`, { method: 'HEAD' });
+      if (!head.ok || Number(head.headers.get('content-length')) !== data.length) throw new Error('The new backup did not arrive complete, so the old one was kept');
+      const saved = await removeOld(r2, root, key, count);
+      if (saved) warning = `Today's backup is much smaller than before. The older one (${saved}) was also kept.`;
     }
     state.last = day;
-    state.error = '';
+    state.error = warning;
   } catch (e) {
     state.error = e.message;
     console.error('backup', e.message);

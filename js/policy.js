@@ -1,8 +1,8 @@
-import * as db from './db.js?v=20261224162944';
-import { CONFIG } from './config.js?v=20261224162944';
-import { $, esc, money } from './util.js?v=20261224162944';
-import { mountChrome, hideBoot } from './common.js?v=20261224162944';
-import { icon } from './icons.js?v=20261224162944';
+import * as db from './db.js?v=20261224163623';
+import { CONFIG } from './config.js?v=20261224163623';
+import { $, esc, money } from './util.js?v=20261224163623';
+import { mountChrome, hideBoot } from './common.js?v=20261224163623';
+import { icon } from './icons.js?v=20261224163623';
 
 mountChrome({ page: 'policy' });
 

@@ -5898,3 +5898,12 @@ body[data-page='product'] .pd-thumbs .pd-vbtn { font-size: 10px; }
 
 .me-sid { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 0; padding: 3px 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; background: rgba(255,255,255,.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .me-sid b { letter-spacing: .5px; white-space: nowrap; }
+
+/* account card on phones: Edit is a small corner button so the name and ID have room */
+@media (max-width: 760px) {
+  .me-card { position: relative; }
+  .me-top .btn.ghost { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; min-height: 0; padding: 0; font-size: 0; display: grid; place-items: center; margin: 0; }
+  .me-id { flex: 1; }
+  .me-id h1 { padding-right: 40px; overflow-wrap: anywhere; }
+  .me-sid { max-width: 100%; }
+}

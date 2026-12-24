@@ -18,6 +18,8 @@ SMS কোম্পানির অ্যাকাউন্ট লাগবে�
 3. Firebase Console > Project settings > Service accounts > Generate new private key। ফাইলের পুরো লেখা `FIREBASE_SERVICE_ACCOUNT`-এ দিন, তারপর ফাইলটা মুছে ফেলুন।
 4. `R2_BACKUP_BUCKET=shop-backup` দিন। `/health` পেজে `"backup":true` আর `lastBackup` দেখাবে।
 
+ব্যাকআপ থাকে bucket-এর `daily/` ফোল্ডারে। শুধু সর্বশেষটা থাকে: নতুনটা পুরো জমা হলে তবেই আগেরটা মোছে। নতুনটায় রেকর্ড অর্ধেকের কম হলে পুরনো বড়টাও রেখে দেয়।
+
 ## স্টাফ
 Firebase Console > Authentication-এ আগে ইউজার বানান, তারপর অ্যাডমিন > Staff-এ যোগ করুন।
 ছবি আপলোড বা SMS পাঠানোর অনুমতি দিতে Render-এ `STAFF_EMAILS=a@x.com,b@y.com`।

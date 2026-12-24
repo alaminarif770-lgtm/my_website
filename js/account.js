@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224162944';
-import { CONFIG } from './config.js?v=20261224162944';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224162944';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224162944';
-import { icon } from './icons.js?v=20261224162944';
-import { areaOf, districtOptions } from './bd.js?v=20261224162944';
-import { getLang } from './lang.js?v=20261224162944';
+import * as db from './db.js?v=20261224163623';
+import { CONFIG } from './config.js?v=20261224163623';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224163623';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224163623';
+import { icon } from './icons.js?v=20261224163623';
+import { areaOf, districtOptions } from './bd.js?v=20261224163623';
+import { getLang } from './lang.js?v=20261224163623';
 
 mountChrome({ page: 'account' });
 
@@ -338,7 +338,7 @@ function profileCard() {
         <span id="profAvatar">${avatarHtml('big')}</span>
         <div class="me-id">
           <h1>${esc((p.name || state.user.name || '').trim() || 'Customer')}</h1>
-          ${p.supportId ? `<button class="me-sid" type="button" data-copy="${esc(p.supportId)}" aria-label="Copy support ID">Support ID: <b>${esc(p.supportId)}</b> ${icon('copy', 14)}</button>` : ''}
+          ${p.supportId ? `<button class="me-sid" type="button" data-copy="${esc(p.supportId)}" aria-label="Copy support ID">ID: <b>${esc(p.supportId)}</b> ${icon('copy', 14)}</button>` : ''}
           <p>${p.phone ? '+88 ' + esc(p.phone) : '<span class="muted">Add your phone number</span>'}</p>
         </div>
         <button class="btn ghost small" type="button" data-tab="edit">${icon('edit', 16)} Edit</button>
