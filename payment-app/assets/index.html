@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PayVerify</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:sans-serif;background:#f1f3f9;color:#111827;font-size:15px;line-height:1.5}
+  header{background:linear-gradient(135deg,#312e81,#4f46e5);color:#fff;padding:20px 18px 46px}
+  header h1{font-size:20px}header p{opacity:.8;font-size:13px}
+  main{padding:0 14px 30px;margin-top:-30px}
+  .card{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;box-shadow:0 4px 18px rgba(30,30,80,.07)}
+  h2{font-size:16px;margin-bottom:10px}
+  label{display:block;font-weight:bold;font-size:13px;margin:10px 0 4px}
+  input{width:100%;border:1.5px solid #d8dbe8;border-radius:12px;padding:12px;font-size:16px}
+  #code{text-align:center;letter-spacing:5px;font-size:24px;font-weight:bold;text-transform:uppercase}
+  button{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:bold;background:#4f46e5;color:#fff;margin-top:12px}
+  button.light{background:#eef0fb;color:#312e81}button.red{background:#fdecec;color:#b91c1c}
+  button:disabled{opacity:.5}
+  .muted{color:#6b7280;font-size:13px}
+  .state{display:flex;align-items:center;gap:12px}
+  .dot{width:14px;height:14px;border-radius:50%;flex:none}
+  .green{background:#10b981;box-shadow:0 0 0 6px #d1fae5}.amber{background:#f59e0b;box-shadow:0 0 0 6px #fef3c7}.bad{background:#ef4444;box-shadow:0 0 0 6px #fee2e2}
+  .chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:bold;margin:8px 6px 0 0;background:#eef0fb;color:#312e81}
+  .step{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #eef0f4;padding:10px 0}
+  .step button{width:auto;margin:0;padding:8px 14px;font-size:13px;flex:none}
+  .done{color:#059669;font-weight:bold;flex:none}
+  .row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eef0f4;padding:10px 0}
+  .row b{display:block}.right{text-align:right;flex:none}
+  .tag{font-size:12px;font-weight:bold;color:#b45309}.tag.ok{color:#059669}.tag.no{color:#b91c1c}
+  .err{color:#b91c1c;margin-top:8px;font-size:14px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>PayVerify</h1><p id="shop">বিকাশ, নগদ, রকেটের পেমেন্ট আপনার দোকানে পাঠায়</p></header>
+<main>
+  <section id="setup" hidden>
+    <div class="card">
+      <h2>ফোনটি অ্যাক্টিভ করুন</h2>
+      <p class="muted">অ্যাডমিন প্যানেল → My gateway → Add a phone চাপলে কোড পাবেন।</p>
+      <label for="server">সার্ভারের ঠিকানা</label>
+      <input id="server" type="url" value="https://my-website-kmml.onrender.com">
+      <label for="code">অ্যাক্টিভেশন কোড</label>
+      <input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="XXXXXXXX">
+      <button id="go">অ্যাক্টিভ করুন</button>
+      <p class="err" id="msg"></p>
+    </div>
+  </section>
+
+  <section id="main" hidden>
+    <div class="card">
+      <div class="state"><span class="dot" id="dot"></span><div><b id="title"></b><div class="muted" id="sub"></div></div></div>
+      <div id="chips"></div>
+      <p class="err" id="error"></p>
+      <button class="light" id="sync">এখনই মিলিয়ে নিন</button>
+    </div>
+    <div class="card">
+      <h2>ফোনের অনুমতি</h2>
+      <div class="step"><div>SMS পড়া<div class="muted">শুধু বিকাশ, নগদ, রকেটের টাকার SMS পাঠানো হয়</div></div><span id="smsDone" class="done">✓ আছে</span><button id="sms">দিন</button></div>
+      <div class="step"><div>ব্যাটারি সীমা ছাড়া<div class="muted">ফোন ঘুমালেও যেন SMS যায়</div></div><span id="batDone" class="done">✓ আছে</span><button id="bat">দিন</button></div>
+      <div class="step"><div>স্ক্রিনে ছোট লেখা<div class="muted">উপরে "Pay চালু" দেখা যাবে (Display over other apps)</div></div><span id="ovDone" class="done">✓ আছে</span><button id="ov">দিন</button></div>
+      <div class="step"><div>Autostart<div class="muted">Xiaomi, Oppo, Vivo ফোনে চালু রাখুন, তারপর "করেছি" চাপুন</div></div><span id="autoDone" class="done">✓ করেছি</span><span id="autoBtns" style="display:flex;gap:6px;flex:none"><button class="light" id="auto">খুলুন</button><button id="autoOk">করেছি</button></span></div>
+      <div class="step" id="blocked"><div>অনুমতি দিতে না দিলে<div class="muted">App info → উপরের ⋮ → Allow restricted settings, তারপর আবার "দিন" চাপুন</div></div><button class="light" id="info">App info</button></div>
+    </div>
+    <div class="card"><h2>সাম্প্রতিক পেমেন্ট</h2><div id="list"></div></div>
+    <button class="red" id="remove">এই ফোন থেকে সংযোগ মুছুন</button>
+  </section>
+</main>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var STATES = { matched: ['অর্ডারের সাথে মিলেছে', 'ok'], new: ['অর্ডার এখনো আসেনি', ''], short: ['টাকা কম', 'no'], check: ['যাচাই করুন', 'no'], ignored: ['বাদ দেওয়া', ''] };
+  var last = '';
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function when(t) { return t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'; }
+  function paint() {
+    if (!window.Gate) return;
+    var text = Gate.state();
+    if (text === last) return;
+    last = text;
+    var s = JSON.parse(text);
+    $('setup').hidden = !!s.paired;
+    $('main').hidden = !s.paired;
+    $('go').disabled = !!s.busy;
+    $('go').textContent = s.busy ? 'যাচাই হচ্ছে… (১ মিনিট লাগতে পারে)' : 'অ্যাক্টিভ করুন';
+    $('msg').textContent = s.message || '';
+    if (!s.paired) return;
+    var bad = !s.sms || (s.error && s.error.length > 0);
+    $('dot').className = 'dot ' + (bad ? 'bad' : s.waiting ? 'amber' : 'green');
+    $('title').textContent = !s.sms ? 'SMS-এর অনুমতি দিন' : s.error ? 'সমস্যা আছে' : s.waiting ? s.waiting + 'টি SMS পাঠানো বাকি' : 'চালু আছে';
+    $('sub').textContent = s.name + ' · শেষ যোগাযোগ ' + when(s.ok);
+    $('chips').innerHTML = (s.wallets || []).map(function (w) { return '<span class="chip">' + esc(w) + '</span>'; }).join('');
+    $('error').textContent = s.error || '';
+    $('smsDone').hidden = !s.sms; $('sms').hidden = !!s.sms; $('blocked').hidden = !!s.sms;
+    $('batDone').hidden = !s.battery; $('bat').hidden = !!s.battery;
+    $('ovDone').hidden = !s.overlay; $('ov').hidden = !!s.overlay;
+    $('autoDone').hidden = !s.autostart; $('autoBtns').style.display = s.autostart ? 'none' : 'flex';
+    if (s.shop) $('shop').textContent = s.shop + ' · পেমেন্ট যাচাই';
+    $('list').innerHTML = (s.recent || []).map(function (r) {
+      var st = STATES[r.state] || STATES['new'];
+      return '<div class="row"><div><b>' + esc(r.wallet) + ' ৳' + esc(r.amount) + '</b><span class="muted">' + esc(r.from || '-') + ' · ' + esc(r.trx) + '</span></div><div class="right"><div class="tag ' + st[1] + '">' + st[0] + '</div><span class="muted">' + when(r.at) + '</span></div></div>';
+    }).join('') || '<p class="muted">এখনো কোনো পেমেন্ট আসেনি।</p>';
+  }
+  $('go').onclick = function () {
+    var code = $('code').value.replace(/[^a-z0-9]/gi, '').toUpperCase();
+    if (code.length !== 8) { $('msg').textContent = 'কোডটি ৮ অক্ষরের।'; return; }
+    last = '';
+    Gate.pair($('server').value, code);
+  };
+  $('sync').onclick = function () { Gate.sync(); };
+  $('sms').onclick = function () { Gate.allowSms(); };
+  $('bat').onclick = function () { Gate.battery(); };
+  $('auto').onclick = function () { Gate.autostart(); };
+  $('info').onclick = function () { Gate.appSettings(); };
+  $('remove').onclick = function () { if (confirm('সংযোগ মুছবেন? আবার চালাতে নতুন কোড লাগবে।')) { Gate.remove(); last = ''; paint(); } };
+  $('ov').onclick = function () { Gate.overlay(); };
+  $('autoOk').onclick = function () { Gate.autostartDone(); };
+  setInterval(paint, 1500);
+  // the list follows the server while the app is open
+  setInterval(function () { if (window.Gate && Gate.live) Gate.live(); }, 8000);
+  paint();
+</script>
+</body>
+</html>

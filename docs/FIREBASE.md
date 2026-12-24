@@ -6,6 +6,6 @@
 - তৈরি: 2026-12-24
 - Firestore: asia-southeast1 (Singapore)
 - লগইন: Email/Password, Google
-- Rules: টেস্টিংয়ের জন্য খোলা (লাইভের আগে অবশ্যই কড়া করতে হবে)
+- Rules: টেস্টিংয়ের জন্য খোলা (লাইভের আগে `firestore.rules.secure` প্রকাশ করতে হবে; `docs/HANDOFF.md` দেখুন)
 
 পাসওয়ার্ড, সার্ভিস অ্যাকাউন্ট কী বা অন্য কোনো গোপন কী এখানে লিখবেন না।

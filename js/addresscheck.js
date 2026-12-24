@@ -1,7 +1,7 @@
 // Looks for signs that an order's address does not agree with itself, so the owner can call before sending.
 // Nothing is refused: the customer orders as usual.
-import { DISTRICTS } from './bd.js?v=20261224194327';
-import { ENGLISH, upazilasOf } from './upazilas.js?v=20261224194327';
+import { DISTRICTS } from './bd.js?v=20261224195252';
+import { ENGLISH, upazilasOf } from './upazilas.js?v=20261224195252';
 
 const OLD = { Cumilla: 'Comilla', Chattogram: 'Chittagong', Chittagong: 'Chattogram', Bogura: 'Bogra', Bogra: 'Bogura', Jashore: 'Jessore', Jessore: 'Jashore', Barishal: 'Barisal', Barisal: 'Barishal', Comilla: 'Cumilla' };
 const plain = (s) => String(s || '').normalize('NFC');
