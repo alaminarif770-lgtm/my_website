@@ -56,6 +56,19 @@ function fb() {
   return fbPromise;
 }
 
+/* ---------- server cache: shop pages ask our Render server first, the admin panel always reads Firebase ---------- */
+let catalogReq;
+function fromServer() {
+  if (!CONFIG.serverUrl || /\/admin(\/|\.html|$)/.test(location.pathname)) return Promise.resolve(null);
+  if (!catalogReq) {
+    catalogReq = fetch(CONFIG.serverUrl + '/catalog', { signal: AbortSignal.timeout(3000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    setTimeout(() => (catalogReq = null), 10000);
+  }
+  return catalogReq;
+}
+
 /* ---------- পণ্য ---------- */
 const PCACHE = 'kk_pcache2';
 
@@ -77,9 +90,12 @@ export function cachedProducts() {
 // raw = true হলে ডেটাবেসে যা আছে ঠিক তাই (অ্যাডমিনের জন্য), না হলে খালি থাকলে শুরুর তালিকা
 export async function getProducts(raw = false) {
   if (isDemo) return demoProducts();
-  const { fs, db } = await fb();
-  const snap = await fs.getDocs(fs.collection(db, 'products'));
-  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  let list = raw ? null : (await fromServer())?.products;
+  if (!list) {
+    const { fs, db } = await fb();
+    const snap = await fs.getDocs(fs.collection(db, 'products'));
+    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
   if (raw) return list;
   const extra = await loadFeeds().catch(() => []);
   const result = [...(list.length ? list : starterProducts()), ...extra];
@@ -436,9 +452,13 @@ export const cachedWishCounts = () => LS.get('kk_wc', {});
 
 export async function getSettings() {
   if (isDemo) return cachedSettings();
-  const { fs, db } = await fb();
-  const snap = await fs.getDoc(fs.doc(db, 'settings', 'site'));
-  const s = { ...DEFAULT_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
+  let data = (await fromServer())?.settings;
+  if (!data) {
+    const { fs, db } = await fb();
+    const snap = await fs.getDoc(fs.doc(db, 'settings', 'site'));
+    data = snap.exists() ? snap.data() : {};
+  }
+  const s = { ...DEFAULT_SETTINGS, ...data };
   LS.set('kk_settings', s);
   applySettings(s);
   try { dispatchEvent(new Event('kk:settings')); } catch { /* ignore */ }
@@ -454,10 +474,13 @@ export async function saveSettings(patch) {
 }
 export async function getWishCounts() {
   if (isDemo) return cachedWishCounts();
-  const { fs, db } = await fb();
-  const snap = await fs.getDocs(fs.collection(db, 'wishCounts'));
-  const m = {};
-  snap.docs.forEach((d) => (m[d.id] = Math.max(0, Number(d.data().n) || 0)));
+  let m = (await fromServer())?.wishCounts;
+  if (!m) {
+    const { fs, db } = await fb();
+    const snap = await fs.getDocs(fs.collection(db, 'wishCounts'));
+    m = {};
+    snap.docs.forEach((d) => (m[d.id] = Math.max(0, Number(d.data().n) || 0)));
+  }
   LS.set('kk_wc', m);
   return m;
 }

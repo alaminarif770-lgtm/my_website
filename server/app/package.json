@@ -9,6 +9,7 @@
     "start": "node index.js"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "jose": "^5.10.0"
   }
 }
