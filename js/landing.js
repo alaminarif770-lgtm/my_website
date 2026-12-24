@@ -1,11 +1,11 @@
 // A page made for one ad: either one product with its order form, or a set of products. Set up in Admin > Landing pages.
-import { CONFIG } from './config.js?v=20261224212550';
-import * as db from './db.js?v=20261224212550';
-import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224212550';
-import { cardHtml, productUrl, inStock } from './ui.js?v=20261224212550';
-import { addToCart } from './cart.js?v=20261224212550';
-import { upazilaField, getUpazila } from './upazilas.js?v=20261224212550';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224212550';
+import { CONFIG } from './config.js?v=20261224213038';
+import * as db from './db.js?v=20261224213038';
+import { $, $$, esc, money, normalizePhone, isValidPhone } from './util.js?v=20261224213038';
+import { cardHtml, productUrl, inStock } from './ui.js?v=20261224213038';
+import { addToCart } from './cart.js?v=20261224213038';
+import { upazilaField, getUpazila } from './upazilas.js?v=20261224213038';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224213038';
 
 const box = $('#lp');
 const brand = () => {
@@ -20,6 +20,10 @@ const media = (url) => {
   if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="ভিডিও" allowfullscreen></iframe>`;
   return /^https:\/\/\S+\.(mp4|webm)$/i.test(url || '') ? `<video src="${esc(url)}" controls playsinline preload="metadata"></video>` : '';
 };
+const off = (p) => (Number(p.oldPrice) > Number(p.price) ? Math.round((1 - p.price / p.oldPrice) * 100) : 0);
+const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// only what the shop itself already promises on its front page
+const trust = () => `<ul class="lp-trust">${[['Cash on Delivery', 'Pay when you receive'], ['Nationwide delivery', `Tk ${CONFIG.delivery.dhaka} inside Dhaka, Tk ${CONFIG.delivery.outside} outside`], ['Easy exchange', 'If size or model does not fit'], ['Phone confirmation', 'We call before we send']].map(([t, d]) => `<li><i>${tick}</i><b>${t}</b><span>${esc(d)}</span></li>`).join('')}</ul>`;
 const missing = () => { box.innerHTML = '<h1>এই পাতাটি পাওয়া যায়নি</h1><p><a href="index.html">দোকানে যান</a></p>'; };
 
 function pixel(id) {
@@ -38,12 +42,16 @@ async function start() {
   if (!page) return missing();
   const products = (await db.getProducts()).filter((x) => x.active !== false);
   document.title = `${page.title} | ${CONFIG.siteName}`;
-  import('./track.js?v=20261224212550').catch(() => {});
+  import('./track.js?v=20261224213038').catch(() => {});
 
   if (page.type === 'collection') {
     const list = (page.ids || []).map((id) => products.find((x) => x.id === id)).filter(Boolean);
     box.classList.add('wide');
-    box.innerHTML = `<h1>${esc(page.title)}</h1><div class="grid">${list.map((p) => cardHtml(p)).join('')}</div><p><a class="btn" href="cart.html">কার্ট দেখুন</a> <a class="btn ghost" href="index.html">সব পণ্য</a></p>`;
+    const top = Math.max(0, ...list.map(off));
+    box.innerHTML = `<header class="lp-hero lp-center">${top ? `<span class="lp-badge">Save up to ${top}%</span>` : ''}<h1>${esc(page.title)}</h1><p>Order online and pay when it arrives.</p><a class="lp-cta" href="#items">Shop now</a></header>
+      ${trust()}
+      <h2 id="items" class="lp-h">Choose your products</h2><div class="grid">${list.map((p) => cardHtml(p)).join('')}</div>
+      <div class="lp-end"><a class="lp-cta" href="cart.html">View cart and order</a><a class="btn ghost" href="index.html">All products</a></div>`;
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-add]');
       if (!b) return;
@@ -60,16 +68,22 @@ async function start() {
   const shown = reviews.filter((r) => !r.status || r.status === 'approved').slice(0, 8);
   const faq = lines(page.faq).map((l) => l.split('|'));
   const select = (name, label, list) => ((list || []).length ? `<select name="${name}" required><option value="">${label} বাছুন</option>${list.map((o) => `<option>${esc(o)}</option>`).join('')}</select>` : '');
-  box.innerHTML = `<h1>${esc(page.title)}</h1>${page.sub ? `<p>${esc(page.sub)}</p>` : ''}
-    <img class="big" src="${esc(page.image || p.image)}" alt="${esc(p.name)}">
-    <p class="price"><strong>${money(p.price)}</strong>${Number(p.oldPrice) > Number(p.price) ? `<s>${money(p.oldPrice)}</s>` : ''}</p>
-    <p><a class="btn lg" href="#order">এখনই অর্ডার করুন</a></p>
-    ${lines(page.benefits).length ? `<h2>কেন নেবেন</h2><ul>${lines(page.benefits).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-    ${media(page.video || p.video)}
-    ${p.description ? `<h2>${esc(p.name)}</h2><p>${esc(p.description)}</p>` : ''}
-    ${shown.length ? `<h2>ক্রেতারা যা বলছেন</h2>${shown.map((r) => `<p><b>${esc(r.name)}</b> <span style="color:#f5a623">${'★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)))}</span><br>${esc(r.text)}</p>`).join('')}` : ''}
-    ${faq.length ? `<h2>প্রশ্ন ও উত্তর</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a || '')}</p></details>`).join('')}` : ''}
-    <h2 id="order">অর্ডার ফর্ম</h2>
+  const benefits = lines(page.benefits), qa = faq.length ? faq : [
+    ['How much is delivery?', `Tk ${CONFIG.delivery.dhaka} inside Dhaka and Tk ${CONFIG.delivery.outside} outside Dhaka.`],
+    ['When do I pay?', 'You pay the delivery person when you receive the parcel.'],
+    ['How do I order?', 'Fill in the form below. We will call you to confirm.']];
+  const price = `<div class="lp-price"><strong>${money(p.price)}</strong>${off(p) ? `<s>${money(p.oldPrice)}</s><em>Save ${money(p.oldPrice - p.price)}</em>` : ''}</div>`;
+  box.classList.add('one');
+  box.innerHTML = `<header class="lp-hero"><div>${off(p) ? `<span class="lp-badge">${off(p)}% OFF</span>` : ''}<h1>${esc(page.title)}</h1>${page.sub ? `<p>${esc(page.sub)}</p>` : ''}${price}<a class="lp-cta" href="#order">Order now</a><small>Cash on Delivery. No advance needed.</small></div>
+      <figure><img src="${esc(page.image || p.image)}" alt="${esc(p.name)}"></figure></header>
+    ${trust()}
+    ${benefits.length ? `<h2 class="lp-h">Why you will like it</h2><ul class="lp-benefits">${benefits.map((l) => `<li><i>${tick}</i>${esc(l)}</li>`).join('')}</ul>` : ''}
+    ${media(page.video || p.video) ? `<h2 class="lp-h">See it in action</h2>${media(page.video || p.video)}` : ''}
+    ${p.description ? `<section class="lp-box"><h2>${esc(p.name)}</h2><p>${esc(p.description)}</p></section>` : ''}
+    <h2 class="lp-h">How to order</h2><ol class="lp-steps"><li><b>Fill in the form</b><span>Name, mobile number and address</span></li><li><b>We call you</b><span>To confirm your order</span></li><li><b>Receive and pay</b><span>Pay when the parcel arrives</span></li></ol>
+    ${shown.length ? `<h2 class="lp-h">What buyers say</h2>${shown.map((r) => `<blockquote class="lp-box"><span class="lp-stars">${'★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)))}</span><p>${esc(r.text)}</p><b>${esc(r.name)}</b></blockquote>`).join('')}` : ''}
+    <h2 class="lp-h">Questions and answers</h2>${qa.map(([q, a]) => `<details class="lp-box"><summary>${esc(q)}</summary><p>${esc(a || '')}</p></details>`).join('')}
+    <section class="lp-order" id="order"><h2>Place your order</h2>${price}
     ${inStock(p) ? `<form id="lpOrder" novalidate>
       <input name="name" placeholder="আপনার নাম" autocomplete="name" maxlength="100" required>
       <input name="phone" placeholder="মোবাইল নম্বর" inputmode="tel" autocomplete="tel" maxlength="15" required>
@@ -78,15 +92,27 @@ async function start() {
       <textarea name="address" placeholder="বাড়ি নম্বর, রাস্তা, গ্রাম বা মহল্লা" maxlength="300" required></textarea>
       <input name="landmark" placeholder="Nearby landmark (optional)" maxlength="100">
       ${select('color', 'রং', p.colors)}${select('size', 'সাইজ', p.sizes)}
-      <select name="qty" aria-label="পরিমাণ">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}টি</option>`).join('')}</select>
+      <select name="qty" aria-label="পরিমাণ">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">Qty: ${n}</option>`).join('')}</select>
       <p id="lpSum"></p><p id="lpMsg" role="alert" style="color:#c62828"></p>
-      <button class="btn lg" type="submit">অর্ডার কনফার্ম করুন (ক্যাশ অন ডেলিভারি)</button></form>` : '<p>এখন স্টকে নেই।</p>'}`;
+      <button class="lp-cta" type="submit">Confirm order (Cash on Delivery)</button></form>` : '<p>এখন স্টকে নেই।</p>'}</section>
+    ${inStock(p) ? `<div class="lp-bar" id="lpBar"><div><b>${money(p.price)}</b>${off(p) ? `<s>${money(p.oldPrice)}</s>` : ''}</div><a class="lp-cta" href="#order">Order now</a></div>` : ''}`;
+  const bar = $('#lpBar');
+  // the bar steps aside while the form itself (or the button at the top) is on screen
+  if (bar) {
+    const seen = new Set();
+    const io = new IntersectionObserver((list) => {
+      list.forEach((x) => (x.isIntersecting ? seen.add(x.target) : seen.delete(x.target)));
+      bar.classList.toggle('gone', seen.size > 0);
+    });
+    io.observe($('#order'));
+    io.observe($('.lp-hero .lp-cta'));
+  }
   const form = $('#lpOrder');
   if (!form) return;
   const sum = () => {
     const sub = Number(p.price) * Number(form.qty.value);
     const del = form.district.value ? CONFIG.delivery[areaOf(form.district.value)] ?? 0 : null;
-    $('#lpSum').innerHTML = `পণ্য ${money(sub)}${del === null ? '' : ` + ডেলিভারি ${money(del)} = <b>${money(sub + del)}</b>`}`;
+    $('#lpSum').innerHTML = `Item ${money(sub)}${del === null ? '' : ` + Delivery ${money(del)} = <b>${money(sub + del)}</b>`}`;
     return { sub, del };
   };
   form.addEventListener('change', sum);

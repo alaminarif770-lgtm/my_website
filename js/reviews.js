@@ -1,6 +1,6 @@
-import { $, esc, num, money } from './util.js?v=20261224212550';
-import { mountChrome, hideBoot, catalog, refreshCatalog } from './common.js?v=20261224212550';
-import * as db from './db.js?v=20261224212550';
+import { $, esc, num, money } from './util.js?v=20261224213038';
+import { mountChrome, hideBoot, catalog, refreshCatalog } from './common.js?v=20261224213038';
+import * as db from './db.js?v=20261224213038';
 
 mountChrome({ page: 'product' });
 const id = new URLSearchParams(location.search).get('id');
