@@ -30,7 +30,7 @@ const put = (url, blob, onProgress) => new Promise((ok, fail) => {
 // Big phone photos are resized first. GIFs are sent as they are so they keep moving.
 async function prepare(file) {
   if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
-  const { shrinkImage } = await import('../js/util.js?v=20261224125536');
+  const { shrinkImage } = await import('../js/util.js?v=20261224130106');
   return (await fetch(await shrinkImage(file, 1400, 0.82))).blob();
 }
 

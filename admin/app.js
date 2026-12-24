@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224125536';
-import * as db from '../js/db.js?v=20261224125536';
+import { CONFIG } from '../js/config.js?v=20261224130106';
+import * as db from '../js/db.js?v=20261224130106';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -296,6 +296,9 @@ function orderSheet(id) {
 }
 
 /* ======================= PRODUCTS ======================= */
+// Categories are made on the Categories page. Ones already used by a product count too.
+const catNames = () => [...new Set([...(S.settings.categories || []), ...S.products.map((p) => p.category)].filter(Boolean))];
+async function saveCats(list) { await db.saveSettings({ categories: list }); S.settings.categories = list; }
 let prodQuery = '';
 function products() {
   const q = prodQuery.toLowerCase();
@@ -321,12 +324,12 @@ function imgsHtml() {
 function productSheet(id) {
   const p = S.products.find((x) => x.id === id) || { active: true };
   formImages = (p.images && p.images.length ? p.images : p.image ? [p.image] : []).slice();
-  const cats = [...new Set(S.products.map((x) => x.category).filter(Boolean))];
+  const cats = catNames();
   uploading = 0;
   openSheet(id ? 'Edit product' : 'New product', `
   <form id="prodForm" data-id="${esc(id || '')}">
     <label class="fld"><span>Product name</span><input name="name" required maxlength="120" value="${esc(p.name || '')}"></label>
-    <label class="fld"><span>Category</span><input name="category" list="catList" maxlength="40" value="${esc(p.category || '')}" placeholder="e.g. Gadgets"><datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label class="fld"><span>Category</span><select name="category" required><option value="">Select a category</option>${cats.map((c) => `<option value="${esc(c)}"${p.category === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${cats.length ? '' : '<small>No category yet. Make one first on the <a href="#categories">Categories</a> page.</small>'}</label>
     <div class="row2">
       <label class="fld"><span>Selling price (Tk)</span><input name="price" type="number" min="0" step="1" required value="${esc(p.price ?? '')}"></label>
       <label class="fld"><span>Old price (Tk, optional)</span><input name="oldPrice" type="number" min="0" step="1" value="${esc(p.oldPrice || '')}"></label>
@@ -350,11 +353,11 @@ function productSheet(id) {
 
 /* ======================= CATEGORIES ======================= */
 function categories() {
-  const map = {};
-  S.products.forEach((p) => { const c = p.category || ''; map[c] = (map[c] || 0) + 1; });
-  const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
-  return `<section class="card p"><h2>Categories</h2><div class="tools"><span class="muted">Categories come from your products. Rename one and every product in it moves too. To make a new one, type its name inside a product.</span></div>
-  ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Category</th><th>Products</th><th class="r"></th></tr></thead><tbody>${rows.map(([c, n]) => `<tr data-act="renamecat" data-c="${esc(c)}"><td><b>${esc(c || 'No category')}</b></td><td data-l="Products">${n}</td><td class="r"><span class="pill">Rename</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No categories yet</b>Add products with a category and they appear here.</div>'}</section>`;
+  const count = (c) => S.products.filter((p) => (p.category || '') === c).length;
+  const rows = catNames();
+  return `<section class="card p"><h2>Categories <span class="muted">${rows.length}</span></h2>
+  <form id="newCatForm" class="tools"><input name="n" required maxlength="40" placeholder="New category name"><button class="btn primary" type="submit">+ Add category</button></form>
+  ${rows.length ? `<div class="tw"><table class="rt"><thead><tr><th>Category</th><th>Products</th><th class="r"></th></tr></thead><tbody>${rows.map((c) => `<tr><td><b>${esc(c)}</b></td><td data-l="Products">${count(c)}</td><td class="r"><button class="btn sm" data-act="renamecat" data-c="${esc(c)}">Rename</button>${count(c) ? '' : ` <button class="btn sm danger" data-act="delcat" data-c="${esc(c)}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No categories yet</b>Add one here, then pick it when you add a product.</div>'}</section>`;
 }
 
 /* ======================= CUSTOMERS ======================= */
@@ -580,6 +583,10 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'renamecat') {
       const old = el.dataset.c;
       openSheet('Rename category', `<form id="catForm" data-old="${esc(old)}"><label class="fld"><span>New name</span><input name="n" required maxlength="40" value="${esc(old)}"></label><button class="btn primary block" type="submit">Rename</button></form>`);
+    } else if (act === 'delcat') {
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again'; return; }
+      await saveCats(catNames().filter((c) => c !== el.dataset.c));
+      toast('Category deleted'); render();
     } else if (act === 'newcoupon') couponSheet('');
     else if (act === 'editcoupon') couponSheet(el.dataset.code);
     else if (act === 'delcoupon') {
@@ -635,7 +642,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224125536');
+    const { shrinkImage } = await import('../js/util.js?v=20261224130106');
     for (const f of picked) {
       try {
         let url = '';
@@ -692,10 +699,20 @@ document.addEventListener('submit', async (e) => {
       await db.saveCoupon({ ...f, active: $('#coupActive').getAttribute('aria-checked') === 'true' });
       S.coupons = await db.adminGetCoupons();
       toast('Coupon saved'); closeSheet(); render();
+    } else if (form.id === 'newCatForm') {
+      const n = String(new FormData(form).get('n')).trim();
+      if (!n) return;
+      if (catNames().some((c) => c.toLowerCase() === n.toLowerCase())) { toast('That category already exists', true); return; }
+      busy(btn, true);
+      await saveCats([...catNames(), n]);
+      toast('Category added'); render();
     } else if (form.id === 'catForm') {
       const old = form.dataset.old, nu = new FormData(form).get('n').trim();
       busy(btn, true);
+      if (!nu) { busy(btn, false); return; }
+      const names = [...new Set(catNames().map((c) => (c === old ? nu : c)))];
       for (const p of S.products.filter((x) => (x.category || '') === old)) await db.saveProduct({ id: p.id, category: nu });
+      await saveCats(names);
       await refreshProducts();
       toast('Category renamed'); closeSheet(); render();
     } else if (form.id === 'setForm' || form.id === 'payForm') await saveSettings(form, btn);
@@ -743,13 +760,13 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224125536').then((m) => m.init(ctx));
-import('./calls.js?v=20261224125536').then((m) => m.init(ctx));
-import('./crm.js?v=20261224125536').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224125536').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224125536').then((m) => m.init(ctx));
-import('./courier.js?v=20261224125536').then((m) => m.init(ctx));
-import('./ops.js?v=20261224125536').then((m) => m.init(ctx));
-import('./hub.js?v=20261224125536').then((m) => m.init(ctx));
-import('./media.js?v=20261224125536').then((m) => m.init(ctx));
-import('./extra.js?v=20261224125536').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224130106').then((m) => m.init(ctx));
+import('./calls.js?v=20261224130106').then((m) => m.init(ctx));
+import('./crm.js?v=20261224130106').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224130106').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224130106').then((m) => m.init(ctx));
+import('./courier.js?v=20261224130106').then((m) => m.init(ctx));
+import('./ops.js?v=20261224130106').then((m) => m.init(ctx));
+import('./hub.js?v=20261224130106').then((m) => m.init(ctx));
+import('./media.js?v=20261224130106').then((m) => m.init(ctx));
+import('./extra.js?v=20261224130106').then((m) => m.init(ctx));

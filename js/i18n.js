@@ -1,6 +1,6 @@
-import { PAIRS } from './i18n-data.js?v=20261224125536';
-import { NEW } from './i18n-bn.js?v=20261224125536';
-import { getLang } from './lang.js?v=20261224125536';
+import { PAIRS } from './i18n-data.js?v=20261224130106';
+import { NEW } from './i18n-bn.js?v=20261224130106';
+import { getLang } from './lang.js?v=20261224130106';
 
 export const LANG = getLang();
 document.documentElement.lang = LANG === 'bn' ? 'bn' : 'en';
