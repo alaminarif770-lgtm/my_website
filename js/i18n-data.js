@@ -1321,8 +1321,8 @@ export const PAIRS = [
 "Help & Contact"
 ],
 [
-"সহায়তা ",
-" কেনাকাটা|Help | Kenakata"
+"সহায়তা | কেনাকাটা",
+"Help | Kenakata"
 ],
 [
 "সহায়তা",

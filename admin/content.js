@@ -16,7 +16,7 @@ function content() {
   const s = st(), pages = s.pages || {};
   const brand = (k, title, hint) => `<div class="fld"><span>${title}</span>${s[k] ? `<img src="${e(s[k])}" alt="" style="max-height:64px;max-width:min(220px,100%);object-fit:contain;justify-self:start;border:1px solid var(--line);border-radius:10px;padding:6px">` : ''}<div class="actions"><label class="btn sm" style="cursor:pointer">${s[k] ? 'Change' : 'Upload'}<input type="file" accept="image/*" class="brandpic" data-k="${k}" hidden></label>${s[k] ? `<button type="button" class="btn sm danger" data-act="brand-del" data-k="${k}">Remove</button>` : ''}</div><small>${hint}</small></div>`;
   return card('Shop name, logo and icon', `<form id="brandForm">${fld('Shop name', 'siteName', s.siteName, `placeholder="${e(c.CONFIG.siteName)}" maxlength="30"`)}<button class="btn primary" type="submit" style="margin-bottom:18px">Save name</button></form>
-      <div style="display:grid;gap:18px">${brand('logo', 'Logo', 'Shown at the top of the shop in place of the name. A wide picture with a clear background looks best.')}${brand('favicon', 'Icon', 'The small square picture on the browser tab.')}</div>`)
+      <div style="display:grid;gap:18px">${brand('logo', 'Logo', 'Shown at the top of the shop. A square logo appears with the shop name beside it; a wide one (name already drawn in it) appears alone.')}${brand('favicon', 'Icon', 'The small square picture on the browser tab.')}</div>`)
     + card('Home page banners', `<p class="muted">With no banner here the shop shows its starting banners. Wide pictures look best.</p>
     ${banners().map((b, i) => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">${b.image ? `<img src="${e(b.image)}" alt="" style="width:72px;height:44px;object-fit:cover">` : ''}<b style="flex:1;min-width:0">${e(b.title || 'Picture only')}</b><button class="btn sm" data-act="bn-edit" data-i="${i}">Edit</button><button class="btn sm danger" data-act="bn-del" data-i="${i}">Delete</button></div>`).join('')}
     <div class="actions"><button class="btn primary" data-act="bn-edit" data-i="">+ Add banner</button></div>`)
@@ -209,7 +209,7 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224135419'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224140531'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }

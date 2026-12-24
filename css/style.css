@@ -5742,3 +5742,9 @@ img.ld { opacity: 0; filter: blur(8px); }
 .logo-img{display:block;height:40px;width:auto;max-width:170px;object-fit:contain}
 img.logo-mark{object-fit:contain;border-radius:10px}
 .logo.light .logo-img{background:#fff;border-radius:10px;padding:6px 10px;height:46px}
+/* a long shop name is cut with … instead of pushing the header off a small phone */
+.hdr .logo { min-width: 0; max-width: 100%; overflow: hidden; }
+.hdr .logo-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdr .logo img { flex-shrink: 0; }
+@media (max-width: 360px) { .hdr .logo-img { max-width: 110px; } .hdr .logo-text { font-size: 15px; } }
+@media (max-width: 760px) { .hdr .logo-text { font-size: 17px; } }

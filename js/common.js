@@ -2,15 +2,15 @@
 import './i18n.js';
 import './track.js?v=0';
 import './ratings.js?v=0';
-import { CONFIG } from './config.js?v=20261224135419';
-import * as db from './db.js?v=20261224135419';
-import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224135419';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224135419';
-import { mountBag } from './bag.js?v=20261224135419';
-import { getLang, setLang } from './lang.js?v=20261224135419';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224135419';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224135419';
-import { icon, catIcon } from './icons.js?v=20261224135419';
+import { CONFIG } from './config.js?v=20261224140531';
+import * as db from './db.js?v=20261224140531';
+import { $, $$, esc, num, bn, toast, initials, money, matchesQuery } from './util.js?v=20261224140531';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224140531';
+import { mountBag } from './bag.js?v=20261224140531';
+import { getLang, setLang } from './lang.js?v=20261224140531';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224140531';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224140531';
+import { icon, catIcon } from './icons.js?v=20261224140531';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -680,8 +680,13 @@ function paintBrand() {
   document.querySelectorAll('a.logo').forEach((a) => {
     a.dataset.plain ??= a.innerHTML;
     const name = esc(CONFIG.siteName);
-    if (logo) a.innerHTML = `<img class="logo-img" src="${logo}" alt="${name}">`;
-    else {
+    if (logo) {
+      // A square-ish logo gets the name beside it. A wide one usually has the name drawn in it already.
+      a.innerHTML = `<img class="logo-img" src="${logo}" alt=""><span class="logo-text">${name}</span>`;
+      const img = a.firstChild;
+      const fit = () => { if (img.naturalWidth > img.naturalHeight * 2) { img.alt = CONFIG.siteName; img.nextSibling?.remove(); } };
+      if (img.complete && img.naturalWidth) fit(); else img.onload = fit;
+    } else {
       a.innerHTML = a.dataset.plain;
       const text = a.querySelector('span');
       if (text) text.textContent = CONFIG.siteName;

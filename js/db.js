@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224135419';
-import { SEED, starterProducts } from './catalog.js?v=20261224135419';
-import { loadFeeds } from './feeds.js?v=20261224135419';
+import { CONFIG } from './config.js?v=20261224140531';
+import { SEED, starterProducts } from './catalog.js?v=20261224140531';
+import { loadFeeds } from './feeds.js?v=20261224140531';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -443,7 +443,8 @@ const OLD_NAME = CONFIG.siteName;
 export const safeImage = (u) => (/^(data:image\/|https:\/\/)[^"'<>\s]+$/.test(u || '') ? u : '');
 function brandPage(st) {
   if (typeof document === 'undefined') return;
-  if (st.siteName && document.title.includes(OLD_NAME)) document.title = document.title.replaceAll(OLD_NAME, st.siteName);
+  const was = new RegExp(`${OLD_NAME}|কেনাকাটা|Kenakata`, 'g');
+  if (st.siteName) document.title = document.title.replace(was, () => st.siteName);
   const icon = safeImage(st.favicon);
   const link = icon && document.querySelector('link[rel="icon"]');
   if (link) { link.removeAttribute('type'); link.href = icon; }
