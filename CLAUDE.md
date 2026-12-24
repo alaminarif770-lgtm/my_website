@@ -1,3 +1,3 @@
 # Start here
 
-Read `docs/HANDOFF.md` before doing anything: what is built, what is left, and how the owner wants to work.
+Read `docs/HANDOFF.md` before doing anything. When the owner just says to look at this repository, speak first: in short, plain Bengali, say where the project stands, what is left and what to do next.
