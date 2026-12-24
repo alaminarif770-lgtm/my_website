@@ -309,8 +309,10 @@ code { background: var(--soft); border: 1px solid var(--line); border-radius: 5p
 .imgs img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
 .imgs button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--bad); color: #fff; cursor: pointer; line-height: 1; }
 .imgs em { position: absolute; left: 0; bottom: 0; right: 0; font-size: 10px; text-align: center; background: rgba(16, 21, 40, .75); color: #fff; font-style: normal; border-radius: 0 0 10px 10px; }
-.pm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 54px; gap: 8px; margin-bottom: 8px; }
-.pm input[type=color] { padding: 2px; min-height: 42px; }
+.pm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 84px; gap: 8px; margin-bottom: 8px; }
+.pm-logo { display: grid; place-items: center; min-height: 42px; padding: 3px; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 600; overflow: hidden; }
+.pm-logo img { max-width: 100%; max-height: 34px; object-fit: contain; }
+.pm-logo input { display: none; }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 30px); z-index: 90; width: max-content; max-width: 90vw; padding: 11px 18px; border-radius: 10px; background: var(--ink); color: var(--card); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { background: var(--bad); color: #fff; }

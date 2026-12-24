@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224171429';
-import { IC } from './icons.js?v=20261224171429';
-import { profitOf } from './ops.js?v=20261224171429';
-import * as db from '../js/db.js?v=20261224171429';
+import { CONFIG } from '../js/config.js?v=20261224172639';
+import { IC } from './icons.js?v=20261224172639';
+import { profitOf } from './ops.js?v=20261224172639';
+import * as db from '../js/db.js?v=20261224172639';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -566,7 +566,34 @@ function hookSheet(i) {
     <div class="actions"><button class="btn primary" type="submit">Save connection</button><button class="btn" type="button" data-act="testhook">Send a test</button>${i !== '' ? '<button class="btn danger" type="button" data-act="delhook">Delete</button>' : ''}</div></form>`);
 }
 
-const pmRow = (m = {}) => `<div class="pm"><input data-pm="name" placeholder="Name" value="${esc(m.name || '')}"><input data-pm="number" placeholder="Number" value="${esc(m.number || '')}"><input data-pm="color" type="color" value="${esc(m.color || '#5b3fd9')}"></div>`;
+const pmRow = (m = {}) => `<div class="pm"><input data-pm="name" placeholder="Name" value="${esc(m.name || '')}"><input data-pm="number" placeholder="Number" value="${esc(m.number || '')}">
+  <label class="pm-logo" title="Upload logo">${m.logo ? `<img src="${esc(m.logo)}" alt="${esc(m.name || '')} logo">` : '<span>+ Logo</span>'}<input type="file" accept="image/*"></label>
+  <input data-pm="color" type="hidden" value="${esc(m.color || '#5b3fd9')}"><input data-pm="logo" type="hidden" value="${esc(m.logo || '')}"></div>`;
+// a small PNG (keeps transparency), light enough to live in shop settings
+const logoData = (file) => new Promise((ok, no) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 240 / img.width, 96 / img.height), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url); ok(cv.toDataURL('image/png'));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); no(new Error('bad image')); };
+  img.src = url;
+});
+document.addEventListener('change', async (e) => {
+  const box = e.target.closest?.('.pm-logo');
+  const file = box && e.target.files?.[0];
+  if (!file) return;
+  try {
+    const data = await logoData(file);
+    box.parentElement.querySelector('[data-pm=logo]').value = data;
+    let img = box.querySelector('img');
+    if (!img) { box.querySelector('span')?.remove(); img = document.createElement('img'); img.alt = 'logo'; box.prepend(img); }
+    img.src = data;
+    toast('Logo added. Press Save.');
+  } catch { toast('That picture could not be opened', true); }
+});
 
 async function saveSettings(form, btn) {
   const f = new FormData(form);
@@ -579,7 +606,7 @@ async function saveSettings(form, btn) {
     patch.payOnline = $('#payOnline').getAttribute('aria-checked') === 'true';
     patch.payMethods = [...document.querySelectorAll('#pmRows .pm')].map((r, i) => {
       const name = r.querySelector('[data-pm=name]').value.trim();
-      return { id: (name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'm' + i), name, number: r.querySelector('[data-pm=number]').value.trim(), color: r.querySelector('[data-pm=color]').value };
+      return { id: (name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'm' + i), name, number: r.querySelector('[data-pm=number]').value.trim(), color: r.querySelector('[data-pm=color]').value, logo: r.querySelector('[data-pm=logo]').value };
     }).filter((m) => m.name && m.number);
     patch.gateway = { enabled: $('#gwOn').getAttribute('aria-checked') === 'true', provider: $('#gwProv').value, label: $('#gwLabel').value.trim(), mode: $('#gwMode').value, publicKey: $('#gwKey').value.trim(), url: $('#gwUrl').value.trim() };
     if (patch.gateway.enabled && !/^https:\/\//.test(patch.gateway.url)) { toast('Enter your payment server address (it must start with https://)', true); return; }
@@ -728,7 +755,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224171429')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224172639')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -741,7 +768,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224171429');
+    const { shrinkImage } = await import('../js/util.js?v=20261224172639');
     for (const f of picked) {
       try {
         let url = '';
@@ -872,15 +899,15 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224171429').then((m) => m.init(ctx));
-import('./calls.js?v=20261224171429').then((m) => m.init(ctx));
-import('./crm.js?v=20261224171429').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224171429').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224171429').then((m) => m.init(ctx));
-import('./connect.js?v=20261224171429').then((m) => m.init(ctx));
-import('./courier.js?v=20261224171429').then((m) => m.init(ctx));
-import('./ops.js?v=20261224171429').then((m) => m.init(ctx));
-import('./hub.js?v=20261224171429').then((m) => m.init(ctx));
-import('./content.js?v=20261224171429').then((m) => m.init(ctx));
-import('./media.js?v=20261224171429').then((m) => m.init(ctx));
-import('./extra.js?v=20261224171429').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224172639').then((m) => m.init(ctx));
+import('./calls.js?v=20261224172639').then((m) => m.init(ctx));
+import('./crm.js?v=20261224172639').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224172639').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224172639').then((m) => m.init(ctx));
+import('./connect.js?v=20261224172639').then((m) => m.init(ctx));
+import('./courier.js?v=20261224172639').then((m) => m.init(ctx));
+import('./ops.js?v=20261224172639').then((m) => m.init(ctx));
+import('./hub.js?v=20261224172639').then((m) => m.init(ctx));
+import('./content.js?v=20261224172639').then((m) => m.init(ctx));
+import('./media.js?v=20261224172639').then((m) => m.init(ctx));
+import('./extra.js?v=20261224172639').then((m) => m.init(ctx));

@@ -1,13 +1,14 @@
-import { CONFIG } from './config.js?v=20261224171429';
-import * as db from './db.js?v=20261224171429';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224171429';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224171429';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224171429';
-import { productUrl } from './ui.js?v=20261224171429';
-import { icon } from './icons.js?v=20261224171429';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224171429';
+import { CONFIG } from './config.js?v=20261224172639';
+import * as db from './db.js?v=20261224172639';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224172639';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224172639';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224172639';
+import { productUrl } from './ui.js?v=20261224172639';
+import { icon } from './icons.js?v=20261224172639';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224172639';
 
 mountChrome({ page: 'cart' });
+document.body.classList.add('checkout-page');
 document.title = 'Checkout | ' + CONFIG.siteName;
 
 let cart = loadCart();
@@ -109,8 +110,8 @@ function shell() {
             ${gwOn() ? `<label class="pm"><input type="radio" name="pay" value="gateway">${icon('shield', 20)}<span><strong>${esc(CONFIG.payment.gateway.label || 'Card or mobile banking')}</strong><em>Pay securely on the payment page</em></span></label>` : ''}
           </fieldset>
           <div class="online-box hide" id="onlineBox">
-            <div class="om-tabs" id="omTabs">${(CONFIG.payment?.methods || []).map((m, i) => `<button type="button" data-om="${m.id}" aria-pressed="${i === 0}" style="--mc:${m.color}">${m.name}</button>`).join('')}</div>
-            <p class="om-help" id="omHelp"></p>
+            <div class="om-tabs" id="omTabs">${(CONFIG.payment?.methods || []).map((m, i) => `<button type="button" data-om="${m.id}" aria-pressed="${i === 0}" style="--mc:${esc(m.color)}">${methodFace(m)}</button>`).join('')}</div>
+            <div class="om-help" id="omHelp"></div>
             <div class="two">
               <div class="field"><label for="fSender">Your mobile number</label><input id="fSender" inputmode="numeric" placeholder="01XXXXXXXXX"></div>
               <div class="field"><label for="fTrx">Transaction ID (TrxID)</label><input id="fTrx" placeholder="e.g. 9H7A5B2C" autocapitalize="characters"></div>
@@ -224,6 +225,7 @@ function fillAddr(a) {
   const set = (id, v) => v !== undefined && ($(id).value = v);
   set('#fName', a.name);
   set('#fPhone', a.phone);
+  trimCode($('#fPhone'));
   set('#fDistrict', a.district || (a.area === 'dhaka' ? 'ঢাকা' : ''));
   set('#fUpazila', a.upazila || '');
   set('#fThana', a.thana || '');
@@ -244,6 +246,7 @@ function prefill() {
   if (u) {
     if (!$('#fName').value) $('#fName').value = state.profile.name || u.name || '';
     if (!$('#fPhone').value) $('#fPhone').value = state.profile.phone || '';
+    trimCode($('#fPhone'));
     if (!$('#fEmail').value) $('#fEmail').value = u.email || '';
     const p = state.profile;
     if (!$('#fDistrict').value && p.district) $('#fDistrict').value = p.district;
@@ -255,6 +258,7 @@ function prefill() {
   }
 }
 
+const methodFace = (m) => (/^(data:image\/|https:\/\/)/.test(m.logo || '') ? `<img src="${esc(m.logo)}" alt="${esc(m.name)}">` : esc(m.name));
 const gwOn = () => !!(CONFIG.payment?.gateway?.enabled && CONFIG.payment.gateway.url);
 /* ---------- online payment (test mode: manual TrxID check) ---------- */
 let payId = (CONFIG.payment?.methods || [])[0]?.id;
@@ -268,11 +272,19 @@ function paintPay() {
   const m = curMethod();
   if (!on || !m.id) return;
   document.querySelectorAll('[data-om]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.om === payId));
+  const amount = money(Number(($('#sTot')?.textContent || '').replace(/[^\d]/g, '')));
   $('#omHelp').innerHTML = m.number
-    ? `Send <strong>${money($('#sTot')?.textContent ? Number(($('#sTot').textContent || '').replace(/[^\d]/g, '')) : 0)}</strong> to <strong>${m.name} ${m.number}</strong> using <em>Send Money</em>.`
-    : `${m.name} number is not set yet.`;
+    ? `<p>Send <strong>${amount}</strong> with <em>Send Money</em> to this ${esc(m.name)} number:</p>
+       <div class="om-num"><strong>${esc(m.number)}</strong><button type="button" data-copy="${esc(m.number)}">${icon('copy', 16)} Copy</button></div>`
+    : `<p>${esc(m.name)} number is not set yet.</p>`;
   $('#fSender').previousElementSibling.textContent = `Your ${m.name} number`;
 }
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast('Number copied', 'ok'); }
+  catch { toast('Could not copy. Press and hold the number to copy it.', 'err'); }
+});
 document.addEventListener('change', (e) => {
   if (e.target.name === 'pay') paintPay();
 });
@@ -284,6 +296,26 @@ document.addEventListener('click', (e) => {
   }
 });
 window.addEventListener('kk:totals', paintPay);
+
+/* ---------- order errors: shown on the box itself, not only at the top ---------- */
+function clearError(el) {
+  const box = el?.closest('.field, .chk');
+  box?.classList.remove('invalid');
+  box?.querySelector('.fld-err')?.remove();
+}
+function fail(el, msg) {
+  const box = el.closest('.field, .chk') || el.parentElement;
+  clearError(el);
+  box.classList.add('invalid');
+  box.insertAdjacentHTML('beforeend', `<span class="err fld-err" role="alert">${esc(msg)}</span>`);
+  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.focus({ preventScroll: true });
+  toast(msg, 'err');
+}
+['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { if (e.target.closest?.('#checkout')) clearError(e.target); }));
+// autofill often puts +88 inside the box, which already shows +88
+const trimCode = (el) => { if (el) el.value = el.value.replace(/^\s*\+?88[\s-]*(?=0)/, ''); };
+['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { if (e.target.id === 'fPhone' || e.target.id === 'fSender') trimCode(e.target); }));
 
 /* ---------- অর্ডার পাঠানো ---------- */
 let leadTimer;
@@ -309,20 +341,16 @@ async function submitOrder(e) {
   const ls = lines();
   if (!ls.length) return;
 
-  if (!$('#fTerms').checked) {
-    toast('Please accept the terms to continue');
-    return;
-  }
+  trimCode(form.phone);
   const phoneOk = isValidPhone(form.phone.value);
-  $('#phoneErr').classList.toggle('hide', phoneOk);
-  const need = [['name', 'নাম'], ['phone', 'মোবাইল নম্বর'], ['district', 'জেলা'], ['upazila', 'উপজেলা'], ['thana', 'থানা'], ['address', 'ঠিকানা']];
-  for (const [k, label] of need) {
+  const need = [['name', 'Please write your name'], ['phone', 'Enter an 11 digit mobile number, like 01712345678'], ['district', 'Please select your district'], ['upazila', 'Please write your upazila'], ['thana', 'Please write your thana'], ['address', 'Please write your house, road or village']];
+  for (const [k, msg] of need) {
     if (!form[k].value.trim() || (k === 'phone' && !phoneOk)) {
-      form[k].focus();
-      toast(`${label} ঠিকভাবে দিন`);
+      fail(form[k], msg);
       return;
     }
   }
+  if (!$('#fTerms').checked) return fail($('#fTerms'), 'Please tick this box to continue');
 
   const sub = subtotal();
   const discount = discountFor(sub);
@@ -360,12 +388,10 @@ async function submitOrder(e) {
     const trx = $('#fTrx').value.trim().toUpperCase();
     const snd = $('#fSender').value;
     if (!/^[A-Z0-9]{6,14}$/.test(trx)) {
-      $('#fTrx').focus();
-      return toast('Please enter a valid TrxID');
+      return fail($('#fTrx'), 'Enter the TrxID from your payment message');
     }
     if (!isValidPhone(snd)) {
-      $('#fSender').focus();
-      return toast('Please enter the number you paid from');
+      return fail($('#fSender'), 'Enter the number you paid from');
     }
     order.payMethod = m.name;
     order.trxId = trx;
@@ -391,9 +417,9 @@ async function submitOrder(e) {
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224171429'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224172639'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224171429')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224172639')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
