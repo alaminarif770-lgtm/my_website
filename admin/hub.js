@@ -9,12 +9,10 @@ const keysSave = async (k, v) => {
 const st = () => c.S.settings;
 
 function telegram() {
-  const e = c.esc, hook = (st().integrations || []).find((h) => h.name === WH);
   return `<section class="card"><h2>Telegram order alerts</h2><form id="tgForm" style="padding:16px 20px">
-  <p class="muted">A new order sends one message to your Telegram group with name, phone, address, items, total and a link. The bot token must stay secret, so it lives in a small free Cloudflare Worker (file <code>server/notify-worker.js</code>, steps in <code>docs/INTEGRATIONS.md</code>). Paste the Worker address here.</p>
-  <label class="fld"><span>Worker address</span><input name="workerUrl" type="url" placeholder="https://alerts.yourname.workers.dev" value="${e(st().workerUrl || '')}"></label>
-  <div class="fld"><span>Send an alert when</span>${[['order.created', 'A new order is placed'], ['order.status', 'An order status changes'], ['message.created', 'A customer sends a message']].map(([k, l]) => `<label class="toggle" style="padding:6px 0"><span>${l}</span><input type="checkbox" name="ev" value="${k}"${!hook || (hook.events || []).includes(k) ? ' checked' : ''}></label>`).join('')}</div>
-  <div class="actions"><button class="btn primary" type="submit">Save alerts</button><button class="btn" type="button" data-act="hub-tgtest">Send a test message</button>${hook ? '<span class="pill on">On</span>' : '<span class="pill">Off</span>'}</div></form></section>`;
+  <p class="muted">Each new order sends one message to your Telegram. Put <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> in Render &gt; Environment, and save your server address above.</p>
+  <label class="toggle" style="padding:6px 0"><span>Send an alert for every new order</span><input type="checkbox" name="on"${st().tgAlerts ? ' checked' : ''}></label>
+  <div class="actions"><button class="btn primary" type="submit">Save alerts</button><button class="btn" type="button" data-act="hub-tgtest">Send a test message</button></div></form></section>`;
 }
 function couriers() {
   const k = c.S.keys, e = c.esc, p = k.pathao || {}, r = k.redx || {};
@@ -75,19 +73,21 @@ export function init(ctx) {
   };
   c.X.extra.integrations_a = telegram; c.X.extra.integrations_c = couriers; c.X.extra.integrations_d = feedsCard; c.X.extra.integrations_e = tracking;
   c.X.forms.tgForm = async (form, btn) => {
-    const f = new FormData(form), url = String(f.get('workerUrl') || '').trim().replace(/\/$/, ''), ev = f.getAll('ev');
+    const tgAlerts = new FormData(form).has('on');
     c.busy(btn, true);
-    let list = (st().integrations || []).filter((h) => h.name !== WH);
-    if (url && ev.length) list = [...list, { name: WH, url: url + '/notify', events: ev, enabled: true }];
-    await c.db.saveSettings({ workerUrl: url, integrations: list }); st().workerUrl = url; st().integrations = list;
-    c.toast(url && ev.length ? 'Telegram alerts saved' : 'Alerts turned off'); c.render();
+    const integrations = (st().integrations || []).filter((h) => h.name !== WH);
+    await c.db.saveSettings({ tgAlerts, integrations }); st().tgAlerts = tgAlerts; st().integrations = integrations;
+    c.toast(tgAlerts ? 'Telegram alerts on' : 'Telegram alerts off'); c.render();
   };
   c.X.acts['hub-tgtest'] = async (el) => {
-    const url = (st().workerUrl || '').replace(/\/$/, '');
-    if (!url) { c.toast('Save the Worker address first', true); return; }
+    if (!st().serverUrl) { c.toast('Save the server address first', true); return; }
     c.busy(el, true);
-    try { const r = await fetch(url + '/notify', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ event: 'test', data: { text: 'Test from your shop admin' } }) }); const j = await r.json().catch(() => ({})); c.toast(r.ok && j.ok !== false ? 'Sent. Check your Telegram.' : 'Worker answered: ' + (j.error || r.status), !(r.ok && j.ok !== false)); }
-    catch { c.toast('Could not reach the Worker. Check the address and that it is deployed.', true); }
+    try {
+      const token = await c.db.idToken();
+      const r = await fetch(st().serverUrl + '/notify/test', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {} });
+      const j = await r.json().catch(() => ({}));
+      c.toast(r.ok ? 'Sent. Check your Telegram.' : j.error || 'Failed (' + r.status + ')', !r.ok);
+    } catch { c.toast('Could not reach the server.', true); }
     c.busy(el, false);
   };
   c.X.forms.courier2Form = async (form, btn) => {
@@ -108,7 +108,7 @@ export function init(ctx) {
     const out = document.getElementById('feedTest'), form = document.getElementById('feedForm'), feed = read(form);
     out.textContent = 'Testing…';
     try {
-      const { loadFeeds } = await import('../js/feeds.js?v=20261224130932'), old = c.CONFIG.feeds;
+      const { loadFeeds } = await import('../js/feeds.js?v=20261224131120'), old = c.CONFIG.feeds;
       c.CONFIG.feeds = [feed];
       const items = await loadFeeds(); c.CONFIG.feeds = old;
       out.innerHTML = items.length ? `<b style="color:var(--ok)">Works: ${items.length} products found.</b> First: ${c.esc(items[0].name)} · ${c.money(items[0].price)}` : '<b style="color:var(--bad)">No products found.</b> Check the format, or the other site blocks browser access (CORS). It may need a server.';

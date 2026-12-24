@@ -1,7 +1,7 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224130932';
-import { profitOf } from './ops.js?v=20261224130932';
-import * as db from '../js/db.js?v=20261224130932';
+import { CONFIG } from '../js/config.js?v=20261224131120';
+import { profitOf } from './ops.js?v=20261224131120';
+import * as db from '../js/db.js?v=20261224131120';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,10 +133,11 @@ const NAV = [
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'mail'], ['searches', 'Search misses', 'search']]],
   ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
   ['Stock', [['inventory', 'Inventory', 'wh']]],
-  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['guide', 'Guide', 'mail']]]
+  ['System', [['integrations', 'Integrations', 'plug'], ['settings', 'Settings', 'cog'], ['staff', 'Staff', 'users'], ['guide', 'Guide', 'mail']]]
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  staff: 'Give your team their own logins.',
   content: 'Banners, texts, search words and old links.', landings: 'Pages made for your ads.', guide: 'Step by step help.',
   media: 'Upload photos and videos and get their links.',
   reviews: 'Approve, reply to or hide customer reviews.', searches: 'Words customers searched for and did not find.',
@@ -151,9 +152,17 @@ const ACTIONS = {
   dashboard: '<a class="btn" href="../" target="_blank" rel="noopener">View shop</a>', orders: '<button class="btn" data-act="reload">Refresh</button>', products: '<button class="btn primary" data-act="newprod">+ Add product</button>',
   coupons: '<button class="btn primary" data-act="newcoupon">+ New coupon</button>', integrations: '<button class="btn primary" data-act="newhook">+ Add connection</button>', customers: '<button class="btn" data-act="reload">Refresh</button>', messages: '<button class="btn" data-act="reload">Refresh</button>'
 };
+// What each staff role may open. The owner (no role) opens everything.
+const ROLES = {
+  manager: (k) => !['settings', 'integrations', 'payments', 'staff', 'trash'].includes(k),
+  orders: (k) => ['dashboard', 'orders', 'calls', 'customers', 'abandoned', 'messages', 'guide'].includes(k),
+  content: (k) => ['dashboard', 'products', 'categories', 'media', 'content', 'landings', 'reviews', 'searches', 'guide'].includes(k)
+};
+const can = (k) => !S.role || !!ROLES[S.role]?.(k);
+const hashEmail = async (email) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(email).trim().toLowerCase())))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cur = () => (location.hash.slice(1).split('/')[0] || 'dashboard');
 function route() {
-  if (!TITLES[cur()]) location.hash = '#dashboard';
+  if (!TITLES[cur()] || !can(cur())) location.hash = '#dashboard';
   closeMenu();
   render();
 }
@@ -165,12 +174,12 @@ const toVerify = () => S.orders.filter((o) => (o.payment === 'online' || o.payme
 
 function paintShell() {
   const badge = { orders: newOrders(), messages: unreadMsgs() };
-  $('#tabs').innerHTML = NAV.map(([g, l]) => `<span class="grp">${g}</span>${l.map(([k, t, i]) => `<a class="nav" href="#${k}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span>${t}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
+  $('#tabs').innerHTML = NAV.map(([g, l]) => [g, l.filter(([k]) => can(k))]).filter(([, l]) => l.length).map(([g, l]) => `<span class="grp">${g}</span>${l.map(([k, t, i]) => `<a class="nav" href="#${k}"${cur() === k ? ' aria-current="page"' : ''}><span data-i="${i}"></span>${t}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</a>`).join('')}`).join('');
   $('#pgTitle').textContent = TITLES[cur()];
   $('#pgCrumb').textContent = cur() === 'dashboard' ? `Welcome back. ${SUBS.dashboard}` : SUBS[cur()];
   $('#pgActions').innerHTML = ACTIONS[cur()] || '';
   const em = (S.user && S.user.email) || (db.isDemo ? 'demo' : 'admin');
-  document.querySelectorAll('#tabbar a').forEach((a) => a.classList.toggle('on', a.hash === '#' + cur()));
+  document.querySelectorAll('#tabbar a').forEach((a) => { a.classList.toggle('on', a.hash === '#' + cur()); a.hidden = !can(a.hash.slice(1)); });
   $('#meBtn').textContent = (em[0] || 'A').toUpperCase();
   $('#sideAv').textContent = (em[0] || 'A').toUpperCase();
   $('#sideName').textContent = em.split('@')[0];
@@ -349,6 +358,7 @@ function productSheet(id) {
     <div id="stockBox" ${p.trackStock ? '' : 'hidden'}><div class="row2"><label class="fld"><span>In stock</span><input name="stock" type="number" step="1" value="${esc(p.stock ?? 0)}"></label><label class="fld"><span>Warn me below</span><input name="lowStock" type="number" min="0" value="${esc(p.lowStock ?? 5)}"></label></div>
     <div class="row2"><label class="fld"><span>Supplier</span><input name="supplier" list="supList" value="${esc(p.supplier || '')}"><datalist id="supList">${S.suppliers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label><label class="fld"><span>Warehouse</span><input name="warehouse" list="whList" value="${esc(p.warehouse || '')}"><datalist id="whList">${S.warehouses.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist></label></div></div>
     <div class="row2"><label class="fld"><span>Colours (optional)</span><input name="colors" maxlength="200" value="${esc((p.colors || []).join(', '))}" placeholder="Black, White"></label><label class="fld"><span>Sizes (optional)</span><input name="sizes" maxlength="200" value="${esc((p.sizes || []).join(', '))}" placeholder="M, L, XL"></label></div>
+    <label class="fld"><span>Google title (optional)</span><input name="seoTitle" maxlength="70" value="${esc(p.seoTitle || '')}" placeholder="Shown in search results and on the browser tab"></label>
     <label class="fld"><span>Label on the card</span><select name="badge">${[['', 'None'], ['best', 'Best seller'], ['trend', 'Trending'], ['new', 'New']].map(([k, l]) => `<option value="${k}"${(p.badge || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="fld"><span>Photos (first one is the main photo)</span><div class="imgs" id="imgs">${imgsHtml()}</div>
       <div class="actions"><label class="btn sm" style="cursor:pointer">Upload from phone<input id="imgFile" type="file" accept="image/*" multiple hidden></label></div>
@@ -656,7 +666,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224130932')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224131120')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -668,7 +678,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224130932');
+    const { shrinkImage } = await import('../js/util.js?v=20261224131120');
     for (const f of picked) {
       try {
         let url = '';
@@ -711,7 +721,7 @@ document.addEventListener('submit', async (e) => {
         oldPrice: Number(f.get('oldPrice')) || 0, badge: String(f.get('badge') || ''), description: String(f.get('description')).trim(),
         cost: Number(f.get('cost')) || 0, sku: String(f.get('sku') || '').trim(), trackStock: $('#trackSw').getAttribute('aria-checked') === 'true',
         ...($('#trackSw').getAttribute('aria-checked') === 'true' ? { stock: Math.trunc(Number(f.get('stock')) || 0), lowStock: Number(f.get('lowStock')) || 5, supplier: String(f.get('supplier') || '').trim(), warehouse: String(f.get('warehouse') || '').trim() } : {}),
-        colors: list(f.get('colors')), sizes: list(f.get('sizes')),
+        seoTitle: String(f.get('seoTitle') || '').trim(), colors: list(f.get('colors')), sizes: list(f.get('sizes')),
         image: images[0] || '', images, video: String(f.get('video') || '').trim(), active: $('#activeSw').getAttribute('aria-checked') === 'true'
       };
       if (!data.image) { toast('Add at least one photo', true); return; }
@@ -774,7 +784,13 @@ async function refreshProducts() {
 /* Auth starts last so every table above exists before the first render. */
 db.onAuth(async (user) => {
   $('#splash').hidden = true;
+  S.role = '';
   if (user && !db.isDemo && !db.adminEmailOk(user.email)) {
+    const hash = await hashEmail(user.email);
+    const member = ((await db.getSettings().catch(() => ({}))).staff || []).find((m) => m.hash === hash);
+    S.role = member && ROLES[member.role] ? member.role : '';
+  }
+  if (user && !db.isDemo && !db.adminEmailOk(user.email) && !S.role) {
     $('#loginErr').textContent = 'This account is not allowed to use the admin panel.';
     $('#loginErr').hidden = false;
     await db.logout();
@@ -791,15 +807,15 @@ db.onAuth(async (user) => {
 });
 
 /* ---------- feature modules ---------- */
-const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224130932').then((m) => m.init(ctx));
-import('./calls.js?v=20261224130932').then((m) => m.init(ctx));
-import('./crm.js?v=20261224130932').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224130932').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224130932').then((m) => m.init(ctx));
-import('./courier.js?v=20261224130932').then((m) => m.init(ctx));
-import('./ops.js?v=20261224130932').then((m) => m.init(ctx));
-import('./hub.js?v=20261224130932').then((m) => m.init(ctx));
-import('./content.js?v=20261224130932').then((m) => m.init(ctx));
-import('./media.js?v=20261224130932').then((m) => m.init(ctx));
-import('./extra.js?v=20261224130932').then((m) => m.init(ctx));
+const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
+import('./analytics.js?v=20261224131120').then((m) => m.init(ctx));
+import('./calls.js?v=20261224131120').then((m) => m.init(ctx));
+import('./crm.js?v=20261224131120').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224131120').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224131120').then((m) => m.init(ctx));
+import('./courier.js?v=20261224131120').then((m) => m.init(ctx));
+import('./ops.js?v=20261224131120').then((m) => m.init(ctx));
+import('./hub.js?v=20261224131120').then((m) => m.init(ctx));
+import('./content.js?v=20261224131120').then((m) => m.init(ctx));
+import('./media.js?v=20261224131120').then((m) => m.init(ctx));
+import('./extra.js?v=20261224131120').then((m) => m.init(ctx));

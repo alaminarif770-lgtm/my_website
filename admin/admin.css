@@ -389,3 +389,4 @@ html.dark .kp,html.dark .big,html.dark .sc,html.dark .mini,html.dark .pop,html.d
 html.dark .rt th,html.dark .qs,html.dark .steps a:hover,html.dark .gbar,html.dark .imgs div,html.dark .sc .ic,html.dark .st .ico{background:var(--brand-l)}
 html.dark .skel{background:var(--card);animation:none}html.dark .card,html.dark .big,html.dark .sc,html.dark .mini{border-color:var(--line)}
 html.dark .rt tr[data-act]:hover td{background:var(--brand-l)}
+.tabbar a[hidden]{display:none}

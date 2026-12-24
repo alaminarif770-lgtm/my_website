@@ -61,6 +61,36 @@ function pageSheet(i) {
     <button class="btn primary" type="submit">Save page</button></form>`);
 }
 
+/* ---------- SMS on status change ---------- */
+const SMS_STATUS = [['confirmed', 'Order confirmed'], ['shipped', 'Order shipped'], ['delivered', 'Order delivered'], ['cancelled', 'Order cancelled']];
+const SMS_START = { confirmed: '{name}, your order {order} is confirmed. Total Tk {total}.', shipped: 'Your order {order} has been shipped.', delivered: 'Your order {order} is delivered. Thank you.', cancelled: 'Your order {order} is cancelled.' };
+function smsCard() {
+  const s = st().sms || {}, t = s.text || SMS_START;
+  return card('SMS to customers', `<form id="smsForm"><p class="muted">Needs an SMS company account. Put its send address as <code>SMS_URL</code> in Render &gt; Environment. Use {name}, {order} and {total} in the text. An empty box sends nothing.</p>
+    <label class="toggle" style="padding:6px 0"><span>Send SMS when the status changes</span><input type="checkbox" name="on"${s.on ? ' checked' : ''}></label>
+    ${SMS_STATUS.map(([k, l]) => area(l, k, t[k], '', 2)).join('')}<button class="btn primary" type="submit">Save SMS</button></form>`);
+}
+async function sendSms(order, status) {
+  const s = st().sms || {}, url = st().serverUrl, text = (s.text || SMS_START)[status];
+  if (!s.on || !url || !text || c.db.isDemo) return;
+  const message = text.replace('{name}', order.name || '').replace('{order}', order.orderId).replace('{total}', order.total);
+  try {
+    const token = await c.db.idToken();
+    const r = await fetch(url + '/sms', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: order.phone, message }) });
+    if (!r.ok) c.toast('SMS not sent: ' + ((await r.json().catch(() => ({}))).error || r.status), true);
+  } catch { c.toast('SMS not sent: server did not answer', true); }
+}
+
+/* ---------- staff ---------- */
+const ROLE_NAMES = { manager: 'Manager (everything except money setup, settings and staff)', orders: 'Order staff (orders, calls, customers)', content: 'Product staff (products, media, pages)' };
+function staff() {
+  const list = st().staff || [];
+  return card('Staff logins', `<p class="muted"><b>1.</b> First make the login in Firebase Console &gt; Authentication &gt; Add user. <b>2.</b> Then add the same email here. <b>3.</b> To let them upload pictures, add the email to <code>STAFF_EMAILS</code> in Render.</p>
+    <p class="muted">This hides menus. It does not protect the data until the final security rules are published.</p>
+    ${list.map((m, i) => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><b style="flex:1;min-width:0">${e(m.label)}</b><span class="pill">${e(m.role)}</span><button class="btn sm danger" data-act="staff-del" data-i="${i}">Remove</button></div>`).join('')}
+    <form id="staffForm" style="margin-top:14px">${fld('Email', 'email', '', 'type="email" required autocomplete="off"')}<label class="fld"><span>Role</span><select name="role">${Object.entries(ROLE_NAMES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><button class="btn primary" type="submit">Add staff</button></form>`);
+}
+
 /* ---------- guide ---------- */
 const GUIDE = [
   ['Add a product', 'Categories → add the category first. Then Products → + Add product → name, price, category, photos, video → Save product. Buying price gives you real profit.'],
@@ -77,7 +107,26 @@ const guide = () => card('How to use this panel', GUIDE.map(([t, d], i) => `<det
 
 export function init(ctx) {
   c = ctx;
-  Object.assign(c.X.views, { content, landings, guide });
+  Object.assign(c.X.views, { content, landings, guide, staff });
+  c.X.extra.integrations_b = smsCard;
+  const prev = c.X.onStatus;
+  c.X.onStatus = async (order, now, was) => { if (prev) await prev(order, now, was); if (now !== was) await sendSms(order, now); };
+  c.X.forms.smsForm = async (form, btn) => {
+    const v = obj(form), on = v.on === 'on'; delete v.on;
+    c.busy(btn, true); await save({ sms: { on, text: v } }); c.toast('SMS saved'); c.render();
+  };
+  c.X.forms.staffForm = async (form, btn) => {
+    const v = obj(form), email = v.email.toLowerCase(), hash = await c.hashEmail(email);
+    const [name, host] = email.split('@');
+    c.busy(btn, true);
+    // only a fingerprint and a shortened form are stored, because the shop's settings can be read by anyone
+    await save({ staff: [...(st().staff || []).filter((m) => m.hash !== hash), { hash, label: name.slice(0, 3) + '…@' + host, role: v.role }] });
+    c.toast('Staff added'); c.render();
+  };
+  c.X.acts['staff-del'] = async (el) => {
+    if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again'; return; }
+    await save({ staff: st().staff.filter((_, i) => i !== Number(el.dataset.i)) }); c.render();
+  };
   Object.assign(c.X.acts, {
     'bn-edit': (el) => bannerSheet(el.dataset.i),
     'bn-del': async (el) => {
@@ -125,11 +174,11 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224130932'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224131120'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }
     if (btn) btn.disabled = false;
   });
-  if (/^#(content|landings|guide)/.test(location.hash)) c.render();
+  if (/^#(content|landings|guide|staff)/.test(location.hash)) c.render();
 }

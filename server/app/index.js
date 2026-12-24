@@ -2,6 +2,8 @@
 import http from 'node:http';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
+import { telegramReady, smsReady, allow, orderText, telegram, sms } from './notify.js';
+import { backupReady, startBackups, state as backup } from './backup.js';
 
 const PORT = process.env.PORT || 10000;
 const PROJECT = process.env.FIREBASE_PROJECT_ID || '';
@@ -9,27 +11,45 @@ const ADMIN = (process.env.ADMIN_EMAIL || '').toLowerCase();
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
 const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 
-// Only a signed-in Firebase user whose email is ADMIN_EMAIL gets through.
-async function isAdmin(req) {
+// Staff emails (comma separated in Render) may upload pictures and send SMS, but not delete files.
+const STAFF = (process.env.STAFF_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+
+// Only a signed-in Firebase user whose email is ADMIN_EMAIL gets through (or STAFF_EMAILS when staff is true).
+async function isAdmin(req, staff = false) {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
   if (!token || !PROJECT || !ADMIN) return false;
   try {
     const { payload } = await jwtVerify(token, keys, { issuer: `https://securetoken.google.com/${PROJECT}`, audience: PROJECT, algorithms: ['RS256'] });
-    return String(payload.email || '').toLowerCase() === ADMIN;
+    const email = String(payload.email || '').toLowerCase();
+    return email === ADMIN || (staff && STAFF.includes(email));
   } catch {
     return false;
   }
 }
 
 // Small JSON bodies only; files go straight from the browser to R2.
-async function body(req) {
+async function body(req, max = 4000) {
   let s = '';
-  for await (const chunk of req) { s += chunk; if (s.length > 4000) return {}; }
+  for await (const chunk of req) { s += chunk; if (s.length > max) return {}; }
   try { return JSON.parse(s) || {}; } catch { return {}; }
 }
 
+// New orders come from customers who are not signed in, so this is limited by shop address and by speed.
+async function alerts(req, path) {
+  if (path === '/sms') {
+    if (!(await isAdmin(req, true))) return { code: 401, error: 'not admin' };
+    return allow('sms', 30) ? sms(await body(req)) : { code: 429, error: 'too many messages, wait a minute' };
+  }
+  if (path === '/notify/test') return (await isAdmin(req)) ? telegram('Test from your shop admin ✅') : { code: 401, error: 'not admin' };
+  if (!ORIGINS.includes(req.headers.origin)) return { code: 403, error: 'not allowed' };
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim();
+  if (!allow('ip ' + ip, 4) || !allow('orders', 30)) return { code: 429, error: 'too many' };
+  const order = await body(req, 20000);
+  return order.orderId ? telegram(orderText(order)) : { code: 400, error: 'no order' };
+}
+
 async function media(req, path) {
-  if (!(await isAdmin(req))) return { code: 401, error: 'not admin' };
+  if (!(await isAdmin(req, req.method !== 'DELETE'))) return { code: 401, error: 'not admin' };
   if (!mediaReady) return { code: 503, error: 'Storage is not set up. Add the R2 variables in Render.' };
   if (req.method === 'POST' && path === '/media/sign') return signUpload(await body(req));
   if (req.method === 'GET' && path === '/media') return listMedia();
@@ -49,7 +69,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const path = req.url.split('?')[0];
   const read = req.method === 'GET' || req.method === 'HEAD';
-  if (read && (path === '/' || path === '/health')) return send(200, { ok: true, service: 'kenakata-server', media: mediaReady });
+  if (read && (path === '/' || path === '/health')) return send(200, { ok: true, service: 'kenakata-server', media: mediaReady, telegram: telegramReady, sms: smsReady, backup: backupReady, lastBackup: backup.last, backupError: backup.error });
   if (read && path === '/admin/check') return (await isAdmin(req)) ? send(200, { ok: true }) : send(401, { ok: false, error: 'not admin' });
   if (path === '/media' || path === '/media/sign') {
     try {
@@ -60,5 +80,15 @@ http.createServer(async (req, res) => {
       return send(502, { ok: false, error: 'Could not reach the storage.' });
     }
   }
+  if (req.method === 'POST' && (path === '/sms' || path === '/notify/order' || path === '/notify/test')) {
+    try {
+      const { code, ...data } = await alerts(req, path);
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('alerts', e.message);
+      return send(502, { ok: false, error: 'Could not send.' });
+    }
+  }
   send(404, { ok: false, error: 'not found' });
 }).listen(PORT, () => console.log('listening on', PORT));
+startBackups();

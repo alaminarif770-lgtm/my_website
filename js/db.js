@@ -1,8 +1,8 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { CONFIG } from './config.js?v=20261224130932';
-import { SEED, starterProducts } from './catalog.js?v=20261224130932';
-import { loadFeeds } from './feeds.js?v=20261224130932';
+import { CONFIG } from './config.js?v=20261224131120';
+import { SEED, starterProducts } from './catalog.js?v=20261224131120';
+import { loadFeeds } from './feeds.js?v=20261224131120';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -155,6 +155,12 @@ export function fireHooks(event, data) {
   }
 }
 
+// Telegram alert through our own server. The order is already saved, so a failure here is ignored.
+function alertServer(order) {
+  const s = cachedSettings();
+  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + '/notify/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(order) }).catch(() => {});
+}
+
 export async function placeOrder(order) {
   if (isDemo) {
     const list = LS.get('kk_orders', []);
@@ -166,6 +172,7 @@ export async function placeOrder(order) {
   const { fs, db } = await fb();
   await fs.setDoc(fs.doc(db, 'orders', order.orderId), order);
   fireHooks('order.created', order);
+  alertServer(order);
 }
 
 export async function getOrders() {
