@@ -1,10 +1,10 @@
-import * as db from './db.js?v=20261224183537';
-import { CONFIG } from './config.js?v=20261224183537';
-import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224183537';
-import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224183537';
-import { icon } from './icons.js?v=20261224183537';
-import { areaOf, districtOptions } from './bd.js?v=20261224183537';
-import { getLang } from './lang.js?v=20261224183537';
+import * as db from './db.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224184925';
+import { $, $$, esc, num, money, formatDate, STATUS, normalizePhone, isValidPhone, toast, initials, shrinkImage } from './util.js?v=20261224184925';
+import { mountChrome, hydrate, hideBoot, state, catalog, getWish, whenUser, signOut, refreshAccount } from './common.js?v=20261224184925';
+import { icon } from './icons.js?v=20261224184925';
+import { areaOf, districtOptions } from './bd.js?v=20261224184925';
+import { getLang } from './lang.js?v=20261224184925';
 
 mountChrome({ page: 'account' });
 
@@ -166,6 +166,8 @@ function avatarHtml(size = '') {
 
 function steps(o) {
   if (o.status === 'cancelled') return '<p class="cancelled-note">এই অর্ডার বাতিল করা হয়েছে।</p>';
+  if (o.status === 'returned') return '<p class="cancelled-note">This order was returned.</p>';
+  if (o.status === 'hold') return '<p class="meta">This order is on hold. We will contact you.</p>';
   const idx = FLOW.indexOf(o.status);
   return `<ol class="steps" aria-label="অর্ডারের অবস্থা">${FLOW.map(
     (k, i) => `<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><span class="dot"></span>${STATUS[k]}</li>`
@@ -286,7 +288,7 @@ const MENU = [
   ['settings', 'cog', 'Settings', 'Email, password and language']
 ];
 
-const sumOf = (list) => list.filter((o) => o.status !== 'cancelled').reduce((t, o) => t + (Number(o.total) || 0), 0);
+const sumOf = (list) => list.filter((o) => !['cancelled', 'returned'].includes(o.status)).reduce((t, o) => t + (Number(o.total) || 0), 0);
 let statsShown = false;
 const stat = (cls, ic, val, label, opts = {}) => {
   const body = opts.wait ? '<b class="sk"></b>' : `<strong data-count="${Number(val) || 0}"${opts.money ? ' data-money="1"' : ''}>${opts.money ? money(val) : num(val)}</strong>`;
@@ -297,7 +299,7 @@ const stat = (cls, ic, val, label, opts = {}) => {
 function statsHtml() {
   const p0 = state.profile;
   const wait = !loaded && !loadFailed;
-  const running = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
+  const running = orders.filter((o) => !['delivered', 'cancelled', 'returned'].includes(o.status)).length;
   let cartN = 0;
   try { cartN = Object.values(JSON.parse(localStorage.getItem('kk_cart') || '{}')).reduce((a, b) => a + (Number(b) || 0), 0); } catch (e) { /* ignore */ }
   const wl = getWish().length;
@@ -362,7 +364,7 @@ function menuHtml() {
     <button class="btn ghost danger-o" type="button" id="logoutBtn2">${icon('x', 16)} Log out</button>`;
 }
 
-const txState = (o) => (o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
+const txState = (o) => (o.status === 'returned' ? ['Returned', 'returned'] : o.status === 'cancelled' ? ['Cancelled', 'cancelled'] : o.payment === 'online' ? (o.paymentStatus === 'paid' ? ['Paid', 'delivered'] : ['Verifying', 'new']) : o.status === 'delivered' ? ['Paid on delivery', 'delivered'] : ['Pay on delivery', 'new']);
 const shortId = (id) => (String(id).length > 12 ? '#' + String(id).slice(-8).toUpperCase() : String(id));
 function txRow(o) {
   const [lab, cls] = txState(o);

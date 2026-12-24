@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261224183537';
-import * as db from './db.js?v=20261224183537';
-import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224183537';
-import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224183537';
-import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224183537';
-import { productUrl } from './ui.js?v=20261224183537';
-import { icon } from './icons.js?v=20261224183537';
-import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224183537';
+import { CONFIG } from './config.js?v=20261224184925';
+import * as db from './db.js?v=20261224184925';
+import { $, $$, esc, num, bn, money, normalizePhone, isValidPhone, toast } from './util.js?v=20261224184925';
+import { loadCart, splitKey, saveCart, getCouponCode, setCouponCode, evalCoupon } from './cart.js?v=20261224184925';
+import { mountChrome, hydrate, hideBoot, state, catalog, refreshCatalog, whenUser } from './common.js?v=20261224184925';
+import { productUrl } from './ui.js?v=20261224184925';
+import { icon } from './icons.js?v=20261224184925';
+import { DISTRICTS, areaOf, districtOptions } from './bd.js?v=20261224184925';
 
 mountChrome({ page: 'cart' });
 document.body.classList.add('checkout-page');
@@ -442,14 +442,20 @@ async function submitOrder(e) {
   let recent = [];
   try { recent = JSON.parse(localStorage.getItem('kk_otimes') || '[]').filter((t) => Date.now() - t < 36e5); } catch { /* ignore */ }
   if (limit && recent.length >= limit) { toast('Too many orders in one hour. Please call us.'); return; }
+  if (order.coupon) {
+    // someone else may have taken the last use since this page opened
+    const fresh = await db.getCoupons();
+    const r = evalCoupon(fresh, order.coupon, order.subtotal);
+    if (fresh.length && (!r.coupon || r.bad)) { coupons = fresh; setCouponCode(''); toast(r.msg || 'This coupon cannot be used.'); return; }
+  }
   placing = true;
   btn.disabled = true;
   btn.textContent = 'অর্ডার হচ্ছে…';
   try {
     await db.placeOrder(order);
-    try { const reco = await import('./reco.js?v=20261224183537'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
+    try { const reco = await import('./reco.js?v=20261224184925'); (order.items || []).forEach((i) => reco.track('order', catalog.byId(i.id))); } catch { /* ignore */ }
     try { localStorage.setItem('kk_otimes', JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
-    try { (await import('./track.js?v=20261224183537')).trackPurchase(order); } catch { /* ignore */ }
+    try { (await import('./track.js?v=20261224184925')).trackPurchase(order); } catch { /* ignore */ }
   } catch (err) {
     console.error(err);
     toast('অর্ডার যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');

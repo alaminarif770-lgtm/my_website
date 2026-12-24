@@ -1,3 +1,4 @@
+import { get } from './firestore.js';
 // Telegram order alerts and SMS. The owner's settings from the admin panel come first;
 // values the developer put in Render > Environment are used when the panel has none.
 import { read } from './vault.js';
@@ -34,9 +35,22 @@ export function allow(key, max, ms = 60000) {
 }
 const cut = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// The owner's choice in the admin panel; everything is on until switched off.
+export async function wants(event) {
+  try { return (await get('settings/site'))?.tgEvents?.[event] !== false; } catch { return true; }
+}
+export const news = async (event, text) => ((await wants(event)) ? telegram(text) : { code: 200 });
+
+// A link that opens this order in the admin panel. Built only from an allowed shop address.
+export function adminLink(origin, page, orderId) {
+  const p = String(page || '');
+  if (!/^\/[\w./-]{0,100}$/.test(p) || p.includes('..') || p.startsWith('//') || !/^[\w-]{4,30}$/.test(orderId || '')) return '';
+  return `${origin}${p.replace(/[^/]*$/, '')}admin/#order=${orderId}`;
+}
+
 export function orderText(o) {
   const items = (Array.isArray(o.items) ? o.items : []).slice(0, 20).map((i) => `• ${cut(i.name, 80)} x ${Number(i.qty) || 1}`);
-  return ['🛒 New order ' + cut(o.orderId, 30), 'Name: ' + cut(o.name, 80), 'Phone: ' + cut(o.phone, 20), 'Address: ' + cut(o.address, 250), ...items, 'Total: Tk ' + (Number(o.total) || 0)].join('\n');
+  return ['🛒 New order ' + cut(o.orderId, 30), 'Name: ' + cut(o.name, 80), 'Phone: ' + cut(o.phone, 20), 'Address: ' + cut(o.address, 250), ...items, 'Total: Tk ' + (Number(o.total) || 0), ...(o.link ? ['', 'Open order: ' + o.link] : [])].join('\n');
 }
 
 export async function telegram(text) {

@@ -1,9 +1,9 @@
 // ডেটা লেয়ার: Firebase কনফিগ থাকলে Firestore + Auth, না থাকলে ব্রাউজারের localStorage (ডেমো মোড)।
 // পরে অন্য ডাটাবেসে (যেমন MySQL) সরাতে চাইলে শুধু এই ফাইলটাই বদলাতে হবে।
-import { newSupportId } from './sid.js?v=20261224183537';
-import { CONFIG } from './config.js?v=20261224183537';
-import { SEED, starterProducts } from './catalog.js?v=20261224183537';
-import { loadFeeds } from './feeds.js?v=20261224183537';
+import { newSupportId } from './sid.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224184925';
+import { SEED, starterProducts } from './catalog.js?v=20261224184925';
+import { loadFeeds } from './feeds.js?v=20261224184925';
 
 // ?demo=1 দিয়ে পাতা খুললে Firebase ছাড়াই ডেমো দেখা যায় (ওই ট্যাবে মনে থাকে)। ?demo=0 দিলে আবার আসল মোড।
 function forcedDemo() {
@@ -157,9 +157,14 @@ export function fireHooks(event, data) {
 }
 
 // Telegram alert through our own server. The order is already saved, so a failure here is ignored.
+function tell(path, data) {
+  const s = cachedSettings();
+  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + path, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(data) }).catch(() => {});
+}
+
 function alertServer(order) {
   const s = cachedSettings();
-  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + '/notify/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(order) }).catch(() => {});
+  if (s.tgAlerts && /^https:\/\//.test(s.serverUrl || '')) fetch(s.serverUrl + '/notify/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...order, page: location.pathname }) }).catch(() => {});
 }
 
 export async function placeOrder(order) {
@@ -172,6 +177,7 @@ export async function placeOrder(order) {
   }
   const { fs, db } = await fb();
   await fs.setDoc(fs.doc(db, 'orders', order.orderId), order);
+  if (order.coupon) fs.setDoc(fs.doc(db, 'couponUse', order.coupon), { n: fs.increment(1) }, { merge: true }).catch(() => {});
   fireHooks('order.created', order);
   alertServer(order);
 }
@@ -551,6 +557,7 @@ export async function cancelMyOrder(orderId, userId) {
   const { fs, db } = await fb();
   try {
     await fs.updateDoc(fs.doc(db, 'orders', orderId), { status: 'cancelled', cancelledAt: Date.now() });
+    tell('/notify/cancel', { orderId });
   } catch {
     throw new Error('এই অর্ডার আর বাতিল করা যাবে না।');
   }
@@ -563,11 +570,19 @@ const DEMO_COUPONS = [
 ];
 
 export async function getCoupons() {
-  if (isDemo) return DEMO_COUPONS;
+  if (isDemo) {
+    const orders = LS.get('kk_orders', []).filter((o) => !['cancelled', 'returned'].includes(o.status));
+    return (LS.get('kk_coupons_admin', null) || DEMO_COUPONS).filter((c) => c.active !== false).map((c) => ({ ...c, used: orders.filter((o) => o.coupon === c.code).length }));
+  }
   try {
     const { fs, db } = await fb();
     const snap = await fs.getDocs(fs.collection(db, 'coupons'));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.active !== false);
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.active !== false);
+    // how often a limited coupon has been used is counted apart, because customers cannot read orders
+    for (const c of list.filter((x) => x.limit)) {
+      try { c.used = (await fs.getDoc(fs.doc(db, 'couponUse', c.code))).data()?.n || 0; } catch { c.used = 0; }
+    }
+    return list;
   } catch {
     return [];
   }
@@ -592,6 +607,7 @@ export async function sendMessage(msg) {
   const { fs, db } = await fb();
   await fs.addDoc(fs.collection(db, 'messages'), data);
   fireHooks('message.created', data);
+  tell('/notify/message', { name: data.name, phone: data.phone, text: data.text });
 }
 
 
@@ -651,7 +667,7 @@ export async function adminGetCoupons() {
 }
 export async function saveCoupon(c) {
   const code = String(c.code || '').trim().toUpperCase();
-  const data = { code, type: c.type === 'flat' ? 'flat' : 'percent', value: Number(c.value) || 0, min: Number(c.min) || 0, maxDiscount: Number(c.maxDiscount) || 0, expires: String(c.expires || '').slice(0, 10), active: c.active !== false, note: c.note || '' };
+  const data = { code, type: c.type === 'flat' ? 'flat' : 'percent', value: Number(c.value) || 0, min: Number(c.min) || 0, maxDiscount: Number(c.maxDiscount) || 0, expires: String(c.expires || '').slice(0, 10), limit: Math.max(0, Math.round(Number(c.limit) || 0)), active: c.active !== false, note: c.note || '' };
   if (isDemo) {
     const list = (LS.get('kk_coupons_admin', null) || DEMO_COUPONS).filter((x) => x.code !== code);
     list.unshift(data);
@@ -660,6 +676,12 @@ export async function saveCoupon(c) {
   }
   const { fs, db } = await fb();
   await fs.setDoc(fs.doc(db, 'coupons', code), data);
+}
+// the admin sets each counter right from the real orders (a cancelled order gives its use back)
+export async function setCouponUse(code, n) {
+  if (isDemo) return;
+  const { fs, db } = await fb();
+  await fs.setDoc(fs.doc(db, 'couponUse', code), { n });
 }
 export async function deleteCoupon(code) {
   if (isDemo) {

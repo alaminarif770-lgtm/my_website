@@ -36,6 +36,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // How often a limited coupon was used: a buyer may only add one
+    match /couponUse/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1);
+      allow update: if isAdmin() || (request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1);
+      allow delete: if isAdmin();
+    }
+
     // সহায়তার মেসেজ: যে কেউ পাঠাতে পারবে (সীমা মেনে), পড়তে পারবে শুধু অ্যাডমিন
     match /messages/{id} {
       allow create: if request.resource.data.keys().hasAll(['name', 'phone', 'text'])

@@ -32,11 +32,11 @@ async function readAll() {
   return out;
 }
 
-// The last 7 daily copies are kept in the folder daily/. An older one is removed only after the new one is
+// The last 30 daily copies are kept in the folder daily/. An older one is removed only after the new one is
 // safely stored. If the new one holds less than half as many records as a copy that is due for removal
 // (data lost or wiped), that older copy is kept too. Nothing in the shop or admin panel can delete a backup.
 const FOLDER = 'daily/';
-const KEEP = 7;
+const KEEP = 30;
 const NAME = /^daily\/backup-[\d-]+\.json\.gz$/;
 const tag = (xml, name) => [...xml.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, 'g'))].map((m) => m[1]);
 const client = () => new AwsClient({ accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, service: 's3', region: 'auto' });

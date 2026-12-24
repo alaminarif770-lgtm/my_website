@@ -5,9 +5,9 @@ const method = (o) => (o.payment === 'cod' || !o.payment ? 'Cash on delivery' : 
 const state = (o) => {
   if (o.paymentStatus === 'refunded') return 'refunded';
   if (o.paymentStatus === 'failed') return 'failed';
-  if (o.payment === 'cod' || !o.payment) return o.status === 'delivered' ? 'paid' : o.status === 'cancelled' ? 'failed' : 'pending';
+  if (o.payment === 'cod' || !o.payment) return o.status === 'delivered' ? 'paid' : ['cancelled', 'returned'].includes(o.status) ? 'failed' : 'pending';
   if (o.paymentStatus === 'paid') return 'paid';
-  return o.status === 'cancelled' ? 'failed' : 'pending';
+  return ['cancelled', 'returned'].includes(o.status) ? 'failed' : 'pending';
 };
 const LBL = { paid: 'Success', pending: 'Pending', failed: 'Failed', refunded: 'Refunded' };
 const CLS = { paid: 'paid', pending: 'pending', failed: 'cancelled', refunded: 'new' };

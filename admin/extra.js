@@ -42,8 +42,8 @@ async function backupStatus() {
     const top = d.list[0];
     const late = Date.now() - new Date(top.time) > 36 * 3600000;
     return `${warn}<p style="margin:0 0 10px"><span class="pill ${late ? 'off' : 'on'}">${late ? 'Late' : 'Working'}</span> Last backup: <b>${c.esc(when(top.time))}</b></p>
-      <div>${d.list.map((b) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)"><b>${c.esc(when(b.time))}</b><span class="muted">${b.docs} records · ${Math.max(1, Math.round(b.size / 1024))} KB</span></div>`).join('')}</div>
-      <p class="muted" style="margin-top:10px">The last 7 days are kept.</p>`;
+      <div style="max-height:280px;overflow:auto">${d.list.map((b) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)"><b>${c.esc(when(b.time))}</b><span class="muted">${b.docs} records · ${Math.max(1, Math.round(b.size / 1024))} KB</span></div>`).join('')}</div>
+      <p class="muted" style="margin-top:10px">The last 30 days are kept.</p>`;
   } catch {
     return note('Could not reach the server. Wait a minute if it was asleep, then open this page again.');
   }

@@ -18,7 +18,7 @@ SMS কোম্পানির অ্যাকাউন্ট লাগবে�
 3. Firebase Console > Project settings > Service accounts > Generate new private key। ফাইলের পুরো লেখা `FIREBASE_SERVICE_ACCOUNT`-এ দিন, তারপর ফাইলটা মুছে ফেলুন।
 4. `R2_BACKUP_BUCKET=shop-backup` দিন। `/health` পেজে `"backup":true` আর `lastBackup` দেখাবে।
 
-ব্যাকআপ থাকে bucket-এর `daily/` ফোল্ডারে, শেষ ৭ দিনের। নতুনটা পুরো জমা হলে তবেই পুরনোটা মোছে। সময় দেখা যায় অ্যাডমিন > Settings > Backup-এ।
+ব্যাকআপ থাকে bucket-এর `daily/` ফোল্ডারে, শেষ ৩০ দিনের। নতুনটা পুরো জমা হলে তবেই পুরনোটা মোছে। সময় দেখা যায় অ্যাডমিন > Settings > Backup-এ।
 
 ## স্টাফ
 Firebase Console > Authentication-এ আগে ইউজার বানান, তারপর অ্যাডমিন > Staff-এ যোগ করুন।

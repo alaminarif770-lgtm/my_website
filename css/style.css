@@ -1306,6 +1306,8 @@ dialog::backdrop {
   background: var(--amber);
 }
 
+.badge.returned { background: #fde8e8; color: #b42318; }
+.badge.hold { background: #eef0f4; color: #4b5563; }
 .badge.cancelled {
   background: #fbdcda;
   color: var(--sale);
@@ -5932,3 +5934,13 @@ body[data-page='product'] .pd-thumbs .pd-vbtn { font-size: 10px; }
 .om-steps .om-num { grid-column: 1 / -1; }
 /* reviews keep their place while they load, so the page below does not move */
 .reviews .rv-form { min-height: 3.2em; }
+
+/* order tracking page */
+.ot { max-width: 520px; margin: 24px auto; }
+.ot form { display: grid; gap: 12px; }
+.ot .field { display: grid; gap: 6px; }
+.ot input { width: 100%; padding: 12px; border: 1px solid #d5d9e4; border-radius: 10px; font: inherit; background: #fff; }
+.ot-card { margin-top: 18px; padding: 16px; border: 1px solid #e3e6ef; border-radius: 14px; background: #fff; overflow-wrap: anywhere; }
+.ot-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ot-card ul { padding-left: 18px; }
+.ot-err { margin-top: 14px; color: #b42318; font-weight: 600; }

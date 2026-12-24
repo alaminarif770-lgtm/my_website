@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { get, patch } from './firestore.js';
 import { read, write } from './vault.js';
+import { news } from './notify.js';
 
 const site = (live) => (live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com');
 
@@ -24,7 +25,8 @@ export async function fairTotal(order) {
   const code = String(order.coupon || '').toUpperCase();
   if (/^[A-Z0-9_-]{1,30}$/.test(code)) {
     const c = await get('coupons/' + code);
-    if (c && sub >= (c.min || 0) && !(c.expires && Date.now() > new Date(c.expires + 'T23:59:59+06:00').getTime())) {
+    const used = c?.limit ? (await get('couponUse/' + code))?.n || 0 : 0; // this order is already counted
+    if (c && !(c.limit && used > c.limit) && sub >= (c.min || 0) && !(c.expires && Date.now() > new Date(c.expires + 'T23:59:59+06:00').getTime())) {
       off = c.type === 'percent' ? Math.round((sub * c.value) / 100) : Number(c.value) || 0;
       if (c.maxDiscount) off = Math.min(off, Number(c.maxDiscount));
       off = Math.min(off, sub);
@@ -39,7 +41,7 @@ export async function startPayment({ orderId, returnUrl }, self, origins) {
   if (!k) return { code: 503, error: 'Online payment is not connected yet.' };
   if (!/^[\w-]{4,20}$/.test(orderId || '')) return { code: 400, error: 'no order' };
   const o = await get('orders/' + orderId);
-  if (!o || o.payment !== 'gateway' || o.paymentStatus === 'paid' || o.status === 'cancelled') return { code: 400, error: 'This order cannot be paid.' };
+  if (!o || o.payment !== 'gateway' || o.paymentStatus === 'paid' || ['cancelled', 'returned'].includes(o.status)) return { code: 400, error: 'This order cannot be paid.' };
   const min = await fairTotal(o);
   const amount = Number(o.total);
   if (min === null || !(amount >= min - 1) || amount < 10 || amount > 500000) return { code: 400, error: 'The order total does not match the prices.' };
@@ -78,6 +80,7 @@ async function confirm(tran, valId, tx) {
     // a risky payment, or a total changed after payment started, waits for the owner to check
     const hold = String(v.risk_level) === '1' || Number(o.total) !== tx.amount;
     await patch('orders/' + tx.orderId, { paymentStatus: hold ? 'pending' : 'paid', trxId: String(v.bank_tran_id || tran).slice(0, 60), payMethod: ('SSLCommerz ' + (v.card_type || '')).trim().slice(0, 60), paidAmount: paid });
+    await news('paid', `💰 Online payment Tk ${paid} for order ${tx.orderId}${hold ? ' (please check it before marking paid)' : ''}`).catch(() => {});
   }
   return true;
 }

@@ -38,10 +38,12 @@ const card = (title, name, body) => `<section class="card"><h2>${title}</h2><div
 const input = (title, name, type = 'text', more = '') => `<label class="fld"><span>${title}</span><input name="${name}" type="${type}" autocomplete="off" ${more}></label>`;
 const off = (name) => `<button class="btn" type="button" data-act="cn-off" data-name="${name}">Disconnect</button>`;
 
+const EVENTS = [['paid', 'An online payment arrived'], ['cancel', 'A customer cancelled an order'], ['courier', 'Courier news (delivered or a problem)'], ['message', 'A new message from the Help page']];
 function telegramCard() {
   setTimeout(() => refresh(), 0);
   return card('Telegram order alerts', 'telegram', `
   <form id="tgForm"><label class="toggle" style="padding:6px 0"><span>Send an alert for every new order</span><input type="checkbox" name="on"${st().tgAlerts ? ' checked' : ''}></label>
+  <p class="muted" style="margin:6px 0 0">Also tell me about:</p>${EVENTS.map(([k, l]) => `<label class="toggle" style="padding:6px 0"><span>${l}</span><input type="checkbox" name="ev_${k}"${st().tgEvents?.[k] === false ? '' : ' checked'}></label>`).join('')}
   <div class="actions"><button class="btn primary" type="submit">Save alerts</button><button class="btn" type="button" data-act="cn-tgtest">Send a test message</button></div></form>
   <details style="margin-top:14px"><summary class="muted">Connect or change the bot</summary>
   <p class="muted">1. In Telegram open <b>@BotFather</b>, send /newbot and copy the token. 2. Paste it here and press Connect. 3. Open the link, press Start, come back and press Finish.</p>
@@ -101,9 +103,9 @@ function courierCards() {
   <form id="cnSteadfast"><div class="row2">${input('API key', 'apiKey', 'password', 'required')}${input('Secret key', 'secret', 'password', 'required')}</div><div class="actions"><button class="btn primary" type="submit">Save</button>${off('steadfast')}</div></form>
   <label class="toggle" style="padding:12px 0 6px;margin-top:8px;border-top:1px solid var(--line)"><span><b>Update order status automatically</b><br><small class="muted">On: booking marks the order Shipped, and Steadfast is asked every 30 minutes until it is delivered. Off: you change the status yourself.</small></span><input type="checkbox" id="cnAuto"${st().courierAuto ? ' checked' : ''}></label>
   <div class="actions"><button class="btn" type="button" data-act="cn-sync">Check courier now</button></div>`)
-  + card('Courier: Pathao', 'pathao', `<p class="muted">You can save the keys now. Booking with Pathao from this panel is not built yet.</p>
-  <form id="cnPathao"><div class="row2">${input('Client ID', 'clientId', 'password', 'required')}${input('Client secret', 'secret', 'password', 'required')}</div>${input('Store ID', 'storeId')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('pathao')}</div></form>`)
-  + card('Courier: RedX', 'redx', `<p class="muted">You can save the token now. Booking with RedX from this panel is not built yet.</p>
+  + card('Courier: Pathao', 'pathao', `<p class="muted">From your Pathao merchant panel (Developer API): Client ID, Client secret and Store ID, plus the email and password you sign in to Pathao with. After saving, orders can be booked with Pathao.</p>
+  <form id="cnPathao"><div class="row2">${input('Client ID', 'clientId', 'password', 'required')}${input('Client secret', 'secret', 'password', 'required')}</div><div class="row2">${input('Pathao login email', 'email', 'email', 'required')}${input('Pathao password', 'password', 'password', 'required')}</div>${input('Store ID (numbers)', 'storeId', 'text', 'inputmode="numeric" required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('pathao')}</div></form>`)
+  + card('Courier: RedX', 'redx', `<p class="muted">Copy the API access token from your RedX merchant panel. After saving, orders can be booked with RedX.</p>
   <form id="cnRedx">${input('Access token', 'token', 'password', 'required')}<div class="actions"><button class="btn primary" type="submit">Save</button>${off('redx')}</div></form>`);
 }
 
@@ -167,11 +169,12 @@ export function init(ctx) {
     if (await run(el, () => call('/config/' + el.dataset.name, 'DELETE'), 'Disconnected')) { el.dataset.sure = ''; el.textContent = 'Disconnect'; refresh(true); }
   };
   c.X.forms.tgForm = async (form, btn) => {
-    const tgAlerts = new FormData(form).has('on');
+    const picked = new FormData(form), tgAlerts = picked.has('on');
+    const tgEvents = Object.fromEntries(EVENTS.map(([k]) => [k, picked.has('ev_' + k)]));
     c.busy(btn, true);
     const integrations = (st().integrations || []).filter((h) => h.name !== 'Telegram alerts');
-    await c.db.saveSettings({ tgAlerts, integrations }); st().tgAlerts = tgAlerts; st().integrations = integrations;
-    c.toast(tgAlerts ? 'Telegram alerts on' : 'Telegram alerts off'); c.busy(btn, false);
+    await c.db.saveSettings({ tgAlerts, tgEvents, integrations }); st().tgAlerts = tgAlerts; st().tgEvents = tgEvents; st().integrations = integrations;
+    c.toast('Telegram choices saved'); c.busy(btn, false);
   };
   document.addEventListener('change', async (e) => {
     if (e.target.id !== 'cnAuto') return;
@@ -190,7 +193,9 @@ export function init(ctx) {
   // booking goes through our server, which holds the keys
   c.connections = {
     ready: (name) => !!info?.[name]?.set,
-    book: (o) => call('/courier/steadfast', 'POST', { orderId: o.orderId, name: o.name, phone: o.phone, address: o.address, cod: o.payment === 'cod' || !o.payment ? o.total : 0, note: o.note || '' })
+    book: (name, o, more) => call('/courier/' + name, 'POST', { ...more, orderId: o.orderId, name: o.name, phone: o.phone, address: o.address, note: o.note || '', value: o.total,
+      cod: o.payment === 'cod' || !o.payment ? o.total : 0, quantity: (o.items || []).reduce((n, i) => n + (Number(i.qty) || 0), 0), items: (o.items || []).map((i) => i.name).join(', ') }),
+    areas: (q) => call('/courier/redx/areas', 'POST', { q })
   };
   setTimeout(() => { if (!c.db.isDemo && st().serverUrl) refresh(); }, 3000);
 }

@@ -11,7 +11,7 @@ const history = (phone) => {
   if (n.length < 8) return null;
   const orders = c.S.orders.filter((o) => norm(o.phone) === n);
   const calls = c.S.calls.filter((x) => norm(x.phone) === n);
-  return { orders, calls, spent: orders.filter((o) => o.status !== 'cancelled').reduce((t, o) => t + (Number(o.total) || 0), 0), name: (orders[0] || calls[0] || {}).name || '', address: (orders[0] || {}).address || '' };
+  return { orders, calls, spent: orders.filter((o) => !['cancelled', 'returned'].includes(o.status)).reduce((t, o) => t + (Number(o.total) || 0), 0), name: (orders[0] || calls[0] || {}).name || '', address: (orders[0] || {}).address || '' };
 };
 const histHtml = (phone) => {
   const h = history(phone);

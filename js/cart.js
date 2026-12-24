@@ -65,6 +65,7 @@ export function evalCoupon(coupons, code, subtotal) {
   const found = (coupons || []).find((x) => String(x.code).toUpperCase() === c);
   if (!found) return { coupon: null, discount: 0, msg: 'This coupon code is not valid.', bad: true };
   if (found.expires && Date.now() > new Date(found.expires + 'T23:59:59').getTime()) return { coupon: null, discount: 0, msg: 'This coupon has expired.', bad: true };
+  if (found.limit && (found.used || 0) >= found.limit) return { coupon: null, discount: 0, msg: 'This coupon has been used up.', bad: true };
   if (subtotal < (found.min || 0)) return { coupon: found, discount: 0, msg: `This coupon needs a minimum order of Tk ${(found.min || 0).toLocaleString('en-US')}.`, bad: true };
   const d = found.type === 'percent' ? Math.round((subtotal * found.value) / 100) : Number(found.value);
   const capped = found.maxDiscount ? Math.min(d, Number(found.maxDiscount)) : d;

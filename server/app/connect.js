@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { vaultReady, read, write, remove } from './vault.js';
 import { telegramCreds, smsUrl, sms, goodSmsUrl } from './notify.js';
 import { saveFraud, checkPhone } from './fraud.js';
+import { BOOK, redxAreas } from './courier.js';
 
 const api = async (tok, method, body) => {
   const r = await fetch(`https://api.telegram.org/bot${tok}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(10000) });
@@ -22,7 +23,7 @@ async function status() {
     telegram: tg ? { set: true, bot: tg.bot, chat: tg.chatName } : { set: !!env, byDeveloper: !!env },
     sms: sm ? { set: true, hint: new URL(sm.url.replace('{phone}', '0').replace('{msg}', 'x')).host } : { set: !!(await smsUrl()), byDeveloper: !!(await smsUrl()) },
     steadfast: { set: !!st, hint: tail(st?.apiKey) },
-    pathao: { set: !!pa, hint: tail(pa?.clientId) },
+    pathao: { set: !!(pa && pa.email && pa.storeId), hint: tail(pa?.clientId) },
     redx: { set: !!rx, hint: tail(rx?.token) },
     fraud: fr ? { set: true, provider: fr.provider, url: fr.url, hint: tail(fr.apiKey) } : { set: false },
     sslcommerz: { set: !!ssl, hint: tail(ssl?.storeId), live: !!ssl?.live }
@@ -57,7 +58,7 @@ async function tgFinish() {
 const SAVE = {
   sms: (b) => (goodSmsUrl(s(b.url, 600)) ? { url: s(b.url, 600) } : null),
   steadfast: (b) => (s(b.apiKey) && s(b.secret) ? { apiKey: s(b.apiKey), secret: s(b.secret) } : null),
-  pathao: (b) => (s(b.clientId) && s(b.secret) ? { clientId: s(b.clientId), secret: s(b.secret), storeId: s(b.storeId, 40) } : null),
+  pathao: (b) => (s(b.clientId) && s(b.secret) && s(b.email) && s(b.password) && /^\d{1,12}$/.test(s(b.storeId, 40)) ? { clientId: s(b.clientId), secret: s(b.secret), email: s(b.email, 120), password: s(b.password), storeId: s(b.storeId, 40) } : null),
   redx: (b) => (s(b.token, 2000) ? { token: s(b.token, 2000) } : null)
 };
 // an empty password box keeps the saved one, so the mode can be changed alone
@@ -70,19 +71,11 @@ async function saveSsl(b) {
 }
 const HELP = { sms: 'The address must start with https:// and contain {phone} and {msg}.' };
 
-async function bookSteadfast(o) {
-  const k = await read('steadfast');
-  if (!k) return bad('Add your Steadfast keys in Integrations first.');
-  const r = await fetch('https://portal.packzy.com/api/v1/create_order', { method: 'POST', headers: { 'Api-Key': k.apiKey, 'Secret-Key': k.secret, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({ invoice: s(o.orderId, 40), recipient_name: s(o.name, 100), recipient_phone: s(o.phone, 20), recipient_address: s(o.address, 250), cod_amount: Math.max(0, Number(o.cod) || 0), note: s(o.note, 200) }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.consignment) return bad(s(j.message, 200) || 'Steadfast refused the request', 502);
-  return { code: 200, trackingCode: String(j.consignment.tracking_code), consignmentId: String(j.consignment.consignment_id) };
-}
-
 export async function connect(method, path, body) {
   if (method === 'GET' && path === '/config') return status();
-  if (method === 'POST' && path === '/courier/steadfast') return bookSteadfast(body);
+  if (method === 'POST' && path === '/courier/redx/areas') return redxAreas(body.q);
+  const courier = method === 'POST' && /^\/courier\/(steadfast|pathao|redx)$/.exec(path);
+  if (courier) return BOOK[courier[1]](body);
   if (method === 'POST' && path === '/fraud/check') return checkPhone(body.phone, !!body.fresh, body.orderId, !!body.peek);
   if (method === 'POST' && path === '/config/sms/test') return sms({ phone: body.phone, message: 'Test message from your shop.' });
   if (!vaultReady) return bad('The developer has not set up the server key (FIREBASE_SERVICE_ACCOUNT) yet.', 503);

@@ -1,18 +1,18 @@
 // সব পাতায় একই: হেডার, মেনু-ড্রয়ার, ফুটার, নিচের মোবাইল মেনু, সহায়তা বোতাম, লগইন অবস্থা, উইশলিস্ট
-import './i18n.js?v=20261224183537';
-import './track.js?v=20261224183537';
-import './ratings.js?v=20261224183537';
-import { CONFIG } from './config.js?v=20261224183537';
-import * as db from './db.js?v=20261224183537';
-import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224183537';
-import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224183537';
-import { mountBag } from './bag.js?v=20261224183537';
-import { getLang, setLang } from './lang.js?v=20261224183537';
-import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224183537';
-import { searchProducts } from './search.js?v=20261224183537';
-import * as reco from './reco.js?v=20261224183537';
-import { fallbackArt, photoUrl } from './catalog.js?v=20261224183537';
-import { icon, catIcon } from './icons.js?v=20261224183537';
+import './i18n.js?v=20261224184925';
+import './track.js?v=20261224184925';
+import './ratings.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224184925';
+import * as db from './db.js?v=20261224184925';
+import { $, $$, esc, num, bn, toast, initials, money } from './util.js?v=20261224184925';
+import { loadCart, saveCart, cartCount, addToCart, setQty, qtyOf } from './cart.js?v=20261224184925';
+import { mountBag } from './bag.js?v=20261224184925';
+import { getLang, setLang } from './lang.js?v=20261224184925';
+import { inStock, hasOptions, productUrl, actHtml, wcShown, wcOf } from './ui.js?v=20261224184925';
+import { searchProducts } from './search.js?v=20261224184925';
+import * as reco from './reco.js?v=20261224184925';
+import { fallbackArt, photoUrl } from './catalog.js?v=20261224184925';
+import { icon, catIcon } from './icons.js?v=20261224184925';
 
 export const state = { user: null, profile: {}, resolved: false };
 export const catalog = { list: db.cachedProducts().filter((p) => p.active !== false), byId: (id) => catalog.list.find((p) => p.id === id) };
@@ -426,6 +426,7 @@ function drawerHtml() {
         <h2 class="drawer-h">My account</h2>
         <ul class="drawer-links">
           <li><a href="account.html#orders">${icon('package', 20)} আমার অর্ডার</a></li>
+          <li><a href="order-status.html">${icon('package', 20)} Track order</a></li>
           <li><a href="wishlist.html">${icon('heart', 20)} উইশলিস্ট</a></li>
           <li><a href="cart.html">${icon('cart', 20)} Checkout</a></li>
           <li><a href="help.html">${icon('headset', 20)} সহায়তা ও যোগাযোগ</a></li>
@@ -500,7 +501,7 @@ export function mountChrome({ page = '' } = {}) {
         </div>
         <div>
           <h3>My account</h3>
-          <ul><li><a href="account.html#orders">My orders</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="help.html#faq">FAQ</a></li></ul>
+          <ul><li><a href="account.html#orders">My orders</a></li><li><a href="order-status.html">Track order</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li><li><a href="help.html#faq">FAQ</a></li></ul>
         </div>
         <div>
           <h3>Shop by</h3>

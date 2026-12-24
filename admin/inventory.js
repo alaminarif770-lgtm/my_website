@@ -58,6 +58,7 @@ function simpleSheet(k, id) {
 export function init(ctx) {
   c = ctx;
   c.X.views.inventory = view;
+  c.adjustStock = setStock;
   c.X.acts['inv-tab'] = (el) => { tab = el.dataset.t; c.render(); };
   c.X.acts['inv-adj'] = (el) => adjSheet(el.dataset.id);
   c.X.acts['inv-track'] = async (el) => { await c.db.saveProduct({ id: el.dataset.id, trackStock: true, stock: 0 }); await c.refreshProducts(); c.toast('Tracking on. Add your stock now.'); adjSheet(el.dataset.id); c.render(); };
@@ -102,12 +103,13 @@ export function init(ctx) {
   };
   /* Deduct when an order is confirmed, put back when it is cancelled or reopened. Only tracked products are touched. */
   c.X.onStatus = async (order, now) => {
+    if (now === 'hold') return; // waiting: the goods stay set aside
     const want = ['confirmed', 'shipped', 'delivered'].includes(now);
     if (want && !order.stockDeducted) {
       for (const i of order.items || []) { const p = c.S.products.find((x) => x.id === i.id); if (p && tracked(p)) await setStock(p, -(Number(i.qty) || 0), 'Order', order.orderId); }
       order.stockDeducted = true; await c.db.updateOrder(order.orderId, { stockDeducted: true });
     } else if (!want && order.stockDeducted) {
-      for (const i of order.items || []) { const p = c.S.products.find((x) => x.id === i.id); if (p && tracked(p)) await setStock(p, Number(i.qty) || 0, 'Order cancelled', order.orderId); }
+      for (const i of order.items || []) { const p = c.S.products.find((x) => x.id === i.id); if (p && tracked(p)) await setStock(p, Number(i.qty) || 0, now === 'returned' ? 'Order returned' : 'Order cancelled', order.orderId); }
       order.stockDeducted = false; await c.db.updateOrder(order.orderId, { stockDeducted: false });
     }
   };

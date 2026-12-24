@@ -16,7 +16,7 @@ function people() {
   });
   const now = Date.now();
   return [...m.values()].map((p) => {
-    const live = p.list.filter((o) => o.status !== 'cancelled');
+    const live = p.list.filter((o) => !['cancelled', 'returned'].includes(o.status));
     p.n = live.length;
     p.ltv = live.reduce((t, o) => t + (Number(o.total) || 0), 0);
     p.aov = p.n ? Math.round(p.ltv / p.n) : 0;

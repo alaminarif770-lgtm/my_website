@@ -1,7 +1,7 @@
-import './i18n.js?v=20261224183537';
-import { CONFIG } from './config.js?v=20261224183537';
-import { getLang } from './lang.js?v=20261224183537';
-import { matchesQuery } from './search.js?v=20261224183537';
+import './i18n.js?v=20261224184925';
+import { CONFIG } from './config.js?v=20261224184925';
+import { getLang } from './lang.js?v=20261224184925';
+import { matchesQuery } from './search.js?v=20261224184925';
 export { matchesQuery };
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -29,7 +29,9 @@ export const STATUS = {
   confirmed: 'কনফার্মড',
   shipped: 'পাঠানো হয়েছে',
   delivered: 'ডেলিভারড',
-  cancelled: 'বাতিল'
+  hold: 'অপেক্ষায় আছে',
+  cancelled: 'বাতিল',
+  returned: 'ফেরত এসেছে'
 };
 
 // বাংলাদেশি মোবাইল নম্বর: 01XXXXXXXXX (০১৩–০১৯)। বাংলা অঙ্ক দিলেও ইংরেজিতে বদলে নেয়।

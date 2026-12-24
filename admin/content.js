@@ -128,8 +128,18 @@ async function brandImage(file, square) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+const COLOR_START = { new: '#465fff', confirmed: '#f79009', shipped: '#7a5af8', delivered: '#12b76a', hold: '#667085', cancelled: '#f04438', returned: '#b42318' };
+function colorsCard() {
+  const saved = st().statusColors || {};
+  return card('Order status colours', `<form id="colorForm"><div class="row2">${Object.entries(c.STATUS).map(([k, l]) => `<label class="fld"><span>${e(l)}</span><input type="color" name="${k}" value="${e(saved[k] || COLOR_START[k])}" style="height:42px;padding:4px"></label>`).join('')}</div>
+    <div class="actions"><button class="btn primary" type="submit">Save colours</button><button class="btn" type="button" data-act="color-reset">Use the starting colours</button></div></form>`);
+}
+
 export function init(ctx) {
   c = ctx;
+  c.X.extra.settings_colors = colorsCard;
+  c.X.forms.colorForm = async (form, btn) => { c.busy(btn, true); await save({ statusColors: obj(form) }); c.toast('Colours saved'); c.render(); };
+  c.X.acts['color-reset'] = async () => { await save({ statusColors: {} }); c.toast('Starting colours'); c.render(); };
   Object.assign(c.X.views, { content, landings, guide, staff });
   c.X.extra.integrations_b = smsCard;
   const prev = c.X.onStatus;
@@ -209,7 +219,7 @@ export function init(ctx) {
     if (btn) btn.disabled = true;
     c.toast('Uploading…');
     try {
-      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224183537'); box.value = await shrinkImage(file, 900, 0.75); }
+      if (c.db.isDemo) { const { shrinkImage } = await import('../js/util.js?v=20261224184925'); box.value = await shrinkImage(file, 900, 0.75); }
       else box.value = await c.X.upload(file);
       c.toast('Picture added');
     } catch (ex) { c.toast(ex.message, true); }

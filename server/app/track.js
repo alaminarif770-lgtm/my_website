@@ -2,7 +2,7 @@
 // Works only while "Update order status automatically" is on in Integrations.
 import { read, vaultReady } from './vault.js';
 import { get, patch, where } from './firestore.js';
-import { telegram, sms } from './notify.js';
+import { news, sms } from './notify.js';
 
 const SMS_DELIVERED = 'Your order {order} is delivered. Thank you.';
 const PROBLEM = { cancelled: 'cancelled', partial_delivered: 'only partly delivered', hold: 'on hold' };
@@ -34,12 +34,12 @@ export async function syncCouriers() {
         await patch('orders/' + o.id, change, o.updateTime);
         if (state === 'delivered') {
           delivered++;
-          await telegram(`✅ Delivered: order ${o.id} (${o.name || ''})`).catch(() => {});
+          await news('courier', `✅ Delivered: order ${o.id} (${o.name || ''})`).catch(() => {});
           const s = settings.sms || {}, text = s.text ? s.text.delivered : SMS_DELIVERED;
           if (s.on && text) await sms({ phone: o.phone, message: text.replace('{name}', o.name || '').replace('{order}', o.id).replace('{total}', o.total) }).catch(() => {});
         } else if (PROBLEM[state]) {
           problems++;
-          await telegram(`⚠️ Order ${o.id} (${o.name || ''}) is ${PROBLEM[state]} at Steadfast. Please check it.`).catch(() => {});
+          await news('courier', `⚠️ Order ${o.id} (${o.name || ''}) is ${PROBLEM[state]} at Steadfast. Please check it.`).catch(() => {});
         }
       } catch (e) { failed++; console.error('courier', o.id, e.message); }
     }

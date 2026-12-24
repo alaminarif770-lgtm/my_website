@@ -1,8 +1,8 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224183537';
-import { IC } from './icons.js?v=20261224183537';
-import { profitOf } from './ops.js?v=20261224183537';
-import * as db from '../js/db.js?v=20261224183537';
+import { CONFIG } from '../js/config.js?v=20261224184925';
+import { IC } from './icons.js?v=20261224184925';
+import { profitOf } from './ops.js?v=20261224184925';
+import * as db from '../js/db.js?v=20261224184925';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +13,8 @@ const when = (ts) => {
   return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
-const STATUS = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+const STATUS = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', hold: 'On hold', cancelled: 'Cancelled', returned: 'Returned' };
+const DEAD = ['cancelled', 'returned']; // no money comes from these
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 
 
@@ -114,7 +115,14 @@ async function loadAll() {
   S.products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   S.loaded = true;
   render();
+  if (wanted && S.orders.some((o) => o.orderId === wanted)) {
+    const id = wanted; wanted = '';
+    // after the router has settled, or its hash change would close the sheet again
+    setTimeout(() => { history.replaceState(null, '', '#orders'); render(); orderSheet(id); }, 100);
+  }
 }
+// a link from Telegram: admin/#order=KK...
+let wanted = location.hash.match(/^#order=([\w-]{4,30})$/)?.[1] || '';
 
 /* ---------- router ---------- */
 const NAV = [
@@ -162,7 +170,7 @@ addEventListener('hashchange', () => { closeSheet(); route(); scrollTo(0, 0); })
 
 const newOrders = () => S.orders.filter((o) => o.status === 'new').length;
 const unreadMsgs = () => S.messages.filter((m) => !m.read).length;
-const toVerify = () => S.orders.filter((o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && o.status !== 'cancelled').length;
+const toVerify = () => S.orders.filter((o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && !DEAD.includes(o.status)).length;
 
 function paintShell() {
   const badge = { orders: newOrders(), messages: unreadMsgs() };
@@ -203,6 +211,7 @@ const closeMenu = () => { $('#side').classList.remove('open'); $('#scrim').hidde
 function render() {
   if ($('#appView').hidden) return;
   paintShell();
+  paintColors();
   const v = $('#view');
   const k = cur();
   const errs = Object.entries(S.errors).filter(([e]) => k === 'dashboard' || e === k || (k === 'categories' && e === 'products') || (k === 'customers' && (e === 'users' || e === 'orders')));
@@ -230,17 +239,17 @@ function ring(parts) {
 
 function dashboard() {
   const inP = S.orders.filter((o) => Number(o.createdAt) >= sinceOf(period));
-  const live = inP.filter((o) => o.status !== 'cancelled');
-  const allLive = S.orders.filter((o) => o.status !== 'cancelled');
+  const live = inP.filter((o) => !DEAD.includes(o.status));
+  const allLive = S.orders.filter((o) => !DEAD.includes(o.status));
   const label = period === 'today' ? 'today' : period === 'all' ? 'all time' : `last ${period} days`;
   const by = (s) => inP.filter((o) => o.status === s);
   const confirmed = inP.filter((o) => ['confirmed', 'shipped', 'delivered'].includes(o.status));
-  const delivered = by('delivered').length, cancelled = by('cancelled').length;
+  const delivered = by('delivered').length, cancelled = by('cancelled').length + by('returned').length;
   const success = delivered + cancelled ? Math.round((delivered / (delivered + cancelled)) * 100) : 0;
   const revenue = sumOf(live), profit = live.reduce((t, o) => t + profitOf(o), 0);
   const noCost = S.products.filter((p) => !Number(p.cost)).length;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const parts = [['New', 'new', 'var(--c-blue)'], ['Confirmed', 'confirmed', 'var(--c-orange)'], ['In transit', 'shipped', 'var(--c-violet)'], ['Delivered', 'delivered', 'var(--c-green)'], ['Cancelled', 'cancelled', 'var(--c-red)']].map(([l, k, c]) => ({ l, k, c, n: by(k).length, v: sumOf(by(k)) }));
+  const parts = [['New', 'new', 'var(--c-blue)'], ['Confirmed', 'confirmed', 'var(--c-orange)'], ['In transit', 'shipped', 'var(--c-violet)'], ['Delivered', 'delivered', 'var(--c-green)'], ['On hold', 'hold', 'var(--mute)'], ['Returned', 'returned', 'var(--c-orange)'], ['Cancelled', 'cancelled', 'var(--c-red)']].map(([l, k, c]) => ({ l, k, c, n: by(k).length, v: sumOf(by(k)) }));
   const waitShip = S.orders.filter((o) => o.status === 'confirmed').length;
   const attn = [['#orders', 'phone', 'To confirm by call', newOrders(), 'new'], ['#orders', 'truck', 'Send to courier', waitShip, 'confirmed'], ['#abandoned', 'cart', 'Lost carts', lostCarts()], ['#inventory', 'box', 'Low stock', lowStock()]].filter(([h]) => can(h.slice(1)));
 
@@ -297,9 +306,20 @@ let ordDays = 'all';
 let ordSort = 'new';
 const payPill = (o) => (o.payment === 'gateway' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Gateway')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Awaiting'}</span>` : o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">${esc(o.payMethod || 'Online')} · ${o.paymentStatus === 'paid' ? 'Paid' : 'Verify'}</span>` : '<span class="pill">Cash on delivery</span>');
 const itemsN = (o) => (o.items || []).reduce((t, i) => t + (Number(i.qty) || 0), 0);
-const toCheck = (o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && o.status !== 'cancelled';
+const toCheck = (o) => (o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus === 'pending' && !DEAD.includes(o.status);
 const inFilter = (o, f) => (f === 'all' ? true : f === 'pay' ? toCheck(o) : o.status === f);
 const waNumber = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '880');
+
+// an order on hold goes back to Confirmed
+const nextOf = (s) => (s === 'hold' ? 'confirmed' : FLOW.indexOf(s) >= 0 ? FLOW[FLOW.indexOf(s) + 1] || null : null);
+
+// the owner's own status colours (Settings)
+function paintColors() {
+  let tag = document.getElementById('stColors');
+  if (!tag) { tag = document.createElement('style'); tag.id = 'stColors'; document.head.append(tag); }
+  tag.textContent = Object.entries(S.settings.statusColors || {}).filter(([k, v]) => STATUS[k] && /^#[0-9a-f]{6}$/i.test(v))
+    .map(([k, v]) => `.pill.${k}{background:color-mix(in srgb, ${v} 16%, var(--card));color:color-mix(in srgb, ${v} 80%, var(--ink, #111))}`).join('');
+}
 
 function orderList() {
   const q = ordQuery.trim().toLowerCase();
@@ -325,11 +345,11 @@ function orders() {
   const tabs = [['all', 'All orders'], ...Object.entries(STATUS), ['pay', 'Payments to verify']];
   const pics = new Map(S.products.map((p) => [p.id, (p.images && p.images[0]) || p.image]));
   const history = new Map();
-  S.orders.forEach((o) => { const k = String(o.phone || '').slice(-10); const h = history.get(k) || { n: 0, c: 0 }; h.n++; if (o.status === 'cancelled') h.c++; history.set(k, h); });
+  S.orders.forEach((o) => { const k = String(o.phone || '').slice(-10); const h = history.get(k) || { n: 0, c: 0, r: 0 }; h.n++; if (o.status === 'cancelled') h.c++; if (o.status === 'returned') h.r++; history.set(k, h); });
   const opts = (l, v) => l.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('');
   const card = (o) => {
-    const i = FLOW.indexOf(o.status), next = i >= 0 && i < FLOW.length - 1 ? FLOW[i + 1] : null;
-    const h = history.get(String(o.phone || '').slice(-10)) || { n: 1, c: 0 };
+    const next = nextOf(o.status);
+    const h = history.get(String(o.phone || '').slice(-10)) || { n: 1, c: 0, r: 0 };
     const d = new Date(o.createdAt);
     return `<article class="o" data-act="order" data-id="${esc(o.orderId)}">
       <div class="o-id"><b>#${esc(o.orderId)}</b><small>${isNaN(d) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}</small></div>
@@ -337,7 +357,7 @@ function orders() {
       <div class="o-cu"><b>${esc(o.name)}</b><div class="o-ph"><span>${esc(o.phone)}</span><a href="tel:${esc(o.phone)}" aria-label="Call ${esc(o.name)}">${ico('phone')}</a><a class="wa" href="https://wa.me/${waNumber(o.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">${ico('wa')}</a></div><small class="o-ad">${esc(o.address)}</small></div>
       <div class="o-it">${(o.items || []).slice(0, 3).map((x) => `<span title="${esc(x.name)}">${pics.get(x.id) ? `<img src="${esc(pics.get(x.id))}" alt="${esc(x.name)}" loading="lazy">` : ico('box')}<em>×${num(x.qty)}</em></span>`).join('')}${(o.items || []).length > 3 ? `<small>+${o.items.length - 3}</small>` : ''}</div>
       <div class="o-am"><b>${money(o.total)}</b><small>Delivery ${money(o.delivery)}</small></div>
-      <div class="o-hi">${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}</div>
+      <div class="o-hi">${payPill(o)}<span>${h.n} order${h.n > 1 ? 's' : ''}</span>${h.c ? `<span class="red">${h.c} cancelled</span>` : ''}${h.r ? `<span class="red">${h.r} returned</span>` : ''}</div>
       <div class="o-ac">${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">${{ confirmed: 'Confirm', shipped: 'Ship', delivered: 'Delivered' }[next]}</button>` : ''}<button class="btn" data-act="order" data-id="${esc(o.orderId)}">${ico('eye')}Open</button></div>
     </article>`;
   };
@@ -353,16 +373,18 @@ function itemLink(i) {
 function orderSheet(id) {
   const o = S.orders.find((x) => x.orderId === id);
   if (!o) return;
-  const idx = FLOW.indexOf(o.status);
-  const next = idx >= 0 && idx < FLOW.length - 1 ? FLOW[idx + 1] : null;
+  const next = nextOf(o.status);
+  const move = (s, label, cls = '') => `<button class="btn ${cls}" data-act="status" data-id="${esc(o.orderId)}" data-s="${s}">${label}</button>`;
   const wa = String(o.phone || '').replace(/^0/, '880');
   openSheet('Order ' + o.orderId, `
     ${X.orderTop.map((f) => f(o)).join('')}
     <div class="card"><div class="actions" style="margin:0 0 12px"><span class="pill ${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span>${o.payment === 'online' ? `<span class="pill ${o.paymentStatus === 'paid' ? 'paid' : 'pending'}">Online payment: ${o.paymentStatus === 'paid' ? 'received' : 'to verify'}</span>` : '<span class="pill">Cash on delivery</span>'}</div>
       <div class="actions">
         ${next ? `<button class="btn primary" data-act="status" data-id="${esc(o.orderId)}" data-s="${next}">Mark as ${STATUS[next]}</button>` : ''}
-        ${o.status !== 'cancelled' && o.status !== 'delivered' ? `<button class="btn danger" data-act="status" data-id="${esc(o.orderId)}" data-s="cancelled">Cancel order</button>` : ''}
-        ${o.status === 'cancelled' ? `<button class="btn" data-act="status" data-id="${esc(o.orderId)}" data-s="new">Reopen</button>` : ''}
+        ${['new', 'confirmed'].includes(o.status) ? move('hold', 'Put on hold') : ''}
+        ${['shipped', 'delivered'].includes(o.status) ? move('returned', 'Mark as Returned', 'danger') : ''}
+        ${!DEAD.includes(o.status) && o.status !== 'delivered' ? move('cancelled', 'Cancel order', 'danger') : ''}
+        ${DEAD.includes(o.status) ? move('new', 'Reopen') : ''}
         ${(o.payment === 'online' || o.payment === 'gateway') && o.paymentStatus !== 'paid' ? `<button class="btn" data-act="paid" data-id="${esc(o.orderId)}">Payment received</button>` : ''}
       </div></div>
     <div class="card"><h2>Customer</h2><dl class="kv">
@@ -455,7 +477,7 @@ function customerList() {
     if (!k) return;
     const c = map.get(k) || map.get((o.phone || '').toLowerCase()) || { name: o.name, email: o.email || '', phone: o.phone || '', member: false, orders: 0, spent: 0, last: 0 };
     c.orders++;
-    if (o.status !== 'cancelled') c.spent += Number(o.total) || 0;
+    if (!DEAD.includes(o.status)) c.spent += Number(o.total) || 0;
     c.last = Math.max(c.last, Number(o.createdAt) || 0);
     if (!c.phone) c.phone = o.phone || '';
     if (!c.name) c.name = o.name;
@@ -474,9 +496,19 @@ function customers() {
 }
 
 /* ======================= COUPONS ======================= */
+const usedBy = (code) => S.orders.filter((o) => o.coupon === code && !DEAD.includes(o.status)).length;
+const synced = {};
+function syncCoupons() {
+  if (S.errors.orders || S.errors.coupons) return;
+  for (const c of S.coupons.filter((x) => x.limit)) {
+    const n = usedBy(c.code);
+    if (synced[c.code] !== n) { synced[c.code] = n; db.setCouponUse(c.code, n).catch(() => { delete synced[c.code]; }); }
+  }
+}
 function coupons() {
+  syncCoupons();
   return `<section class="card p"><h2>Coupons </h2>
-  ${S.coupons.length ? `<div class="tw"><table class="rt"><thead><tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Note</th><th>Status</th></tr></thead><tbody>${S.coupons.map((c) => `<tr data-act="editcoupon" data-code="${esc(c.code)}"><td><b>${esc(c.code)}</b></td><td data-l="Discount">${c.type === 'flat' ? money(c.value) + ' off' : c.value + '% off'}</td><td class="hm" data-l="Minimum">${money(c.min)}</td><td class="hm">${esc(c.note || '')}</td><td><span class="pill ${c.active === false ? 'off' : 'on'}">${c.active === false ? 'Off' : 'Active'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No coupons</b>Create a code your customers can use at checkout.</div>'}</section>`;
+  ${S.coupons.length ? `<div class="tw"><table class="rt"><thead><tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Used</th><th>Note</th><th>Status</th></tr></thead><tbody>${S.coupons.map((c) => `<tr data-act="editcoupon" data-code="${esc(c.code)}"><td><b>${esc(c.code)}</b></td><td data-l="Discount">${c.type === 'flat' ? money(c.value) + ' off' : c.value + '% off'}</td><td data-l="Used">${usedBy(c.code)}${c.limit ? ' of ' + c.limit : ''}</td><td class="hm" data-l="Minimum">${money(c.min)}</td><td class="hm">${esc(c.note || '')}</td><td><span class="pill ${c.active === false ? 'off' : 'on'}">${c.active === false ? 'Off' : 'Active'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><b>No coupons</b>Create a code your customers can use at checkout.</div>'}</section>`;
 }
 
 function couponSheet(code) {
@@ -487,6 +519,7 @@ function couponSheet(code) {
     <label class="fld"><span>Value</span><input name="value" type="number" min="1" required value="${esc(c.value ?? '')}"></label></div>
     <label class="fld"><span>Minimum order (Tk)</span><input name="min" type="number" min="0" value="${esc(c.min ?? 0)}"></label>
     <div class="row2"><label class="fld"><span>Highest discount (Tk, optional)</span><input name="maxDiscount" type="number" min="0" value="${esc(c.maxDiscount || '')}"></label><label class="fld"><span>Last day (optional)</span><input name="expires" type="date" value="${esc(c.expires || '')}"></label></div>
+    <label class="fld"><span>How many orders may use it (optional)</span><input name="limit" type="number" min="0" placeholder="No limit" value="${esc(c.limit || '')}"></label>
     <label class="fld"><span>Note (shown to you only)</span><input name="note" maxlength="80" value="${esc(c.note || '')}"></label>
     <div class="toggle"><div><b>Active</b></div><button type="button" class="sw" id="coupActive" role="switch" aria-checked="${c.active !== false}"></button></div>
     <div class="actions"><button class="btn primary" type="submit">Save coupon</button>${code ? '<button class="btn danger" type="button" data-act="delcoupon" data-code="' + esc(code) + '">Delete</button>' : ''}</div></form>`);
@@ -624,7 +657,7 @@ async function saveSettings(form, btn) {
     const password = $('#gwPass').value;
     if (g.provider === 'sslcommerz' && !db.isDemo && (g.enabled || password)) {
       busy(btn, true);
-      try { await (await import('./connect.js?v=20261224183537')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
+      try { await (await import('./connect.js?v=20261224184925')).saveGateway({ storeId: g.publicKey, password, live: g.mode === 'live' }); $('#gwPass').value = ''; }
       catch (e) { busy(btn, false); toast(e.message, true); return; }
       busy(btn, false);
     }
@@ -682,6 +715,7 @@ document.addEventListener('click', async (e) => {
       const oo = S.orders.find((o) => o.orderId === id), was = oo.status;
       oo.status = el.dataset.s;
       if (X.onStatus) await X.onStatus(oo, el.dataset.s, was);
+      syncCoupons();
       toast('Order updated'); closeSheet(); render();
     } else if (act === 'paid') {
       busy(el, true);
@@ -773,7 +807,7 @@ document.addEventListener('change', async (e) => {
     t.value = '';
     try {
       toast('Uploading…');
-      const url = db.isDemo ? await (await import('../js/util.js?v=20261224183537')).shrinkImage(file, 300, 0.75) : await X.upload(file);
+      const url = db.isDemo ? await (await import('../js/util.js?v=20261224184925')).shrinkImage(file, 300, 0.75) : await X.upload(file);
       const catImages = { ...(S.settings.catImages || {}), [name]: url };
       await db.saveSettings({ catImages }); S.settings.catImages = catImages;
       toast('Picture saved'); render();
@@ -786,7 +820,7 @@ document.addEventListener('change', async (e) => {
     const form = $('#prodForm'), picked = [...t.files], mine = formImages;
     t.value = '';
     lockSave(form, 1);
-    const { shrinkImage } = await import('../js/util.js?v=20261224183537');
+    const { shrinkImage } = await import('../js/util.js?v=20261224184925');
     for (const f of picked) {
       try {
         let url = '';
@@ -917,15 +951,16 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { hashEmail, S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224183537').then((m) => m.init(ctx));
-import('./calls.js?v=20261224183537').then((m) => m.init(ctx));
-import('./crm.js?v=20261224183537').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224183537').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224183537').then((m) => m.init(ctx));
-import('./connect.js?v=20261224183537').then((m) => m.init(ctx));
-import('./courier.js?v=20261224183537').then((m) => m.init(ctx));
-import('./ops.js?v=20261224183537').then((m) => m.init(ctx));
-import('./hub.js?v=20261224183537').then((m) => m.init(ctx));
-import('./content.js?v=20261224183537').then((m) => m.init(ctx));
-import('./media.js?v=20261224183537').then((m) => m.init(ctx));
-import('./extra.js?v=20261224183537').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224184925').then((m) => m.init(ctx));
+import('./calls.js?v=20261224184925').then((m) => m.init(ctx));
+import('./crm.js?v=20261224184925').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224184925').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224184925').then((m) => m.init(ctx));
+import('./connect.js?v=20261224184925').then((m) => m.init(ctx));
+import('./courier.js?v=20261224184925').then((m) => m.init(ctx));
+import('./ops.js?v=20261224184925').then((m) => m.init(ctx));
+import('./orderedit.js?v=20261224184925').then((m) => m.init(ctx));
+import('./hub.js?v=20261224184925').then((m) => m.init(ctx));
+import('./content.js?v=20261224184925').then((m) => m.init(ctx));
+import('./media.js?v=20261224184925').then((m) => m.init(ctx));
+import('./extra.js?v=20261224184925').then((m) => m.init(ctx));

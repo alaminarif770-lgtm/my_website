@@ -2,8 +2,10 @@
 import http from 'node:http';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mediaReady, signUpload, listMedia, deleteMedia } from './media.js';
-import { telegramCreds, smsUrl, allow, orderText, telegram, sms } from './notify.js';
+import { telegramCreds, smsUrl, allow, orderText, telegram, sms, news, adminLink } from './notify.js';
+import { get } from './firestore.js';
 import { connect } from './connect.js';
+import { trackOrder } from './public.js';
 import { startPayment, paymentBack } from './pay.js';
 import { syncCouriers, startTracking } from './track.js';
 import { backupReady, startBackups, listBackups, state as backup } from './backup.js';
@@ -47,8 +49,21 @@ async function alerts(req, path) {
   if (!ORIGINS.includes(req.headers.origin)) return { code: 403, error: 'not allowed' };
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim();
   if (!allow('ip ' + ip, 4) || !allow('orders', 30)) return { code: 429, error: 'too many' };
-  const order = await body(req, 20000);
-  return order.orderId ? telegram(orderText(order)) : { code: 400, error: 'no order' };
+  const data = await body(req, 20000);
+  if (path === '/notify/message') {
+    if (!data.text) return { code: 400, error: 'no message' };
+    const s = (v, n) => String(v || '').slice(0, n);
+    return news('message', `✉️ New message\nName: ${s(data.name, 80)}\nPhone: ${s(data.phone, 20)}\n${s(data.text, 800)}`);
+  }
+  if (path === '/notify/cancel') {
+    // only said when the database really shows a cancellation just now
+    if (!/^[\w-]{4,30}$/.test(data.orderId || '')) return { code: 400, error: 'no order' };
+    const o = await get('orders/' + data.orderId);
+    if (!o || o.status !== 'cancelled' || !(Date.now() - o.cancelledAt < 600000)) return { code: 400, error: 'not cancelled' };
+    return news('cancel', `❌ Cancelled by the customer: order ${data.orderId}\n${o.name || ''} · ${o.phone || ''}\nTotal: Tk ${Number(o.total) || 0}`);
+  }
+  if (!data.orderId) return { code: 400, error: 'no order' };
+  return telegram(orderText({ ...data, link: adminLink(req.headers.origin, data.page, data.orderId) }));
 }
 
 async function media(req, path) {
@@ -84,7 +99,7 @@ http.createServer(async (req, res) => {
       return send(502, { ok: false, error: 'Could not reach the backup storage.' });
     }
   }
-  if (path === '/config' || path.startsWith('/config/') || path === '/courier/steadfast' || path === '/fraud/check') {
+  if (path === '/config' || path.startsWith('/config/') || /^\/courier\/(steadfast|pathao|redx|redx\/areas)$/.test(path) || path === '/fraud/check') {
     if (!(await isAdmin(req))) return send(401, { ok: false, error: 'not admin' });
     try {
       const { code, ...data } = await connect(req.method, path, req.method === 'POST' ? await body(req) : {});
@@ -92,6 +107,18 @@ http.createServer(async (req, res) => {
     } catch (e) {
       console.error('connect', e.message);
       return send(502, { ok: false, error: 'Could not reach the service. Try again.' });
+    }
+  }
+  if (req.method === 'POST' && path === '/track') {
+    if (!ORIGINS.includes(origin)) return send(403, { ok: false, error: 'not allowed' });
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim();
+    if (!allow('track ' + ip, 8) || !allow('track', 60)) return send(429, { ok: false, error: 'Too many tries. Wait a minute.' });
+    try {
+      const { code, ...data } = await trackOrder(await body(req));
+      return send(code, { ok: code === 200, ...data });
+    } catch (e) {
+      console.error('track', e.message);
+      return send(502, { ok: false, error: 'Could not check the order. Try again.' });
     }
   }
   if (req.method === 'POST' && path === '/pay/start') {
@@ -140,7 +167,7 @@ http.createServer(async (req, res) => {
       return send(502, { ok: false, error: 'Could not reach the storage.' });
     }
   }
-  if (req.method === 'POST' && (path === '/sms' || path === '/notify/order' || path === '/notify/test')) {
+  if (req.method === 'POST' && (path === '/sms' || path === '/notify/order' || path === '/notify/test' || path === '/notify/cancel' || path === '/notify/message')) {
     try {
       const { code, ...data } = await alerts(req, path);
       return send(code, { ok: code === 200, ...data });
