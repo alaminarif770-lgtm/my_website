@@ -1,15 +1,15 @@
-import { CONFIG } from './config.js?v=20261224121850';
-import { $, $$, esc, num, money, toast } from './util.js?v=20261224121850';
-import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224121850';
-import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224121850';
-import { icon } from './icons.js?v=20261224121850';
+import { CONFIG } from './config.js?v=20261224124628';
+import { $, $$, esc, num, money, toast } from './util.js?v=20261224124628';
+import { mountChrome, hydrate, hideBoot, catalog, refreshCatalog, isWished, addProduct, refreshMarks, flyToBag } from './common.js?v=20261224124628';
+import { cardHtml, hasOffer, inStock, discountPct, wcHtml } from './ui.js?v=20261224124628';
+import { icon } from './icons.js?v=20261224124628';
 
 mountChrome({ page: 'product' });
 
 async function loadReviews(p) {
   const host = $('#pd');
   if (!host || $('#reviews')) return;
-  const db = await import('./db.js?v=20261224121850');
+  const db = await import('./db.js?v=20261224124628');
   const list = await db.getReviews(p.id);
   const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -42,7 +42,7 @@ async function loadReviews(p) {
       const f = Object.fromEntries(new FormData(e.target));
       try {
         const files = [...e.target.photos.files].slice(0, 2);
-        const { shrinkImage } = await import('./util.js?v=20261224121850');
+        const { shrinkImage } = await import('./util.js?v=20261224124628');
         const images = [];
         for (const file of files) images.push(await shrinkToSize(file));
         delete f.photos;
@@ -104,6 +104,7 @@ function render(p) {
           ${gallery.length > 1 ? `<span class="gdots" id="gdots">${gallery.map((_, i) => `<i ${i === 0 ? 'class="on"' : ''}></i>`).join('')}</span>` : ''}
         </div>
         ${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((g, i) => `<button type="button" data-thumb="${i}" aria-pressed="${i === 0}" aria-label="Image ${num(i + 1)}"><img src="${esc(g)}" alt="" width="72" height="72" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${/^https:\/\/\S+\.(mp4|webm)$/i.test(p.video || '') ? `<video class="pd-video" src="${esc(p.video)}" controls preload="metadata" playsinline style="width:100%;margin-top:12px;max-height:480px;background:#000"></video>` : ''}
       </div>
 
       <div class="pd-info">

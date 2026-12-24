@@ -1,6 +1,6 @@
 // Admin panel (English). Talks to the same data layer as the shop: ../js/db.js
-import { CONFIG } from '../js/config.js?v=20261224121850';
-import * as db from '../js/db.js?v=20261224121850';
+import { CONFIG } from '../js/config.js?v=20261224124628';
+import * as db from '../js/db.js?v=20261224124628';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +36,7 @@ const spark = (vals, color, w = 300, h = 90, fill = true) => {
 };
 const ago = (ts) => { const m = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hrs ago' : Math.round(m / 1440) + ' days ago'; };
 
-const X = { extra: {}, orderExtra: [], views: {}, acts: {}, forms: {}, load: [], titles: {}, subs: {}, actions: {} };
+const X = { upload: null, extra: {}, orderExtra: [], views: {}, acts: {}, forms: {}, load: [], titles: {}, subs: {}, actions: {} };
 const S = { products: [], orders: [], calls: [], notes: [], stockLog: [], suppliers: [], warehouses: [], purchases: [], keys: {}, users: [], coupons: [], messages: [], settings: {}, errors: {}, loaded: false };
 
 /* ---------- small helpers ---------- */
@@ -127,7 +127,7 @@ async function loadAll() {
 /* ---------- router ---------- */
 const NAV = [
   ['Navigation', [['dashboard', 'Dashboard', 'home'], ['analytics', 'Analytics', 'chart']]],
-  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
+  ['Sales', [['orders', 'Orders', 'orders'], ['calls', 'Call orders', 'phone'], ['products', 'Products', 'box'], ['media', 'Media', 'box'], ['categories', 'Categories', 'tag'], ['coupons', 'Coupons', 'gift'], ['abandoned', 'Lost carts', 'cart']]],
   ['People', [['customers', 'Customers', 'users'], ['messages', 'Messages', 'mail'], ['reviews', 'Reviews', 'mail'], ['searches', 'Search misses', 'search']]],
   ['Money', [['transactions', 'Transactions', 'receipt'], ['finance', 'Profit and expenses', 'cash'], ['trash', 'Trash', 'tag'], ['payments', 'Payment setup', 'cash']]],
   ['Stock', [['inventory', 'Inventory', 'wh']]],
@@ -135,6 +135,7 @@ const NAV = [
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 const SUBS = {
+  media: 'Upload photos and videos and get their links.',
   reviews: 'Approve, reply to or hide customer reviews.', searches: 'Words customers searched for and did not find.',
   finance: 'Real profit after buying price, courier and expenses.', abandoned: 'People who typed a phone number but did not order.', trash: 'Deleted orders stay here for 30 days.',
   analytics: 'Sales, profit and growth for any period.', calls: 'Take orders over the phone and follow up.', transactions: 'Every payment, verified and reconciled.', inventory: 'Stock, suppliers, warehouses and purchases.',
@@ -329,6 +330,8 @@ function productSheet(id) {
       <div class="actions"><label class="btn sm" style="cursor:pointer">Upload from phone<input id="imgFile" type="file" accept="image/*" multiple hidden></label></div>
       <textarea id="imgUrls" placeholder="Or paste image links, one per line" style="min-height:64px"></textarea>
       <small>Uploaded photos are shrunk and stored with the product. Links to hosted images keep the shop faster.</small></div>
+    <div class="fld"><span>Video (optional, MP4 or WEBM)</span><input id="vidUrl" name="video" type="url" placeholder="https://… .mp4" value="${esc(p.video || '')}">
+      <div class="actions"><label class="btn sm" style="cursor:pointer">Upload video<input id="vidFile" type="file" accept="video/mp4,video/webm" hidden></label><span class="muted" id="vidMsg"></span></div></div>
     <label class="fld"><span>Description</span><textarea name="description" maxlength="1500">${esc(p.description || '')}</textarea></label>
     <div class="toggle"><div><b>Show in the shop</b><small>Turn off to hide it without deleting.</small></div><button type="button" class="sw" id="activeSw" role="switch" aria-checked="${p.active !== false}"></button></div>
     <div class="actions"><button class="btn primary" type="submit" id="saveProd">Save product</button>${id ? '<button class="btn danger" type="button" data-act="delprod">Delete</button>' : ''}</div>
@@ -618,12 +621,25 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'ordF') { ordFilter = t.value; render(); }
   else if (t.id === 'imgFile') {
-    const { shrinkImage } = await import('../js/util.js?v=20261224121850');
+    const { shrinkImage } = await import('../js/util.js?v=20261224124628');
     for (const f of t.files) {
-      try { formImages.push(await shrinkImage(f, 800, 0.78)); } catch { toast('Could not open that photo', true); }
+      try {
+        if (S.settings.serverUrl && X.upload && !db.isDemo) {
+          toast('Uploading photo…');
+          try { formImages.push(await X.upload(f)); toast('Photo uploaded'); continue; } catch (ex) { toast(ex.message + ' Photo saved inside the product instead.', true); }
+        }
+        formImages.push(await shrinkImage(f, 800, 0.78));
+      } catch { toast('Could not open that photo', true); }
     }
     $('#imgs').innerHTML = imgsHtml();
     t.value = '';
+  } else if (t.id === 'vidFile' && t.files[0]) {
+    const file = t.files[0], box = $('#vidUrl'), msg = $('#vidMsg'), save = $('#saveProd');
+    t.value = '';
+    save.disabled = true;
+    try { box.value = await X.upload(file, (p) => (msg.textContent = `Uploading ${p}%`)); msg.textContent = 'Uploaded. Now save the product.'; }
+    catch (ex) { msg.textContent = ex.message; }
+    save.disabled = false;
   }
 });
 
@@ -644,7 +660,7 @@ document.addEventListener('submit', async (e) => {
         oldPrice: Number(f.get('oldPrice')) || 0, badge: String(f.get('badge') || ''), description: String(f.get('description')).trim(),
         cost: Number(f.get('cost')) || 0, sku: String(f.get('sku') || '').trim(), trackStock: $('#trackSw').getAttribute('aria-checked') === 'true',
         ...($('#trackSw').getAttribute('aria-checked') === 'true' ? { stock: Math.trunc(Number(f.get('stock')) || 0), lowStock: Number(f.get('lowStock')) || 5, supplier: String(f.get('supplier') || '').trim(), warehouse: String(f.get('warehouse') || '').trim() } : {}),
-        image: images[0] || '', images, active: $('#activeSw').getAttribute('aria-checked') === 'true'
+        image: images[0] || '', images, video: String(f.get('video') || '').trim(), active: $('#activeSw').getAttribute('aria-checked') === 'true'
       };
       if (!data.image) { toast('Add at least one photo', true); return; }
       if (old.art && old.image === data.image) data.art = old.art;
@@ -709,12 +725,13 @@ db.onAuth(async (user) => {
 
 /* ---------- feature modules ---------- */
 const ctx = { S, X, db, CONFIG, $, esc, num, money, when, dayKey, STATUS, FLOW, openSheet, closeSheet, toast, busy, errCode, render, ico, spark, initials, ago, customerList, payPill, orderSheet, itemsN, loadAll, paintIcons, refreshProducts, FAKE };
-import('./analytics.js?v=20261224121850').then((m) => m.init(ctx));
-import('./calls.js?v=20261224121850').then((m) => m.init(ctx));
-import('./crm.js?v=20261224121850').then((m) => m.init(ctx));
-import('./transactions.js?v=20261224121850').then((m) => m.init(ctx));
-import('./inventory.js?v=20261224121850').then((m) => m.init(ctx));
-import('./courier.js?v=20261224121850').then((m) => m.init(ctx));
-import('./ops.js?v=20261224121850').then((m) => m.init(ctx));
-import('./hub.js?v=20261224121850').then((m) => m.init(ctx));
-import('./extra.js?v=20261224121850').then((m) => m.init(ctx));
+import('./analytics.js?v=20261224124628').then((m) => m.init(ctx));
+import('./calls.js?v=20261224124628').then((m) => m.init(ctx));
+import('./crm.js?v=20261224124628').then((m) => m.init(ctx));
+import('./transactions.js?v=20261224124628').then((m) => m.init(ctx));
+import('./inventory.js?v=20261224124628').then((m) => m.init(ctx));
+import('./courier.js?v=20261224124628').then((m) => m.init(ctx));
+import('./ops.js?v=20261224124628').then((m) => m.init(ctx));
+import('./hub.js?v=20261224124628').then((m) => m.init(ctx));
+import('./media.js?v=20261224124628').then((m) => m.init(ctx));
+import('./extra.js?v=20261224124628').then((m) => m.init(ctx));

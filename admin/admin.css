@@ -326,3 +326,9 @@ input[type=checkbox] { width: 18px; min-height: 18px; accent-color: var(--brand)
 .donut li { display: flex; align-items: center; gap: 8px; } .donut li i { width: 10px; height: 10px; flex: none; } .donut li b { margin-left: auto; }
 .dg.mid .card h2 .muted { font-size: 12px; font-weight: 500; }
 @media print { .side, .top, .tools, .scrim, #pgActions { display: none !important; } }
+
+/* media library */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.mgrid figure { margin: 0; border: 1px solid var(--line); min-width: 0; }
+.mgrid img, .mgrid video { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #ece9f8; }
+.mgrid figcaption { padding: 8px; }
